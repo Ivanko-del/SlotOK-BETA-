@@ -873,6 +873,16 @@ function switchCashierTab(tab, el) {
 }
 
 function buildMarketsPage() {
+  // Курси раніше тягнулись лише кнопкою «Оновити»: initCurrencySystem() ніхто
+  // не викликає, тож при першому відкритті «Валюти» скрізь стояло «...».
+  // Беремо кеш (до години), а якщо він старий — завантажуємо й перемальовуємо.
+  if(!ratesLastFetch) loadCachedRates();
+  if(!ratesFetching && Date.now() - ratesLastFetch > 300000) {
+    fetchRates().then(() => {
+      const panel = document.getElementById('cashier-panel-markets');
+      if(panel && !panel.classList.contains('hidden')) { buildMarketsPage(); buildRatesList(); }
+    }).catch(e => console.warn(e));
+  }
   const fiatGrid   = document.getElementById('marketsMiniFiatGrid');
   const cryptoGrid = document.getElementById('marketsMinicryptoGrid');
   [fiatGrid, cryptoGrid].forEach(g => { if(g) g.innerHTML = ''; });

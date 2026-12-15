@@ -179,7 +179,24 @@ function authUser() {
   return _authSettledPromise.then(() => firebase.auth().currentUser);
 }
 
+// Демо-гість не входить у Firebase Auth, а ставки, бонуси й нагороди рахує
+// лише сервер — тож у демо вони недоступні. Раніше гість бачив хибне
+// «Сесія застаріла — увійди ще раз»; тепер — пояснення, що треба зареєструватись.
+let _demoBlockNotifiedAt = 0;
+function demoServerBlocked() {
+  // Перевіряємо і прапорець, і нік: після реєстрації з демо гравець уже
+  // справжній, і його запити блокувати не можна.
+  if(typeof _isDemoMode === 'undefined' || !_isDemoMode) return false;
+  if(!String(currentUser || '').startsWith('demo_guest_')) return false;
+  if(Date.now() - _demoBlockNotifiedAt > 4000) {
+    _demoBlockNotifiedAt = Date.now();
+    notify('🎮 У демо-режимі ставки, бонуси й перекази не працюють — зареєструйся, щоб грати', 'info');
+  }
+  return true;
+}
+
 async function serverPlay(game, bet, params) {
+  if(demoServerBlocked()) return { mode: 'error', demo: true };
   if(!(await serverAuthEnabled())) return { mode: 'legacy' };
   const user = await authUser();
   if(!user) { notify('🔐 Сесія застаріла — увійди ще раз', 'error'); return { mode: 'error' }; }
@@ -220,6 +237,7 @@ async function serverReward(action, extra) {
 }
 
 async function serverApi(url, body) {
+  if(demoServerBlocked()) return { mode: 'error', status: 401, demo: true };
   if(!(await serverAuthEnabled())) return { mode: 'legacy' };
   const user = await authUser();
   if(!user) { notify('🔐 Сесія застаріла — увійди ще раз', 'error'); return { mode: 'error', status: 401 }; }

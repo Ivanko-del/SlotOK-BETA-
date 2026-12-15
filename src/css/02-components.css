@@ -416,3 +416,23 @@ tr:last-child td { border-bottom: 0; }
 .is-highlight { animation: press-shift var(--dur-4) var(--ease-out) 2; box-shadow: var(--sh-2); }
 .list-row-main { display: grid; gap: 1px; }
 .list-row-title, .list-row-sub { display: block; }
+
+/* ── Демо-банер (гість без реєстрації, startDemoMode) ────────────
+   У потоці сторінки, а не fixed поверх усього: повноекранні екрани
+   (.full-modal, переказ, бонус дня) перекривають його і їхня кнопка
+   «назад» лишається видимою. */
+.demo-banner {
+  position: relative; z-index: var(--z-base);
+  display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3);
+  padding: var(--sp-2) var(--gutter);
+  background: color-mix(in srgb, var(--special) 16%, var(--surface-1));
+  border-bottom: var(--bw) solid var(--special);
+  color: var(--special); font-size: var(--fs-xs);
+}
+.demo-banner-btn {
+  flex: 0 0 auto; width: auto; margin: 0;
+  padding: var(--sp-1) var(--sp-3);
+  background: var(--accent); color: var(--on-accent);
+  border: none; border-radius: var(--r-sm);
+  font-size: var(--fs-xs); font-weight: var(--fw-black); cursor: pointer;
+}

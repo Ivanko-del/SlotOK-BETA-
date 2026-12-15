@@ -19,12 +19,27 @@ function formatCardInput(inp) {
   clearTimeout(formatCardInput._t);
   const seq = formatCardInput._seq = (formatCardInput._seq || 0) + 1;
   formatCardInput._t = setTimeout(() => {
-    resolveTransferRecipient(inp.value, name => {
+    resolveTransferRecipient(inp.value, (name, data, err) => {
       if(!info || seq !== formatCardInput._seq) return;
+      if(err) { info.textContent = 'Не вдалося перевірити гравця — спробуй пізніше'; info.style.color = 'var(--warn)'; return; }
       info.textContent = name ? ('Отримувач: ' + name) : 'Гравця не знайдено';
       info.style.color = name ? 'var(--pos)' : 'var(--neg)';
     }, true);
   }, 450);
+}
+
+// База може не відповісти зовсім (офлайн, недоступна): тоді once() не кличе
+// жодного колбека, і переказ вічно висів на «Відправляємо…». Чекаємо не
+// довше ms, далі — onFail. Відмова в доступі теж іде в onFail.
+const TRANSFER_DB_TIMEOUT_MS = 10000;
+function onceOrTimeout(ref, ms, onValue, onFail) {
+  let done = false;
+  const t = setTimeout(() => { if(!done) { done = true; onFail('timeout'); } }, ms);
+  try {
+    ref.once('value',
+      s => { if(done) return; done = true; clearTimeout(t); onValue(s); },
+      e => { if(done) return; done = true; clearTimeout(t); onFail(e || 'error'); });
+  } catch(e) { if(!done) { done = true; clearTimeout(t); onFail(e); } }
 }
 
 // Один шлях розв'язання отримувача для підказки в полі та для самого переказу,
@@ -35,13 +50,19 @@ function resolveTransferRecipient(raw, cb, hint) {
   const byCard = false;
   const nick = str.replace(/^@/,'');
   if(nick.length < 3) return cb(null, null);
+  // cb(name, data, err): err — базу не вдалося прочитати (не «гравця немає»).
+  if(typeof db === 'undefined' || !db) return cb(null, null, 'no_db');
   // Нік із точним регістром — один прямий запит замість усього вузла users.
   // Повний перебір лишається для пошуку за карткою й без урахування регістру.
   if(!byCard && !/[.#$\[\]\/]/.test(nick)) {
-    db.ref('users/' + nick).once('value', s => {
+    onceOrTimeout(db.ref('users/' + nick), TRANSFER_DB_TIMEOUT_MS, s => {
       if(s.exists()) cb(nick, s.val());
       else resolveTransferRecipientScan(byCard, digits, nick, cb, hint);
-    }, () => resolveTransferRecipientScan(byCard, digits, nick, cb, hint));
+    }, err => {
+      // Тайм-аут — база не відповідає, перебір усіх гравців теж не відповість.
+      if(err === 'timeout') cb(null, null, 'timeout');
+      else resolveTransferRecipientScan(byCard, digits, nick, cb, hint);
+    });
     return;
   }
   resolveTransferRecipientScan(byCard, digits, nick, cb, hint);
@@ -61,16 +82,17 @@ function resolveTransferRecipientScan(byCard, digits, nick, cb, hint) {
     cb(found, found ? users[found] : null);
   };
   if(hint && _transferScanCache && Date.now() - _transferScanCache.at < 60000) return finish(_transferScanCache.users);
-  db.ref('users').once('value', snap => {
+  onceOrTimeout(db.ref('users'), TRANSFER_DB_TIMEOUT_MS, snap => {
     const users = snap.val() || {};
     const entry = _transferScanCache = { at: Date.now(), users };
     setTimeout(() => { if(_transferScanCache === entry) _transferScanCache = null; }, 60000); // не тримаємо мегабайти в пам'яті
     finish(users);
-  }, () => cb(null, null));
+  }, err => cb(null, null, err || 'error'));
 }
 function sendMoney() {
   const btn = document.getElementById('sendMoneyBtn');
   if(btn && btn.disabled) return; // запобігаємо подвійному кліку
+  if(typeof demoServerBlocked === 'function' && demoServerBlocked()) return;
   const input = (document.getElementById('transferToCard') || {value:''}).value.trim();
   const isCard = false;
   const a = parseInt(document.getElementById('transferAmount').value);
@@ -83,7 +105,8 @@ function sendMoney() {
   if(btn) { btn.disabled = true; btn.textContent = 'Відправляємо…'; }
   const resetBtn = () => { if(btn) { btn.disabled = false; btn.textContent = 'Надіслати'; } };
 
-  resolveTransferRecipient(input, (recipientName, recipientData) => {
+  resolveTransferRecipient(input, (recipientName, recipientData, err) => {
+    if(err) { resetBtn(); return notify('Не вдалося звʼязатися з сервером. Переказ не виконано — спробуй пізніше.', 'error'); }
     if(!recipientName) { resetBtn(); return notify(isCard ? '❌ Картку не знайдено' : '❌ Гравця з таким ніком немає', 'error'); }
     if(recipientName === currentUser) { resetBtn(); return notify('❌ Не можна переказати самому собі', 'error'); }
     const recipient = recipientData || {};

@@ -852,6 +852,26 @@ tr:last-child td { border-bottom: 0; }
 .is-highlight { animation: press-shift var(--dur-4) var(--ease-out) 2; box-shadow: var(--sh-2); }
 .list-row-main { display: grid; gap: 1px; }
 .list-row-title, .list-row-sub { display: block; }
+
+/* ── Демо-банер (гість без реєстрації, startDemoMode) ────────────
+   У потоці сторінки, а не fixed поверх усього: повноекранні екрани
+   (.full-modal, переказ, бонус дня) перекривають його і їхня кнопка
+   «назад» лишається видимою. */
+.demo-banner {
+  position: relative; z-index: var(--z-base);
+  display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3);
+  padding: var(--sp-2) var(--gutter);
+  background: color-mix(in srgb, var(--special) 16%, var(--surface-1));
+  border-bottom: var(--bw) solid var(--special);
+  color: var(--special); font-size: var(--fs-xs);
+}
+.demo-banner-btn {
+  flex: 0 0 auto; width: auto; margin: 0;
+  padding: var(--sp-1) var(--sp-3);
+  background: var(--accent); color: var(--on-accent);
+  border: none; border-radius: var(--r-sm);
+  font-size: var(--fs-xs); font-weight: var(--fw-black); cursor: pointer;
+}
 /* ─── src/css/03-shell.css ─── */
 /* ═══════════════════════════════════════════════════════════════════
    ОБОЛОНКА: шапка, навігація, контейнер екранів, сплеш, розкладки.
@@ -2039,10 +2059,9 @@ body > .screen, .container ~ .screen {
     .vcard-holder-row { display:flex; justify-content:space-between; align-items:flex-end; }
     .vcard-label { font-size: 8px; color: rgba(255,255,255,0.42); text-transform:uppercase; letter-spacing: .14em; font-weight:600; }
     .vcard-value { font-size: 12px; font-weight:600; color: rgba(255,255,255,0.92); letter-spacing:.06em; text-shadow: 0 1px 0 rgba(255,255,255,.12), 0 -1px 1px rgba(0,0,0,.45); margin-top:3px; }
-    .vcard-logo { display:flex; align-items:center; flex-shrink:0; }
-    .vcard-logo .c1, .vcard-logo .c2 { width:26px; height:26px; border-radius:50%; opacity:0.85; }
-    .vcard-logo .c1 { background:#eb001b; }
-    .vcard-logo .c2 { background:#f79e1b; margin-left:-9px; }
+    /* Свій знак SlotOK замість двох кіл Mastercard: ігрова картка не має
+       вдавати картку справжньої платіжної системи. */
+    .vcard-logo { display:flex; align-items:center; flex-shrink:0; font-family:var(--font-display); font-size:var(--fs-xs); font-weight:var(--fw-black); letter-spacing:var(--ls-caps); text-transform:uppercase; color:var(--white); opacity:0.85; }
     .vcard-bank-name { font-size:11px; font-weight:700; color:rgba(255,255,255,0.88); letter-spacing:.16em; text-transform:uppercase; }
     
     /* Card back elements */

@@ -338,7 +338,7 @@
         <!-- Прогрес -->
         <div class="section-header"><span>Твій прогрес</span></div>
         <div class="panel progress-card lux-progress-card anim-cascade">
-          <div class="progress-row"><span>👑 VIP · <b id="homeVipLabel">Bronze</b></span><span class="num" id="homeVipPct">0%</span></div>
+          <div class="progress-row"><span>👑 VIP · <b id="homeVipLabel">—</b></span><span class="num" id="homeVipPct">0%</span></div>
           <div class="progress"><div id="homeVipBar" class="progress-bar" style="width:0%;"></div></div>
           <div class="progress-row"><span>🎫 Battle Pass</span><span class="num" id="homeBpPct">Lv0</span></div>
           <div class="progress"><div id="homeBpBar" class="progress-bar is-special" style="width:0%;"></div></div>
@@ -1551,10 +1551,7 @@
                     <div class="vcard-label">Дійсна до</div>
                     <div class="vcard-value" id="vcardExpiry">—/—</div>
                   </div>
-                  <div class="vcard-logo">
-                    <div class="c1"></div>
-                    <div class="c2"></div>
-                  </div>
+                  <div class="vcard-logo" aria-hidden="true">SlotOK</div>
                 </div>
               </div>
               <!-- ЗВОРОТ -->
@@ -1651,7 +1648,6 @@
             <span class="ks-badge">ID&nbsp;<span id="cashierUserId" class="ks-num">—</span></span>
           </div>
           <div class="ks-panel-body">
-            <div id="depSourceBar"></div>
             <div class="ks-label">Сума, грн</div>
             <div class="amount-grid">
               <div class="amount-btn" onclick="selectDepAmount(100, this)">100</div>

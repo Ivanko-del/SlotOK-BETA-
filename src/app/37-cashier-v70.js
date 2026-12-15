@@ -745,7 +745,9 @@ function sourceBarHtml(ctx) {
     '</div>';
 }
 function renderSourceBars() {
-  ['depSourceBar', 'wdSourceBar', 'transferSourceBar'].forEach(function(id) {
+  // Донату тут немає: він не змінює ігровий баланс, і рядок «Зарахувати на
+  // картку» поруч з цим текстом лише плутав.
+  ['wdSourceBar', 'transferSourceBar'].forEach(function(id) {
     var el = document.getElementById(id);
     if(el) el.innerHTML = sourceBarHtml(id === 'wdSourceBar' ? 'withdraw' : id === 'transferSourceBar' ? 'transfer' : 'deposit');
   });

@@ -3,6 +3,10 @@
 // ============================================
 function updateUI() {
     if(!userData) return;
+    // VIP і Battle Pass на Головній — з тих самих даних, що й решта UI. Раніше
+    // їх малювали лише при переході на вкладку «Головна», тож до того там
+    // стояла заглушка «Bronze», а бейдж показував справжній «Iron».
+    if(typeof renderHomeProgressBars === 'function') { try { renderHomeProgressBars(); } catch(e) { console.warn(e); } }
     if(typeof updateCurrencyDisplay === 'function') updateCurrencyDisplay();
     else document.querySelectorAll('.bal').forEach(e => e.textContent = formatNumber(userData.balance));
     document.getElementById('profileName').textContent = currentUser;

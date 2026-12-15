@@ -172,12 +172,30 @@ function startDemoMode() {
   var authScr = document.getElementById('auth-screen');
   if (authScr) authScr.classList.add('hidden');
   updateUI();
-  notify('🎮 Демо-режим! Баланс: ₴50 000 (не зберігається)', 'info');
+  notify('🎮 Демо-режим: роздивися сайт. Щоб грати на ставки й забирати бонуси, зареєструйся', 'info');
+  if (typeof renderHomeProgressBars === 'function') { try { renderHomeProgressBars(); } catch (e) { console.warn(e); } }
+  var oldBanner = document.getElementById('demoBanner');
+  if (oldBanner) oldBanner.remove();
+  // Банер — у потоці сторінки (клас .demo-banner), а не fixed поверх усього:
+  // раніше він перекривав кнопку «назад» на повноекранних екранах (Бонус дня,
+  // Переказ), і вийти звідти можна було лише перезавантаженням.
   var banner = document.createElement('div');
   banner.id = 'demoBanner';
-  banner.style.cssText = 'position:fixed;top:0;left:0;right:0;background:linear-gradient(135deg,color-mix(in srgb, var(--special) 14%, var(--surface-1)),color-mix(in srgb, var(--special) 21%, var(--surface-1)));border-bottom:1px solid var(--special);padding:6px 16px;text-align:center;z-index:8000;font-size:11px;color:var(--special);display:flex;justify-content:space-between;align-items:center;';
-  banner.innerHTML = '<span>🎮 ДЕМО-РЕЖИМ · Всі дані скидаються</span><button onclick="document.getElementById(\'demoBanner\').remove();showAuthScreen()" style="background:var(--accent);border:none;border-radius:var(--r-sm);padding:4px 10px;color:var(--on-accent);font-weight:800;cursor:pointer;font-size:11px;">Реєстрація →</button>';
+  banner.className = 'demo-banner';
+  banner.innerHTML = '<span>🎮 ДЕМО-РЕЖИМ · Ставки й бонуси — після реєстрації</span><button type="button" class="demo-banner-btn" onclick="leaveDemoToAuth()">Реєстрація →</button>';
   document.body.insertBefore(banner, document.body.firstChild);
+}
+
+// Вихід з демо на реєстрацію. startDemoMode ховає екран входу класом
+// .hidden (display:none !important), тож самого showAuthScreen() було мало —
+// кнопка «Реєстрація» прибирала банер, а екран входу так і не зʼявлявся.
+function leaveDemoToAuth() {
+  _isDemoMode = false;
+  var b = document.getElementById('demoBanner');
+  if (b) b.remove();
+  var authScr = document.getElementById('auth-screen');
+  if (authScr) authScr.classList.remove('hidden');
+  showAuthScreen();
 }
 
 // ── FOLLOW СИСТЕМА ─────────────────────────────────────────────

@@ -184,7 +184,24 @@ function authUser() {
   return _authSettledPromise.then(() => firebase.auth().currentUser);
 }
 
+// Демо-гість не входить у Firebase Auth, а ставки, бонуси й нагороди рахує
+// лише сервер — тож у демо вони недоступні. Раніше гість бачив хибне
+// «Сесія застаріла — увійди ще раз»; тепер — пояснення, що треба зареєструватись.
+let _demoBlockNotifiedAt = 0;
+function demoServerBlocked() {
+  // Перевіряємо і прапорець, і нік: після реєстрації з демо гравець уже
+  // справжній, і його запити блокувати не можна.
+  if(typeof _isDemoMode === 'undefined' || !_isDemoMode) return false;
+  if(!String(currentUser || '').startsWith('demo_guest_')) return false;
+  if(Date.now() - _demoBlockNotifiedAt > 4000) {
+    _demoBlockNotifiedAt = Date.now();
+    notify('🎮 У демо-режимі ставки, бонуси й перекази не працюють — зареєструйся, щоб грати', 'info');
+  }
+  return true;
+}
+
 async function serverPlay(game, bet, params) {
+  if(demoServerBlocked()) return { mode: 'error', demo: true };
   if(!(await serverAuthEnabled())) return { mode: 'legacy' };
   const user = await authUser();
   if(!user) { notify('🔐 Сесія застаріла — увійди ще раз', 'error'); return { mode: 'error' }; }
@@ -225,6 +242,7 @@ async function serverReward(action, extra) {
 }
 
 async function serverApi(url, body) {
+  if(demoServerBlocked()) return { mode: 'error', status: 401, demo: true };
   if(!(await serverAuthEnabled())) return { mode: 'legacy' };
   const user = await authUser();
   if(!user) { notify('🔐 Сесія застаріла — увійди ще раз', 'error'); return { mode: 'error', status: 401 }; }
@@ -397,6 +415,10 @@ function startDataSync() {
 // ============================================
 function updateUI() {
     if(!userData) return;
+    // VIP і Battle Pass на Головній — з тих самих даних, що й решта UI. Раніше
+    // їх малювали лише при переході на вкладку «Головна», тож до того там
+    // стояла заглушка «Bronze», а бейдж показував справжній «Iron».
+    if(typeof renderHomeProgressBars === 'function') { try { renderHomeProgressBars(); } catch(e) { console.warn(e); } }
     if(typeof updateCurrencyDisplay === 'function') updateCurrencyDisplay();
     else document.querySelectorAll('.bal').forEach(e => e.textContent = formatNumber(userData.balance));
     document.getElementById('profileName').textContent = currentUser;
@@ -4106,12 +4128,27 @@ function formatCardInput(inp) {
   clearTimeout(formatCardInput._t);
   const seq = formatCardInput._seq = (formatCardInput._seq || 0) + 1;
   formatCardInput._t = setTimeout(() => {
-    resolveTransferRecipient(inp.value, name => {
+    resolveTransferRecipient(inp.value, (name, data, err) => {
       if(!info || seq !== formatCardInput._seq) return;
+      if(err) { info.textContent = 'Не вдалося перевірити гравця — спробуй пізніше'; info.style.color = 'var(--warn)'; return; }
       info.textContent = name ? ('Отримувач: ' + name) : 'Гравця не знайдено';
       info.style.color = name ? 'var(--pos)' : 'var(--neg)';
     }, true);
   }, 450);
+}
+
+// База може не відповісти зовсім (офлайн, недоступна): тоді once() не кличе
+// жодного колбека, і переказ вічно висів на «Відправляємо…». Чекаємо не
+// довше ms, далі — onFail. Відмова в доступі теж іде в onFail.
+const TRANSFER_DB_TIMEOUT_MS = 10000;
+function onceOrTimeout(ref, ms, onValue, onFail) {
+  let done = false;
+  const t = setTimeout(() => { if(!done) { done = true; onFail('timeout'); } }, ms);
+  try {
+    ref.once('value',
+      s => { if(done) return; done = true; clearTimeout(t); onValue(s); },
+      e => { if(done) return; done = true; clearTimeout(t); onFail(e || 'error'); });
+  } catch(e) { if(!done) { done = true; clearTimeout(t); onFail(e); } }
 }
 
 // Один шлях розв'язання отримувача для підказки в полі та для самого переказу,
@@ -4122,13 +4159,19 @@ function resolveTransferRecipient(raw, cb, hint) {
   const byCard = false;
   const nick = str.replace(/^@/,'');
   if(nick.length < 3) return cb(null, null);
+  // cb(name, data, err): err — базу не вдалося прочитати (не «гравця немає»).
+  if(typeof db === 'undefined' || !db) return cb(null, null, 'no_db');
   // Нік із точним регістром — один прямий запит замість усього вузла users.
   // Повний перебір лишається для пошуку за карткою й без урахування регістру.
   if(!byCard && !/[.#$\[\]\/]/.test(nick)) {
-    db.ref('users/' + nick).once('value', s => {
+    onceOrTimeout(db.ref('users/' + nick), TRANSFER_DB_TIMEOUT_MS, s => {
       if(s.exists()) cb(nick, s.val());
       else resolveTransferRecipientScan(byCard, digits, nick, cb, hint);
-    }, () => resolveTransferRecipientScan(byCard, digits, nick, cb, hint));
+    }, err => {
+      // Тайм-аут — база не відповідає, перебір усіх гравців теж не відповість.
+      if(err === 'timeout') cb(null, null, 'timeout');
+      else resolveTransferRecipientScan(byCard, digits, nick, cb, hint);
+    });
     return;
   }
   resolveTransferRecipientScan(byCard, digits, nick, cb, hint);
@@ -4148,16 +4191,17 @@ function resolveTransferRecipientScan(byCard, digits, nick, cb, hint) {
     cb(found, found ? users[found] : null);
   };
   if(hint && _transferScanCache && Date.now() - _transferScanCache.at < 60000) return finish(_transferScanCache.users);
-  db.ref('users').once('value', snap => {
+  onceOrTimeout(db.ref('users'), TRANSFER_DB_TIMEOUT_MS, snap => {
     const users = snap.val() || {};
     const entry = _transferScanCache = { at: Date.now(), users };
     setTimeout(() => { if(_transferScanCache === entry) _transferScanCache = null; }, 60000); // не тримаємо мегабайти в пам'яті
     finish(users);
-  }, () => cb(null, null));
+  }, err => cb(null, null, err || 'error'));
 }
 function sendMoney() {
   const btn = document.getElementById('sendMoneyBtn');
   if(btn && btn.disabled) return; // запобігаємо подвійному кліку
+  if(typeof demoServerBlocked === 'function' && demoServerBlocked()) return;
   const input = (document.getElementById('transferToCard') || {value:''}).value.trim();
   const isCard = false;
   const a = parseInt(document.getElementById('transferAmount').value);
@@ -4170,7 +4214,8 @@ function sendMoney() {
   if(btn) { btn.disabled = true; btn.textContent = 'Відправляємо…'; }
   const resetBtn = () => { if(btn) { btn.disabled = false; btn.textContent = 'Надіслати'; } };
 
-  resolveTransferRecipient(input, (recipientName, recipientData) => {
+  resolveTransferRecipient(input, (recipientName, recipientData, err) => {
+    if(err) { resetBtn(); return notify('Не вдалося звʼязатися з сервером. Переказ не виконано — спробуй пізніше.', 'error'); }
     if(!recipientName) { resetBtn(); return notify(isCard ? '❌ Картку не знайдено' : '❌ Гравця з таким ніком немає', 'error'); }
     if(recipientName === currentUser) { resetBtn(); return notify('❌ Не можна переказати самому собі', 'error'); }
     const recipient = recipientData || {};
@@ -5201,10 +5246,31 @@ function sendLobbyMsg() {
 // ════════════════════════════════════════════════
 
 // Перше оновлення — записане в Firebase при першому запуску
-const CURRENT_VERSION = '126';
+const CURRENT_VERSION = '127';
 const CHANGELOG_KEY   = 'slotok_seen_version';
 
 const BUILTIN_CHANGELOG = [
+  {
+    version: '127',
+    title: 'Оновлення v127 — демо-режим і гаманець без сюрпризів',
+    date: Date.UTC(2026, 11, 15),
+    dev: 'SlotOK Dev',
+    sections: [
+      {
+        type: 'fix',
+        title: '🐛 Дрібні виправлення',
+        items: [
+          'Демо-режим чесно каже, що ставки, бонуси й перекази доступні після реєстрації, замість хибного «Сесія застаріла»',
+          'Демо-банер більше не перекриває кнопку «назад» на Бонусі дня й Переказі, а «Реєстрація» в ньому справді відкриває екран входу',
+          'Переказ гравцю більше не висне на «Відправляємо…»: якщо сервер не відповідає, ти побачиш помилку за 10 секунд',
+          'Курси валют завантажуються одразу, без натискання «Оновити»',
+          'VIP-рівень на Головній збігається з бейджем',
+          'На ігровій картці — знак SlotOK замість логотипа справжньої платіжної системи',
+          'Зі сторінки донату прибрано рядок «Зарахувати на картку» — донат не змінює ігровий баланс',
+        ],
+      },
+    ],
+  },
   {
     version: '126',
     title: 'Оновлення v126 — твої дані під замком',
@@ -7947,12 +8013,30 @@ function startDemoMode() {
   var authScr = document.getElementById('auth-screen');
   if (authScr) authScr.classList.add('hidden');
   updateUI();
-  notify('🎮 Демо-режим! Баланс: ₴50 000 (не зберігається)', 'info');
+  notify('🎮 Демо-режим: роздивися сайт. Щоб грати на ставки й забирати бонуси, зареєструйся', 'info');
+  if (typeof renderHomeProgressBars === 'function') { try { renderHomeProgressBars(); } catch (e) { console.warn(e); } }
+  var oldBanner = document.getElementById('demoBanner');
+  if (oldBanner) oldBanner.remove();
+  // Банер — у потоці сторінки (клас .demo-banner), а не fixed поверх усього:
+  // раніше він перекривав кнопку «назад» на повноекранних екранах (Бонус дня,
+  // Переказ), і вийти звідти можна було лише перезавантаженням.
   var banner = document.createElement('div');
   banner.id = 'demoBanner';
-  banner.style.cssText = 'position:fixed;top:0;left:0;right:0;background:linear-gradient(135deg,color-mix(in srgb, var(--special) 14%, var(--surface-1)),color-mix(in srgb, var(--special) 21%, var(--surface-1)));border-bottom:1px solid var(--special);padding:6px 16px;text-align:center;z-index:8000;font-size:11px;color:var(--special);display:flex;justify-content:space-between;align-items:center;';
-  banner.innerHTML = '<span>🎮 ДЕМО-РЕЖИМ · Всі дані скидаються</span><button onclick="document.getElementById(\'demoBanner\').remove();showAuthScreen()" style="background:var(--accent);border:none;border-radius:var(--r-sm);padding:4px 10px;color:var(--on-accent);font-weight:800;cursor:pointer;font-size:11px;">Реєстрація →</button>';
+  banner.className = 'demo-banner';
+  banner.innerHTML = '<span>🎮 ДЕМО-РЕЖИМ · Ставки й бонуси — після реєстрації</span><button type="button" class="demo-banner-btn" onclick="leaveDemoToAuth()">Реєстрація →</button>';
   document.body.insertBefore(banner, document.body.firstChild);
+}
+
+// Вихід з демо на реєстрацію. startDemoMode ховає екран входу класом
+// .hidden (display:none !important), тож самого showAuthScreen() було мало —
+// кнопка «Реєстрація» прибирала банер, а екран входу так і не зʼявлявся.
+function leaveDemoToAuth() {
+  _isDemoMode = false;
+  var b = document.getElementById('demoBanner');
+  if (b) b.remove();
+  var authScr = document.getElementById('auth-screen');
+  if (authScr) authScr.classList.remove('hidden');
+  showAuthScreen();
 }
 
 // ── FOLLOW СИСТЕМА ─────────────────────────────────────────────
@@ -13277,6 +13361,16 @@ function switchCashierTab(tab, el) {
 }
 
 function buildMarketsPage() {
+  // Курси раніше тягнулись лише кнопкою «Оновити»: initCurrencySystem() ніхто
+  // не викликає, тож при першому відкритті «Валюти» скрізь стояло «...».
+  // Беремо кеш (до години), а якщо він старий — завантажуємо й перемальовуємо.
+  if(!ratesLastFetch) loadCachedRates();
+  if(!ratesFetching && Date.now() - ratesLastFetch > 300000) {
+    fetchRates().then(() => {
+      const panel = document.getElementById('cashier-panel-markets');
+      if(panel && !panel.classList.contains('hidden')) { buildMarketsPage(); buildRatesList(); }
+    }).catch(e => console.warn(e));
+  }
   const fiatGrid   = document.getElementById('marketsMiniFiatGrid');
   const cryptoGrid = document.getElementById('marketsMinicryptoGrid');
   [fiatGrid, cryptoGrid].forEach(g => { if(g) g.innerHTML = ''; });
@@ -19298,7 +19392,9 @@ function sourceBarHtml(ctx) {
     '</div>';
 }
 function renderSourceBars() {
-  ['depSourceBar', 'wdSourceBar', 'transferSourceBar'].forEach(function(id) {
+  // Донату тут немає: він не змінює ігровий баланс, і рядок «Зарахувати на
+  // картку» поруч з цим текстом лише плутав.
+  ['wdSourceBar', 'transferSourceBar'].forEach(function(id) {
     var el = document.getElementById(id);
     if(el) el.innerHTML = sourceBarHtml(id === 'wdSourceBar' ? 'withdraw' : id === 'transferSourceBar' ? 'transfer' : 'deposit');
   });
