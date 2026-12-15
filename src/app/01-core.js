@@ -179,24 +179,32 @@ function authUser() {
   return _authSettledPromise.then(() => firebase.auth().currentUser);
 }
 
-// Демо-гість не входить у Firebase Auth, а ставки, бонуси й нагороди рахує
-// лише сервер — тож у демо вони недоступні. Раніше гість бачив хибне
-// «Сесія застаріла — увійди ще раз»; тепер — пояснення, що треба зареєструватись.
-let _demoBlockNotifiedAt = 0;
-function demoServerBlocked() {
+// Демо-гість не входить у Firebase Auth, тож сервер його ставок не прийме.
+// Тому в демо одиночні ігри, бонуси й нагороди йдуть старим локальним шляхом
+// (mode: 'legacy'), а запис у базу підміняє локальна «база» в пам'яті браузера
+// (див. demoDb у 20-big-patch-anticheat-admins.js): демо-гроші нікуди не пишуться.
+// Ігри з іншими гравцями (кімнати, LIVE) і перекази в демо недоступні.
+function demoPlaysLocally() {
   // Перевіряємо і прапорець, і нік: після реєстрації з демо гравець уже
-  // справжній, і його запити блокувати не можна.
+  // справжній, і його запити мають іти на сервер.
   if(typeof _isDemoMode === 'undefined' || !_isDemoMode) return false;
-  if(!String(currentUser || '').startsWith('demo_guest_')) return false;
-  if(Date.now() - _demoBlockNotifiedAt > 4000) {
+  return String(currentUser || '').startsWith('demo_guest_');
+}
+let _demoBlockNotifiedAt = 0;
+function demoServerBlocked(silent) {
+  if(!demoPlaysLocally()) return false;
+  if(!silent && Date.now() - _demoBlockNotifiedAt > 4000) {
     _demoBlockNotifiedAt = Date.now();
-    notify('🎮 У демо-режимі ставки, бонуси й перекази не працюють — зареєструйся, щоб грати', 'info');
+    notify('🎮 У демо-режимі перекази й ігри з іншими гравцями недоступні — зареєструйся', 'info');
   }
   return true;
 }
+// Дії з кімнатами й LIVE, які гравець робить сам (решта — фонове опитування,
+// про яке не варто показувати повідомлення).
+const _DEMO_LOUD_ACTIONS = { wheelBet: 1, crashBet: 1, crashCashout: 1, join: 1, create: 1, quick: 1, start: 1, act: 1 };
 
 async function serverPlay(game, bet, params) {
-  if(demoServerBlocked()) return { mode: 'error', demo: true };
+  if(demoPlaysLocally()) return { mode: 'legacy' };
   if(!(await serverAuthEnabled())) return { mode: 'legacy' };
   const user = await authUser();
   if(!user) { notify('🔐 Сесія застаріла — увійди ще раз', 'error'); return { mode: 'error' }; }
@@ -237,7 +245,13 @@ async function serverReward(action, extra) {
 }
 
 async function serverApi(url, body) {
-  if(demoServerBlocked()) return { mode: 'error', status: 401, demo: true };
+  if(demoPlaysLocally()) {
+    if(url === '/api/live' || url === '/api/room') {
+      demoServerBlocked(!_DEMO_LOUD_ACTIONS[(body && body.action) || '']);
+      return { mode: 'error', status: 401, demo: true };
+    }
+    return { mode: 'legacy' };
+  }
   if(!(await serverAuthEnabled())) return { mode: 'legacy' };
   const user = await authUser();
   if(!user) { notify('🔐 Сесія застаріла — увійди ще раз', 'error'); return { mode: 'error', status: 401 }; }

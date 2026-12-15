@@ -161,6 +161,237 @@ setTimeout(function() { try { initTelegramMiniApp(); } catch(e) { console.warn(e
 
 // ── ДЕМО РЕЖИМ (гість без реєстрації) ─────────────────────────
 var _isDemoMode = false;
+
+// ── Локальна «база» для демо ──────────────────────────────────
+// У демо гравець не входить у Firebase, тож ігри йдуть локальним шляхом,
+// який пише баланс, статистику й квести через db.ref(...). Поки триває демо,
+// db підміняється на demoDb: усе під users/<демо-нік> живе лише в userData
+// (у пам'яті вкладки), а запис у будь-яке інше місце (стрічка виграшів,
+// джекпот, рейтинги) мовчки відкидається — демо-гроші не потрапляють у
+// справжні дані. Читання решти бази (чат, рейтинги) йде як звичайно.
+var _demoRealDb = null;
+var _demoListeners = [];
+var _demoUiTimer = null;
+var _DEMO_WRITE_METHODS = { set: 1, update: 1, remove: 1, transaction: 1, setWithPriority: 1, setPriority: 1 };
+
+function _demoClone(v) { return v === undefined || v === null ? null : JSON.parse(JSON.stringify(v)); }
+function _demoSegs(path) { return String(path == null ? '' : path).split('/').filter(Boolean); }
+function _demoNoop() { return Promise.resolve(); }
+function _demoDisconnect() { return { set: _demoNoop, remove: _demoNoop, update: _demoNoop, cancel: _demoNoop, setWithPriority: _demoNoop }; }
+function _demoKey() {
+  try { if (_demoRealDb) return _demoRealDb.ref().push().key; } catch (e) { /* немає бази — ключ робимо самі */ }
+  return 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
+// ServerValue.increment / TIMESTAMP рахуємо від поточного значення.
+function _demoResolve(cur, v) {
+  if (v && typeof v === 'object' && !Array.isArray(v)) {
+    if (v['.sv'] !== undefined) {
+      var sv = v['.sv'];
+      if (sv === 'timestamp') return Date.now();
+      if (sv && typeof sv === 'object' && 'increment' in sv) return (Number(cur) || 0) + (Number(sv.increment) || 0);
+      return null;
+    }
+    var out = {};
+    Object.keys(v).forEach(function (k) {
+      var r = _demoResolve(cur && typeof cur === 'object' ? cur[k] : undefined, v[k]);
+      if (r !== null && r !== undefined) out[k] = r;
+    });
+    return Object.keys(out).length ? out : null;
+  }
+  return v === undefined ? null : v;
+}
+
+function _demoGet(segs) {
+  var node = userData;
+  for (var i = 0; i < segs.length; i++) {
+    if (node === null || node === undefined || typeof node !== 'object') return null;
+    node = node[segs[i]];
+  }
+  return node === undefined ? null : node;
+}
+
+function _demoSet(segs, v) {
+  var val = _demoResolve(_demoGet(segs), v);
+  if (!segs.length) {
+    // Увесь профіль: змінюємо той самий обʼєкт, на який дивиться решта коду.
+    Object.keys(userData).forEach(function (k) { delete userData[k]; });
+    if (val && typeof val === 'object') Object.assign(userData, val);
+    userData.isDemo = true;
+    return;
+  }
+  var node = userData;
+  for (var i = 0; i < segs.length - 1; i++) {
+    if (node[segs[i]] === null || typeof node[segs[i]] !== 'object') {
+      if (val === null) return;
+      node[segs[i]] = {};
+    }
+    node = node[segs[i]];
+  }
+  var last = segs[segs.length - 1];
+  if (val === null) delete node[last]; else node[last] = val;
+}
+
+function _demoSnap(segs, val) {
+  var v = arguments.length > 1 ? val : _demoClone(_demoGet(segs));
+  var key = segs.length ? segs[segs.length - 1] : currentUser;
+  return {
+    key: key,
+    val: function () { return _demoClone(v); },
+    exportVal: function () { return _demoClone(v); },
+    exists: function () { return v !== null && v !== undefined; },
+    child: function (p) {
+      var sub = _demoSegs(p), node = v;
+      for (var i = 0; i < sub.length; i++) node = node && typeof node === 'object' ? node[sub[i]] : null;
+      return _demoSnap(segs.concat(sub), node === undefined ? null : node);
+    },
+    hasChild: function (p) { return this.child(p).exists(); },
+    hasChildren: function () { return !!v && typeof v === 'object' && Object.keys(v).length > 0; },
+    numChildren: function () { return v && typeof v === 'object' ? Object.keys(v).length : 0; },
+    forEach: function (fn) {
+      if (!v || typeof v !== 'object') return false;
+      var ks = Object.keys(v);
+      for (var i = 0; i < ks.length; i++) if (fn(_demoSnap(segs.concat(ks[i]), v[ks[i]])) === true) return true;
+      return false;
+    },
+  };
+}
+
+function _demoChanged() {
+  _demoListeners.forEach(function (l) {
+    try { l.cb(_demoSnap(l.segs)); } catch (e) { console.warn(e); }
+  });
+  if (_demoUiTimer) return;
+  _demoUiTimer = setTimeout(function () {
+    _demoUiTimer = null;
+    try { updateUI(); } catch (e) { console.warn(e); }
+  }, 0);
+}
+
+function _demoLocalRef(segs) {
+  var r = {
+    key: segs.length ? segs[segs.length - 1] : currentUser,
+    child: function (p) { return _demoLocalRef(segs.concat(_demoSegs(p))); },
+    set: function (v) { _demoSet(segs, v); _demoChanged(); return Promise.resolve(); },
+    setWithPriority: function (v) { return r.set(v); },
+    setPriority: _demoNoop,
+    update: function (obj) {
+      Object.keys(obj || {}).forEach(function (k) { _demoSet(segs.concat(_demoSegs(k)), obj[k]); });
+      _demoChanged();
+      return Promise.resolve();
+    },
+    remove: function () { _demoSet(segs, null); _demoChanged(); return Promise.resolve(); },
+    push: function (v) {
+      var c = r.child(_demoKey());
+      if (arguments.length && v !== undefined) c.set(v);
+      return c;
+    },
+    transaction: function (fn, onComplete) {
+      var next;
+      try { next = fn(_demoClone(_demoGet(segs))); } catch (e) { return Promise.reject(e); }
+      var committed = next !== undefined;
+      if (committed) { _demoSet(segs, next); _demoChanged(); }
+      var snap = _demoSnap(segs);
+      if (typeof onComplete === 'function') setTimeout(function () { onComplete(null, committed, snap); }, 0);
+      return Promise.resolve({ committed: committed, snapshot: snap });
+    },
+    once: function (ev, cb) {
+      var snap = _demoSnap(segs);
+      if (typeof cb === 'function') setTimeout(function () { cb(snap); }, 0);
+      return Promise.resolve(snap);
+    },
+    on: function (ev, cb) {
+      if (typeof cb !== 'function') return cb;
+      if (ev === 'value') {
+        _demoListeners.push({ segs: segs, cb: cb });
+        setTimeout(function () { cb(_demoSnap(segs)); }, 0);
+      }
+      return cb;
+    },
+    off: function (ev, cb) {
+      var path = segs.join('/');
+      _demoListeners = _demoListeners.filter(function (l) { return !(l.segs.join('/') === path && (!cb || l.cb === cb)); });
+    },
+    onDisconnect: _demoDisconnect,
+    toString: function () { return 'demo://users/' + currentUser + '/' + segs.join('/'); },
+  };
+  // Запити по локальних даних (сортування, ліміти) — без змін: даних там мало.
+  ['orderByChild', 'orderByKey', 'orderByValue', 'orderByPriority', 'limitToFirst', 'limitToLast', 'startAt', 'startAfter', 'endAt', 'endBefore', 'equalTo']
+    .forEach(function (m) { r[m] = function () { return r; }; });
+  r.ref = r;
+  return r;
+}
+
+// Порожнє місце бази, коли самої бази немає (Firebase не завантажився).
+function _demoEmptyRef(segs) {
+  var r = _demoLocalRef([]);
+  var empty = _demoSnap(segs, null);
+  r.child = function (p) { return _demoEmptyRef(segs.concat(_demoSegs(p))); };
+  r.once = function (ev, cb) { if (typeof cb === 'function') setTimeout(function () { cb(empty); }, 0); return Promise.resolve(empty); };
+  r.on = function (ev, cb) { return cb; };
+  r.off = function () {};
+  ['set', 'update', 'remove', 'setWithPriority', 'setPriority'].forEach(function (m) { r[m] = _demoNoop; });
+  r.transaction = function () { return Promise.resolve({ committed: false, snapshot: empty }); };
+  r.push = function () { return _demoEmptyRef(segs.concat(_demoKey())); };
+  return r;
+}
+
+// Справжнє місце бази, але лише для читання: запис відкидаємо.
+function _demoGuardRef(real, path) {
+  if (!real) return _demoEmptyRef(_demoSegs(path));
+  return new Proxy(real, {
+    get: function (t, prop) {
+      if (_DEMO_WRITE_METHODS[prop]) {
+        return function (a, onComplete) {
+          if (prop === 'transaction' && typeof onComplete === 'function') setTimeout(function () { onComplete(null, false, null); }, 0);
+          return Promise.resolve(prop === 'transaction' ? { committed: false, snapshot: null } : undefined);
+        };
+      }
+      if (prop === 'push') {
+        return function () { var k = _demoKey(); return path == null ? _demoGuardRef(t.child(k), null) : _demoRef(path + '/' + k); };
+      }
+      if (prop === 'onDisconnect') return _demoDisconnect;
+      if (prop === 'child') {
+        return function (p) { return path == null ? _demoGuardRef(t.child(p), null) : _demoRef(path + '/' + p); };
+      }
+      var v = t[prop];
+      if (typeof v === 'function') {
+        return function () {
+          var res = v.apply(t, arguments);
+          if (res && typeof res === 'object' && typeof res.once === 'function' && typeof res.on === 'function') return _demoGuardRef(res, null);
+          return res;
+        };
+      }
+      if ((prop === 'ref' || prop === 'parent' || prop === 'root') && v && typeof v.once === 'function') return _demoGuardRef(v, null);
+      return v;
+    },
+  });
+}
+
+function _demoRef(path) {
+  var segs = _demoSegs(path);
+  if (segs[0] === 'users' && segs[1] === currentUser && _isDemoMode) return _demoLocalRef(segs.slice(2));
+  return _demoGuardRef(_demoRealDb ? _demoRealDb.ref(segs.join('/')) : null, segs.join('/'));
+}
+
+var demoDb = {
+  ref: function (path) { return _demoRef(path); },
+  goOnline: function () {},
+  goOffline: function () {},
+};
+
+function _demoUseLocalDb() {
+  if (db === demoDb) return;
+  _demoRealDb = db;
+  _demoListeners = [];
+  db = demoDb;
+}
+function _demoUseRealDb() {
+  if (db !== demoDb) return;
+  db = _demoRealDb;
+  _demoRealDb = null;
+  _demoListeners = [];
+}
 function startDemoMode() {
   _isDemoMode = true;
   currentUser = 'demo_guest_' + Math.floor(Math.random()*9999);
@@ -169,10 +400,11 @@ function startDemoMode() {
     freeSlots: 50, totalGames: 0, totalWins: 0, totalWagered: 0,
     dailyStreak: 0, isDemo: true,
   };
+  _demoUseLocalDb();
   var authScr = document.getElementById('auth-screen');
   if (authScr) authScr.classList.add('hidden');
   updateUI();
-  notify('🎮 Демо-режим: роздивися сайт. Щоб грати на ставки й забирати бонуси, зареєструйся', 'info');
+  notify('🎮 Демо-режим: грай на демо-гроші, прогрес не зберігається. Щоб зберегти його й грати з іншими, зареєструйся', 'info');
   if (typeof renderHomeProgressBars === 'function') { try { renderHomeProgressBars(); } catch (e) { console.warn(e); } }
   var oldBanner = document.getElementById('demoBanner');
   if (oldBanner) oldBanner.remove();
@@ -182,7 +414,7 @@ function startDemoMode() {
   var banner = document.createElement('div');
   banner.id = 'demoBanner';
   banner.className = 'demo-banner';
-  banner.innerHTML = '<span>🎮 ДЕМО-РЕЖИМ · Ставки й бонуси — після реєстрації</span><button type="button" class="demo-banner-btn" onclick="leaveDemoToAuth()">Реєстрація →</button>';
+  banner.innerHTML = '<span>🎮 ДЕМО-РЕЖИМ · Демо-гроші, прогрес не зберігається</span><button type="button" class="demo-banner-btn" onclick="leaveDemoToAuth()">Реєстрація →</button>';
   document.body.insertBefore(banner, document.body.firstChild);
 }
 
@@ -191,6 +423,7 @@ function startDemoMode() {
 // кнопка «Реєстрація» прибирала банер, а екран входу так і не зʼявлявся.
 function leaveDemoToAuth() {
   _isDemoMode = false;
+  _demoUseRealDb();
   var b = document.getElementById('demoBanner');
   if (b) b.remove();
   var authScr = document.getElementById('auth-screen');
