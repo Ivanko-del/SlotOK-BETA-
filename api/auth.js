@@ -151,11 +151,15 @@ async function refresh(req, res) {
 }
 
 // Чи може ця людина взяти нік власника сайту (будь-яким регістром — ні).
-function ownerNickRefused(nick, password) {
+// Пароль — у змінній OWNER_PASSWORD або його хеш у user_secrets/<нік власника>/claim.
+async function ownerNickRefused(nick, password) {
   if (nick.toLowerCase() !== OWNER) return false;
+  if (nick !== OWNER) return true;
   const want = process.env.OWNER_PASSWORD || "";
   const h = (s) => crypto.createHash("sha256").update(s).digest();
-  return !(nick === OWNER && want && crypto.timingSafeEqual(h(want), h(password)));
+  if (want && crypto.timingSafeEqual(h(want), h(password))) return false;
+  const claim = await getSecret(OWNER, "claim");
+  return !(claim && (await SlotOKPassword.verify(password, claim)).ok);
 }
 
 // who — перевірена людина з Telegram чи Google ({ provider, id }): тоді пароль і
@@ -185,7 +189,7 @@ async function register(req, res, body, who = null) {
   if (!(await throttle(req, "register", null))) {
     return fail(res, 429, "rate_limited", "Забагато реєстрацій з цієї мережі. Спробуй пізніше.");
   }
-  if (ownerNickRefused(nick, password)) return fail(res, 403, "nick_reserved", "Цей нікнейм зарезервовано за власником сайту");
+  if (await ownerNickRefused(nick, password)) return fail(res, 403, "nick_reserved", "Цей нікнейм зарезервовано за власником сайту");
 
   // Bonus rules mirror the old client-side authRegister().
   let bonus = 1000, spins = 10;
@@ -218,6 +222,7 @@ async function register(req, res, body, who = null) {
       pass: await SlotOKPassword.hash(password),
       ...(who ? { noPass: true } : { securityAnswerHash: await SlotOKPassword.hash(secA.trim().toLowerCase()) }),
       birthDate, // не в публічному users/: вузол читають усі
+      claim: null, // нік власника зайнято — одноразовий пароль більше не потрібен
     });
     // email — приватне поле: user_private/<нік> (users/ читають усі).
     if (email) await setPrivate(nick, { email });
