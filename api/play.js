@@ -13,11 +13,11 @@
 // вже збережений результат з game_rounds/<нік>/<id>. Це і є журнал раундів:
 // у браузера туди немає доступу ні на читання, ні на запис.
 //
-// 503 { error: "not_configured" } без SUPABASE_SECRET_KEY.
+// 503 { error: "not_configured" } — сервер не має доступу до бази (lib/db.js, connect).
 // ============================================================
 
 const crypto = require("crypto");
-const { configured, dbGet, dbSet, dbUpdate, dbIncrement, dbTransaction } = require("../lib/db");
+const { connect, dbGet, dbSet, dbUpdate, dbIncrement, dbTransaction } = require("../lib/db");
 const SHOP = require("../shared/shop");
 
 // Фріспін: freeSlots > 0 → −1. Спін бонус-раунду: spinsLeft > 0 → −1.
@@ -76,7 +76,7 @@ function fail(res, status, error, message, extra) {
 
 module.exports = async (req, res) => {
   if (req.method !== "POST") return res.status(405).end();
-  if (!configured()) return fail(res, 503, "not_configured", "Серверні ігри ще не налаштовані");
+  if (!(await connect(req))) return fail(res, 503, "not_configured", "Серверні ігри ще не налаштовані");
 
   let nick;
   try {

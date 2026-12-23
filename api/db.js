@@ -21,7 +21,7 @@
 // ============================================================
 
 const TREE = require("../shared/tree.js");
-const { configured, readMany, commit, rpc } = require("../lib/db");
+const { connect, readMany, commit, rpc } = require("../lib/db");
 const { load, Store, queryFields } = require("../lib/rules");
 const { verifySession, bearer } = require("../lib/session");
 const { tooFast } = require("../lib/player");
@@ -203,7 +203,7 @@ async function guarded(fn) {
 
 module.exports = async (req, res) => {
   if (req.method !== "POST") return res.status(405).end();
-  if (!configured()) return res.status(503).json({ error: "not_configured", message: "База ще не налаштована" });
+  if (!(await connect(req))) return res.status(503).json({ error: "not_configured", message: "База ще не налаштована" });
   const token = bearer(req);
   let uid = null;
   if (token) {

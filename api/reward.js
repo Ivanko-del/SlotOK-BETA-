@@ -34,11 +34,11 @@
 // запиту береться лише що саме забрати. Раніше браузер передавав суму сам
 // (claimDailyBonus(amount)) і перевіряв час за годинником телефона.
 //
-// 503 { error: "not_configured" } без SUPABASE_SECRET_KEY — тоді
+// 503 { error: "not_configured" } — сервер не має доступу до бази (lib/db.js, connect); тоді
 // застосунок працює по-старому, в браузері.
 // ============================================================
 
-const { configured } = require("../lib/db");
+const { connect } = require("../lib/db");
 const { rng, fail, authNick, adultRefused, tooFast, blockedReason } = require("../lib/player");
 const P = require("../lib/progress");
 const SHOP = require("../lib/shop");
@@ -89,7 +89,7 @@ const forAdults = (body) => body.action === "dailySpin" || body.action === "open
 
 module.exports = async (req, res) => {
   if (req.method !== "POST") return res.status(405).end();
-  if (!configured()) return fail(res, 503, "not_configured", "Серверні нагороди ще не налаштовані");
+  if (!(await connect(req))) return fail(res, 503, "not_configured", "Серверні нагороди ще не налаштовані");
   const nick = await authNick(req, res, "reward");
   if (!nick) return;
 

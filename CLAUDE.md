@@ -15,6 +15,11 @@ but there is no Firebase database any more:
 - **Gateway:** `api/db.js` takes batches of reads/writes and checks
   `database.rules.json` with `lib/rules.js`.
 - **Server code:** `lib/db.js` — `dbGet/dbSet/dbUpdate/dbPush/dbTransaction/…`.
+- **Server access has no key in Vercel env:** every `api/*.js` starts with
+  `await connect(req)` (`lib/db.js`), which trades Vercel's OIDC token for a
+  one-hour key at `supabase/functions/server-door` (`0003_server_door.sql`).
+  Only production is let in (`rt.config.server_envs`). A new endpoint must call
+  `connect(req)` before touching the DB. Tests: `scripts/selfcheck-server-door.js`.
 - **Storage:** `supabase/migrations/0001_rt_store.sql` — table `rt.nodes`
   (path → leaf) and SQL functions. Change notifications carry only paths (Supabase
   Realtime broadcast); values are re-read through the gateway.
@@ -129,7 +134,7 @@ merged into `BUILTIN_CHANGELOG`. Don't recreate a second changelog surface —
 
 - **Login** goes through `api/auth.js` (server checks the password, returns a
   signed session token, `lib/session.js`; 2 h life, silently refreshed for 30
-  days, revoked by a password change). Without `SUPABASE_SECRET_KEY` the API
+  days, revoked by a password change). Without database access the API
   answers 503 and login is unavailable. The owner nick can only be registered
   with the password from `OWNER_PASSWORD`.
 - **Password hashes** live only in `user_secrets/<nick>` (server-only, no
@@ -196,7 +201,7 @@ Tests: `scripts/selfcheck-room-api.js`. New DB nodes need
 
 Wheels on a fixed schedule (`w5/w10/w15/w30`, roulette `r60`) and the live
 Crash live in `lib/live.js`. Round results are `HMAC(secret, "<game>:<n>")`
-(secret derived from `SUPABASE_SECRET_KEY`), the hash is shown before and
+(secret derived from `rt.config.server_root`), the hash is shown before and
 the seed after. Settlement is lazy: every `api/live` call first pays the
 caller's finished rounds (`live_open` → `live_paid`), so nothing needs a cron.
 Tests: `scripts/selfcheck-live-api.js`.

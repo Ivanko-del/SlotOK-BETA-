@@ -14,7 +14,7 @@
 // спіну гравця на сторінці не було.
 // ============================================================
 
-const { configured } = require("../lib/db");
+const { connect } = require("../lib/db");
 const { parseBet } = require("../lib/games");
 const { fail, authNick, adultRefused, tooFast, blockedReason } = require("../lib/player");
 const { safeRecordWager } = require("../lib/progress");
@@ -26,7 +26,7 @@ function sendErr(res, e) {
 
 module.exports = async (req, res) => {
   if (req.method !== "POST") return res.status(405).end();
-  if (!configured()) return fail(res, 503, "not_configured", "Спільні ігри ще не налаштовані");
+  if (!(await connect(req))) return fail(res, 503, "not_configured", "Спільні ігри ще не налаштовані");
   const nick = await authNick(req, res, "api/live");
   if (!nick) return;
   if (tooFast(nick, 60)) return fail(res, 429, "rate_limited", "Занадто швидко — зачекай секунду");

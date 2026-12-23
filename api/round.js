@@ -21,7 +21,7 @@
 // (тоді гравець нічого не ризикував і нічого не дізнався).
 // ============================================================
 
-const { configured, dbGet, dbUpdate, dbTransaction } = require("../lib/db");
+const { connect, dbGet, dbUpdate, dbTransaction } = require("../lib/db");
 const { parseBet, payFor } = require("../lib/games");
 const { SESSION_GAMES } = require("../lib/sessions");
 const { rng, fail, authNick, adultRefused, tooFast, blockedReason, moveBalance } = require("../lib/player");
@@ -325,7 +325,7 @@ const ACTIONS = { start, move, cashout, state, hint };
 
 module.exports = async (req, res) => {
   if (req.method !== "POST") return res.status(405).end();
-  if (!configured()) return fail(res, 503, "not_configured", "Серверні ігри ще не налаштовані");
+  if (!(await connect(req))) return fail(res, 503, "not_configured", "Серверні ігри ще не налаштовані");
   const nick = await authNick(req, res, "round");
   if (!nick) return;
 

@@ -15,7 +15,6 @@
 
 | Змінна | Звідки | Обов'язкова | Що без неї |
 |---|---|---|---|
-| `SUPABASE_SECRET_KEY` | Supabase → проєкт `slotok` → Project Settings → API Keys → **Secret keys** (`sb_secret_…`) | **так** | сайт відкривається, але вхід, реєстрація й база не працюють (`api/*` відповідає 503) |
 | `OWNER_PASSWORD` | придумати довгий пароль | **так (перед першим входом власника)** | нік `theivankoo` ніхто не може зареєструвати |
 | `BOT_TOKEN` | @BotFather | так (бот) | бот мовчить, гра в Telegram не відкривається й не впускає без пароля |
 | `WEBHOOK_SECRET` | будь-який довгий випадковий рядок; той самий передати в `setWebhook` як `secret_token` | так (бот) | вебхук відповідає 401 |
@@ -24,8 +23,13 @@
 | `FIREBASE_SERVICE_ACCOUNT_KEY` | Firebase Console → Project Settings → Service Accounts → **Generate new private key** → весь JSON одним значенням | ні | лише push-сповіщення не працюють |
 
 > ⚠️ Секрети — тільки у Vercel env. Ніколи не вставляйте їх у чат, код чи issue.
-> `SUPABASE_SECRET_KEY` обходить усі правила доступу. Від нього ж похідні ключі
-> сесій і чесності LIVE-ігор: після заміни ключа всі гравці входять заново.
+
+**Ключа бази серед змінних немає навмисно.** Сервер показує Supabase токен OIDC,
+який Vercel сам підписує для своїх функцій, а функція `server-door` видає за нього
+тимчасовий ключ на годину (`lib/db.js` → `connect`). Потрібно лише, щоб у Vercel
+було ввімкнено Settings → Security → **Secure Backend Access with OIDC Federation**
+(типово ввімкнено). Немає доступу — `api/*` відповідає 503, а `/api/auth` показує
+`"serverAuth":false`; причина — у логах функції («база: не вдалося отримати ключ»).
 
 Публічні значення в коді (не секрети):
 - адреса проєкту Supabase і publishable-ключ — `db-client.js`;
@@ -40,11 +44,20 @@
 - Браузер до таблиці доступу не має. Він ходить у `api/db.js`, де працюють
   правила з `database.rules.json` (генерує `scripts/build-rules.js`). **Окремо
   публікувати правила не треба** — вони їдуть разом із деплоєм.
+- `0003_server_door.sql` і `supabase/functions/server-door` — доступ сервера.
+  Після правки функції її треба опублікувати окремо (Supabase → Edge Functions,
+  `verify_jwt` вимкнено: вона сама перевіряє токен Vercel). Назву команди чи
+  проєкту у Vercel змінено — онови її на початку `index.ts`.
+- База впускає лише продовий сайт. Щоб перевірити превʼю-деплой, у SQL Editor:
+  `update rt.config set v = 'production,preview' where k = 'server_envs'`, а після
+  перевірки повернути `'production'`: превʼю пише в ту саму базу.
+- `rt.config.server_root` — від нього похідні підписи сесій і чесність LIVE-ігор;
+  зміниш — усі гравці входять заново.
 - Прибирання старих журналів і «хто онлайн» робить pg_cron у самій базі
   (`select * from cron.job`).
 
 Перший запуск:
-1. Додати `SUPABASE_SECRET_KEY` і `OWNER_PASSWORD`, зробити Redeploy.
+1. Додати `OWNER_PASSWORD`, зробити Redeploy.
 2. `curl https://slot-ok-beta.vercel.app/api/auth` → `"serverAuth":true`.
 3. Зареєструвати нік `theivankoo` з паролем із `OWNER_PASSWORD`.
 4. Перевірити гравцем і адміном: вхід, ставка в 2–3 іграх, чат, ПМ, клан,
@@ -52,7 +65,7 @@
 
 ## 3. Налаштування Vercel (одноразово)
 
-- [ ] **Deployment Protection** (Settings → Deployment Protection) для Preview — превʼю-деплої ходять у ту саму продову базу.
+- [ ] **Deployment Protection** (Settings → Deployment Protection) для Preview — якщо їм відкрито базу, вона та сама, продова.
 - [ ] Production Branch = `main`.
 - [ ] Node.js version ≥ 20 (є в `package.json` → `engines`).
 - [ ] Перевірити, що `vercel.json` застосувався: `curl -sI https://slot-ok-beta.vercel.app/ | grep -i -E "strict-transport|content-security|x-content-type"`.

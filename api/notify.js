@@ -14,7 +14,7 @@
 // what direct DB access already allows in this app).
 // ============================================================
 
-const { configured, dbGet, dbUpdate } = require("../lib/db");
+const { connect, dbGet, dbUpdate } = require("../lib/db");
 const { getPrivate } = require("../lib/private-profile");
 const { sendMessage, esc } = require("../lib/telegram");
 const { sendPushToUser } = require("../lib/fcm");
@@ -30,7 +30,7 @@ const PING_ACL = { bigwin: "self", vipup: "self", bplevel: "self", bonus: "admin
 
 // null = перевірку пройдено; інакше HTTP-статус відмови.
 async function checkPingSender(req, to, kind) {
-  if (!configured()) return 503;
+  if (!(await connect(req))) return 503;
   let sender;
   try {
     sender = verifySession(bearer(req));
@@ -61,6 +61,7 @@ module.exports = async (req, res) => {
   }
 
   try {
+    await connect(req);
     const { type, id, user, to, kind, ref } = req.body || {};
     if (badSeg(id) || badSeg(user) || badSeg(to) || badSeg(ref && ref.id)) { res.status(400).end(); return; }
 

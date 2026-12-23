@@ -259,8 +259,8 @@ if(typeof SlotAuth !== 'undefined') SlotAuth.onChange(u => {
 
 // ── Серверний вхід (api/auth.js) ──────────────────────────────
 // Пароль перевіряє сервер і видає підписаний токен сесії (lib/session.js);
-// за ним правила бази бачать, хто пише. Без SUPABASE_SECRET_KEY на Vercel
-// сервер відповідає 503 і вхід недоступний.
+// за ним правила бази бачать, хто пише. Якщо сервер не має доступу до бази,
+// він відповідає 503 і вхід недоступний.
 let _serverAuthStatusPromise = null;
 function serverAuthEnabled() {
   if(!_serverAuthStatusPromise) {

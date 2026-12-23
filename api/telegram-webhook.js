@@ -17,7 +17,7 @@
 //   BOT_TOKEN, ADMIN_SETUP_CODE, WEBHOOK_SECRET
 // ============================================================
 
-const { dbGet, dbSet, dbUpdate, dbPush, dbIncrement, dbTransaction } = require("../lib/db");
+const { connect, dbGet, dbSet, dbUpdate, dbPush, dbIncrement, dbTransaction } = require("../lib/db");
 const { sendMessage, editMessageText, answerCallbackQuery, setMyCommands, setGameMenuButton, esc } = require("../lib/telegram");
 const { completeLink, unlink, resolveNick } = require("../lib/telegram-linking");
 const { startDeposit, startWithdraw, handleMoneyFlowReply, getState, clearState } = require("../lib/telegram-money-flow");
@@ -115,6 +115,7 @@ module.exports = async (req, res) => {
   const update = req.body || {};
 
   try {
+    await connect(req);
     if (update.callback_query) {
       await handleCallback(update.callback_query);
     } else if (update.message && update.message.text) {

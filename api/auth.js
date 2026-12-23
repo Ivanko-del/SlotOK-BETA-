@@ -30,7 +30,7 @@
 //
 // Success → 200 { token, nick }   (reset/change-password → 200 { ok: true })
 // Errors  → 4xx { error: <code>, message: <Ukrainian text for the player> }
-// 503 { error: "not_configured" } when SUPABASE_SECRET_KEY is not set.
+// 503 { error: "not_configured" } when the server has no database access (lib/db.js, connect).
 //
 // Нік власника сайту (OWNER) зареєструвати може лише той, хто знає пароль з
 // OWNER_PASSWORD (Vercel → Environment Variables): база створена з нуля, і
@@ -38,7 +38,7 @@
 // ============================================================
 
 const crypto = require("crypto");
-const { configured, dbGet, dbUpdate, dbPush, dbIncrement, dbTransaction, dbDelete } = require("../lib/db");
+const { connect, dbGet, dbUpdate, dbPush, dbIncrement, dbTransaction, dbDelete } = require("../lib/db");
 const { createSession, verifySession, sessionClaims, bearer } = require("../lib/session");
 const { allow } = require("../lib/rate-limit");
 const { getSecret, setSecrets } = require("../lib/secrets");
@@ -429,7 +429,7 @@ const ACTIONS = {
 
 module.exports = async (req, res) => {
   if (req.method === "GET") {
-    res.status(200).json({ serverAuth: configured(), ...(await socialConfig()) });
+    res.status(200).json({ serverAuth: await connect(req), ...(await socialConfig()) });
     return;
   }
   if (req.method !== "POST") {
@@ -441,7 +441,7 @@ module.exports = async (req, res) => {
   if (origin && !/^https:\/\/slot-ok-beta(-[a-z0-9-]+)?\.vercel\.app$|^http:\/\/localhost(:\d+)?$/.test(origin)) {
     return fail(res, 403, "bad_origin", "Запит з чужого сайту відхилено");
   }
-  if (!configured()) return fail(res, 503, "not_configured", "Серверний вхід ще не налаштований");
+  if (!(await connect(req))) return fail(res, 503, "not_configured", "Серверний вхід ще не налаштований");
 
   const body = req.body && typeof req.body === "object" ? req.body : {};
   // hasOwn: "constructor"/"__proto__" не мають давати «обробник» (запит завис би без відповіді)

@@ -6,9 +6,9 @@
 --
 -- Доступ закрито за замовчуванням:
 --   * схема rt не віддається через API, прав на неї в anon/authenticated немає;
---   * rt_read / rt_commit / rt_session може викликати лише сервер (service_role,
---     ключ SUPABASE_SECRET_KEY у Vercel) — правила доступу гравців перевіряє
---     api/db.js за database.rules.json;
+--   * rt_read / rt_commit / rt_session може викликати лише сервер (через двері з
+--     0003_server_door.sql) — правила доступу гравців перевіряє api/db.js за
+--     database.rules.json;
 --   * браузеру відкрито тільки rt_beat / rt_bye: продовжити чи завершити свою
 --     сесію присутності за її випадковим UUID.
 --

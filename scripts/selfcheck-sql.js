@@ -78,7 +78,7 @@ function value(depth = 0) {
   try {
     await pg.q("set client_min_messages = warning");
     await pg.q(STUB);
-    await pg.q(fs.readFileSync(path.join(__dirname, "../supabase/migrations/0001_rt_store.sql"), "utf8"));
+    for (const f of ["0001_rt_store.sql", "0003_server_door.sql"]) await pg.q(fs.readFileSync(path.join(__dirname, "../supabase/migrations", f), "utf8"));
     const box = { tree: {} };
     const sent = [];
     box.onChange = (t, m) => sent.push(m.p);
@@ -164,6 +164,38 @@ function value(depth = 0) {
       assert.strictEqual(await pg.q(`select rt.is_root('${t}')`), TREE.ROOTS.includes(t) ? "t" : "f", `rt.is_root(${t})`);
       assert.strictEqual(await pg.q(`select rt.is_quiet('${t}')`), QUIET.has(t) ? "t" : "f", `rt.is_quiet(${t})`);
       if (QUIET.has(t) && t !== "win_feed") assert.ok(!rules[t] || !readable(rules[t]), `${t} читають гравці — без сповіщень вони не побачать змін`);
+    }
+
+    // Двері для сервера (0003): без чинного ключа не відчиняються, з ним — ті самі три функції.
+    const key = crypto.randomBytes(32).toString("hex");
+    const hash = crypto.createHash("sha256").update(key).digest("hex");
+    // Результат rt_door або код помилки.
+    const door = async (k, fn, args) => {
+      await pg.q(`do $d$ begin perform set_config('t.out', coalesce(public.rt_door(${k === null ? "null" : `'${k}'`}, '${fn}', ${lit(args)})::text, 'null'), false);
+        exception when others then perform set_config('t.out', to_json(sqlstate)::text, false); end $d$`);
+      return JSON.parse(await pg.q("select current_setting('t.out')"));
+    };
+    const readBal = { p_reqs: [{ p: "users/race/bal", m: "tree" }] };
+    for (const k of [null, "", key, hash]) assert.strictEqual(await door(k, "rt_read", readBal), "28000", "двері без ключа зачинені");
+    assert.strictEqual(await rpc("rt_door_open", `'${hash}'`, "'preview'", 3600), null, "тестовим збіркам — ні");
+    assert.strictEqual(await rpc("rt_door_open", `'${hash}'`, "null", 3600), null, "без середовища — ні");
+    assert.strictEqual(await rpc("rt_door_open", "'abc'", "'production'", 3600), null, "не хеш — ні");
+    assert.strictEqual(await door(key, "rt_read", readBal), "28000");
+    const opened = await rpc("rt_door_open", `'${hash}'`, "'production'", 3600);
+    assert.match(opened.root, /^[0-9a-f]{64}$/);
+    assert.strictEqual((await rpc("rt_door_open", `'${"0".repeat(64)}'`, "'production'", 3600)).root, opened.root, "секрет сервера сталий");
+    assert.deepStrictEqual((await door(key, "rt_read", readBal)).r[0].d, [["", 100]]);
+    assert.strictEqual((await door(key, "rt_commit", { p_checks: [], p_sets: [{ p: "users/race/bal", r: [["", 7]] }] })).ok, true);
+    assert.deepStrictEqual((await door(key, "rt_read", readBal)).r[0].d, [["", 7]]);
+    const sid = crypto.randomUUID();
+    assert.strictEqual(await door(key, "rt_session", { p_id: sid, p_ops: [], p_ttl: 60 }), null);
+    assert.strictEqual(await rpc("rt_beat", `'${sid}'`), true);
+    assert.notStrictEqual(await door(key, "rt_door_open", {}), null, "інших функцій за дверима немає");
+    await pg.q(`update rt.server_keys set expires_at = now() - interval '1 second' where hash = '${hash}'`);
+    assert.strictEqual(await door(key, "rt_read", readBal), "28000", "ключ діє лише свою годину");
+    for (const [role, fn, want] of [["anon", "rt_door(text,text,jsonb)", "t"], ["anon", "rt_door_open(text,text,integer)", "f"], ["authenticated", "rt_door(text,text,jsonb)", "f"],
+      ["anon", "rt_read(jsonb)", "f"], ["anon", "rt_commit(jsonb,jsonb)", "f"], ["anon", "rt_session(uuid,jsonb,integer)", "f"]]) {
+      assert.strictEqual(await pg.q(`select has_function_privilege('${role}', 'public.${fn}', 'execute')`), want, `${role} → ${fn}`);
     }
 
     // Прибирання: у стрічці виграшів лишаються останні 300, журнали старші за строк зникають.
