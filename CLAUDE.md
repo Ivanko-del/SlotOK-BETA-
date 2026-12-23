@@ -139,6 +139,18 @@ and are joined with action `quick` (same bet → same table).
 Tests: `scripts/selfcheck-room-api.js`. New DB nodes need
 `scripts/build-rules.js`.
 
+## Age limit and the seasonal event
+
+- `shared/age.js` — casino is 18+. Every new game id must be in `TEEN_GAMES` or
+  `ADULT_GAMES` (a test checks it); the server refuses with `adultRefused()` from
+  `lib/player.js`. Every sign-in path must go through `issue()` in `api/auth.js`,
+  which puts the age mark into the token.
+- `shared/winter.js` — dates, prices and gifts of «Зимовий ярмарок»; `lib/winter.js`
+  counts snowflakes (hooks in `lib/progress.js`, `lib/missions.js`,
+  `lib/rooms.js`), the screen is `src/app/65-winter.js`. It turns itself on and off
+  by date. To see it on another date, start the dev server with a shifted
+  `Date.now` (the page takes the time from the server).
+
 ## Shared scheduled games — `api/live.js`
 
 Wheels on a fixed schedule (`w5/w10/w15/w30`, roulette `r60`) and the live

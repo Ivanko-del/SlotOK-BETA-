@@ -9,7 +9,7 @@
 // Лічильник «N глядачів»: room_watchers/<id>/<нік> (onDisconnect знімає).
 // ============================================================
 
-const SPEC_GAMES = ['holdem', 'durak', 'eights', 'ludo'];
+const SPEC_GAMES = ['holdem', 'durak', 'eights', 'ludo', 'snowballs'];
 const SPEC = { cur: null, live: {}, counts: {} };
 
 function spectateWord(n) { return n === 1 ? 'глядач' : (n >= 2 && n <= 4 ? 'глядачі' : 'глядачів'); }

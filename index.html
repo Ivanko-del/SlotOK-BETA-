@@ -175,6 +175,9 @@
           <span class="ic i-chevron-right callout-go" aria-hidden="true"></span>
         </button>
 
+        <!-- Зимовий ярмарок (src/app/65-winter.js): з'являється сам за датами з shared/winter.js -->
+        <section id="winterCard" class="wn-card hidden anim-cascade" aria-label="Зимовий ярмарок"></section>
+
         <!-- Щоденні місії з серією (src/app/57-missions.js): три місії доби, нагороди рахує сервер -->
         <section id="missionsCard" class="panel missions-card hidden anim-cascade" aria-label="Щоденні місії"></section>
         <!-- Рейтингові ліги (src/app/58-leagues.js) -->
@@ -191,6 +194,7 @@
           <button type="button" role="listitem" class="game-thumb is-3d" onclick="openGame('match3')"><span class="icon"><span class="ic i-gem" aria-hidden="true"></span></span><span class="label">Три в ряд</span></button>
           <button type="button" role="listitem" class="game-thumb is-3d" onclick="openGame('wheel3d')"><span class="icon"><span class="ic i-wheel" aria-hidden="true"></span></span><span class="label">Колесо 3D</span></button>
           <button type="button" role="listitem" class="game-thumb is-3d" onclick="openGame('craps')"><span class="icon"><span class="ic i-dice" aria-hidden="true"></span></span><span class="label">Кубики 3D</span></button>
+          <button type="button" role="listitem" class="game-thumb" onclick="openGame('snowballs')"><span class="icon"><span class="ic i-snowflake" aria-hidden="true"></span></span><span class="label">Сніжки</span></button>
           <button type="button" role="listitem" class="game-thumb" onclick="openGame('durak')"><span class="icon"><span class="ic i-cards" aria-hidden="true"></span></span><span class="label">Дурень</span></button>
           <button type="button" role="listitem" class="game-thumb" onclick="openGame('battleship')"><span class="icon"><span class="ic i-ship" aria-hidden="true"></span></span><span class="label">Морський бій</span></button>
           <button type="button" role="listitem" class="game-thumb" onclick="openGame('minesweeper')"><span class="icon"><span class="ic i-mine" aria-hidden="true"></span></span><span class="label">Сапер</span></button>
@@ -517,6 +521,10 @@
         <div class="casino-game-card" data-cat="pvp" role="listitem" tabindex="0" onclick="openGame('durak')" onkeydown="if(event.key==='Enter')this.click()">
           <span class="casino-badge-new is-pvp">NEW</span><div class="casino-game-card-img"><span class="ic i-cards" aria-hidden="true"></span></div>
           <div class="casino-game-card-info"><div class="casino-game-card-name">Дурень онлайн</div><div class="casino-game-card-prov">2–4 гравці</div></div>
+        </div>
+        <div class="casino-game-card" data-cat="pvp" role="listitem" tabindex="0" onclick="openGame('snowballs')" onkeydown="if(event.key==='Enter')this.click()">
+          <span class="casino-badge-new is-pvp">NEW</span><div class="casino-game-card-img"><span class="ic i-snowflake" aria-hidden="true"></span></div>
+          <div class="casino-game-card-info"><div class="casino-game-card-name">Сніжки</div><div class="casino-game-card-prov">2–6 гравців</div></div>
         </div>
         <div class="casino-game-card" data-cat="pvp" role="listitem" tabindex="0" onclick="openGame('ludo')" onkeydown="if(event.key==='Enter')this.click()">
           <span class="casino-badge-new is-pvp">NEW</span><div class="casino-game-card-img"><span class="ic i-dice" aria-hidden="true"></span></div>
@@ -1145,6 +1153,66 @@
           </div>
         </div>
       </div>
+    </div>
+
+    <div id="tab-snowballs" class="screen hidden game3d">
+      <div class="game-head">
+        <button type="button" class="game-back" onclick="switchTab('lobby')" aria-label="До списку ігор"><span class="ic i-arrow-left" aria-hidden="true"></span><span class="game-back-lbl">Ігри</span></button>
+        <h2 class="game-title">Сніжки <span class="badge is-accent">2–6</span></h2>
+        <button type="button" class="game-help" onclick="showGameHelp('snowballs')"><span class="ic i-help" aria-hidden="true"></span><span>Правила</span></button>
+      </div>
+      <div id="snowballsLobby">
+        <div class="mass-hero"><span class="ic i-snowflake" aria-hidden="true"></span><p>Усі одночасно обирають, де сховатись і куди кинути. Влучили — мінус життя. Останній, хто встояв, забирає банк.</p></div>
+        <div class="field-label">Гравців за столом</div>
+        <div class="seg" role="radiogroup" aria-label="Гравців">
+          <button type="button" class="seg-item tbl-size active" data-n="2" onclick="tableSize('snowballs',2)"><span class="seg-label">2</span></button>
+          <button type="button" class="seg-item tbl-size" data-n="3" onclick="tableSize('snowballs',3)"><span class="seg-label">3</span></button>
+          <button type="button" class="seg-item tbl-size" data-n="4" onclick="tableSize('snowballs',4)"><span class="seg-label">4</span></button>
+          <button type="button" class="seg-item tbl-size" data-n="5" onclick="tableSize('snowballs',5)"><span class="seg-label">5</span></button>
+          <button type="button" class="seg-item tbl-size" data-n="6" onclick="tableSize('snowballs',6)"><span class="seg-label">6</span></button>
+        </div>
+        <input id="snowballsBet" type="number" value="100">
+        <button type="button" class="game-cta" onclick="tableCreate('snowballs')"><span class="ic i-users" aria-hidden="true"></span>Створити стіл</button>
+        <div class="field-label">Відкриті столи</div>
+        <div class="room-list" id="snowballsRooms"></div>
+      </div>
+      <div id="snowballsGame" class="hidden">
+        <div id="snowballsWait" class="room-wait"><span class="ic i-users" aria-hidden="true"></span><div id="snowballsWaitText">Чекаємо гравців…</div>
+          <div class="mass-chips" id="snowballsWaitPlayers"></div>
+          <button type="button" class="btn btn-primary hidden" id="snowballsStartNow" onclick="tableStartNow('snowballs')">Почати зараз</button>
+          <button type="button" class="btn btn-ghost" onclick="tableLeave('snowballs')">Вийти (ставку повернемо)</button></div>
+        <div id="snowballsPlay" class="hidden">
+          <div class="tbl-top"><span class="tbl-timer num" id="snowballsTimer"></span></div>
+          <div class="tbl-opps mass-reset" id="snowballsPlayers"></div>
+          <div class="sb-field mass-reset" id="snowballsField"></div>
+          <p class="field-hint tbl-status" id="snowballsStatus" role="status" aria-live="polite"></p>
+          <div class="game-result" id="snowballsResult" role="status" aria-live="polite"></div>
+          <div class="room-actions">
+            <button type="button" class="btn btn-ghost" id="snowballsLeave" onclick="tableLeave('snowballs')">Здатися</button>
+            <button type="button" class="btn btn-primary hidden" id="snowballsAgain" onclick="tableBack('snowballs')">До столів</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-winter" class="screen hidden">
+      <div class="game-head">
+        <button type="button" class="game-back" onclick="switchTab('home')" aria-label="На Головну"><span class="ic i-arrow-left" aria-hidden="true"></span><span class="game-back-lbl">Головна</span></button>
+        <h2 class="game-title">Зимовий ярмарок</h2>
+        <span id="winterBal"></span>
+      </div>
+      <details class="panel wn-earn"><summary>Як заробити сніжинки</summary><ul id="winterEarn"></ul></details>
+      <div class="seg wn-tabs" role="tablist" aria-label="Розділи ярмарку">
+        <button type="button" class="seg-item wn-tab active" role="tab" data-t="cal" onclick="winterTab('cal')"><span class="seg-label">Календар</span></button>
+        <button type="button" class="seg-item wn-tab" role="tab" data-t="shop" onclick="winterTab('shop')"><span class="seg-label">Крамниця</span></button>
+        <button type="button" class="seg-item wn-tab" role="tab" data-t="tree" onclick="winterTab('tree')"><span class="seg-label">Ялинка</span></button>
+      </div>
+      <div id="winterBody"></div>
+      <label class="settings-row">
+        <span class="settings-icon"><span class="ic i-snowflake" aria-hidden="true"></span></span>
+        <span class="settings-text"><span class="settings-label">Сніг на сайті</span></span>
+        <span class="toggle-switch"><input type="checkbox" class="snow-toggle" onchange="setSnow(this.checked)"><span class="toggle-slider"></span></span>
+      </label>
     </div>
 
     <div id="tab-holdem" class="screen hidden game3d is-wide">
@@ -2450,6 +2518,11 @@
             <button type="button" class="chip live-wallpaper-btn" data-wp="rain" onclick="toggleLiveWallpaper('rain')">🌧 Дощ</button>
           </div>
         </div>
+        <label class="settings-row hidden" id="settingSnowRow">
+          <span class="settings-icon"><span class="ic i-snowflake" aria-hidden="true"></span></span>
+          <span class="settings-text"><span class="settings-label">Сніг на сайті</span><span class="settings-sub">На час Зимового ярмарку</span></span>
+          <span class="toggle-switch"><input type="checkbox" class="snow-toggle" onchange="setSnow(this.checked)"><span class="toggle-slider"></span></span>
+        </label>
         <label class="settings-row">
           <span class="settings-icon">🌅</span>
           <span class="settings-text"><span class="settings-label">Динамічний фон</span><span class="settings-sub">Змінюється залежно від часу доби</span></span>
@@ -4927,6 +5000,8 @@
   <script defer src="shared/shop.js"></script>
   <!-- Щоденні місії з серією (пул і нагороди) — той самий файл читає сервер (lib/missions.js) -->
   <script defer src="shared/missions.js"></script>
+  <!-- Зимовий ярмарок (дати, подарунки, ялинка) — той самий файл читає сервер (lib/winter.js) -->
+  <script defer src="shared/winter.js"></script>
   <!-- Рейтингові ліги (ігри, ліги, сезон) — той самий файл читає сервер (lib/leagues.js) -->
   <script defer src="shared/leagues.js"></script>
   <!-- Main app -->

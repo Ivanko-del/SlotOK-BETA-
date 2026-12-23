@@ -674,6 +674,17 @@
         ".read": "auth != null && auth.uid === $u"
       }
     },
+    "winter": {
+      ".read": false,
+      ".write": false,
+      "$u": {
+        ".read": "auth != null && auth.uid === $u"
+      }
+    },
+    "winter_tree": {
+      ".read": "auth != null",
+      ".write": false
+    },
     "league": {
       ".read": false,
       ".write": false,

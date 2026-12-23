@@ -43,9 +43,15 @@ function checkCardOnboarding() {
   if(hasConnectedCard()) return;
   const dismissed = localStorage.getItem('cardOnboardDismissed_'+currentUser);
   if(dismissed) return;
-  setTimeout(() => {
+  const who = currentUser;
+  // Лише на Головній і не поверх навчального туру — посеред партії вікно тільки заважає.
+  const show = () => {
+    if(currentUser !== who || localStorage.getItem('cardOnboardDismissed_' + who)) return;
+    const home = document.getElementById('tab-home');
+    if(!home || home.classList.contains('hidden') || document.getElementById('onboardOverlay')) return setTimeout(show, 5000);
     document.getElementById('cardOnboardModal')?.classList.remove('hidden');
-  }, 2500);
+  };
+  setTimeout(show, 2500);
 }
 
 // ── RENDER CARD PANEL ──

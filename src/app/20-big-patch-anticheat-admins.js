@@ -18,7 +18,11 @@ async function doChangePassword() {
     document.getElementById('modalChangePass')?.remove();
   };
   const srv = await serverAuthCall('change-password', { nick: currentUser, password: old, newPassword: nw });
-  if(srv.status === 200) return cpDone();
+  if(srv.status === 200) {
+    // Зміна пароля гасить усі старі сесії, і цю теж — далі працюємо з новим токеном.
+    if(srv.data.token) SlotAuth.signIn(srv.data.token);
+    return cpDone();
+  }
   if(serverAuthIsFinal(srv)) return showErr(srv.data.message);
   showErr('Сервер недоступний. Спробуй за хвилину.');
 }

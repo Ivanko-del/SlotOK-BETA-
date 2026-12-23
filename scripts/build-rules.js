@@ -278,6 +278,9 @@ function build() {
     rooms: { ".read": authed, ".write": false, $game: { ".indexOn": ["status"] } },
     // Щоденні місії (lib/missions.js): гравець бачить лише свій вузол, пише сервер.
     missions: { ".read": false, ".write": false, $u: { ".read": onlyMe("$u") } },
+    // Зимовий ярмарок (lib/winter.js): свій вузол бачить лише власник, ялинку — усі гравці; пише сервер.
+    winter: { ".read": false, ".write": false, $u: { ".read": onlyMe("$u") } },
+    winter_tree: { ".read": "auth != null", ".write": false },
     // Рейтингові ліги (lib/leagues.js): особистий вузол читає власник, таблиця сезону — залогінені.
     league: { ".read": false, ".write": false, $u: { ".read": onlyMe("$u") } },
     league_pub: { ".read": false, ".write": false, $season: { ".read": authed, ".indexOn": ["rating"] } },

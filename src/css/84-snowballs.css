@@ -1,0 +1,35 @@
+/* ═══ «Сніжки» (v128). JS — src/app/66-snowballs.js ═════════════════ */
+
+.sb-field { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-2); }
+.sb-spot {
+  position: relative; display: grid; justify-items: center; align-content: start; gap: var(--sp-1);
+  min-width: 0; min-height: 168px; padding: var(--sp-3) var(--sp-1) var(--sp-1);
+  background: var(--surface-1); border: var(--bw) solid var(--line); border-radius: var(--r-lg);
+}
+.sb-spot-ic { width: 40px; height: 40px; color: var(--info); }
+.sb-spot-name { font-size: var(--fs-sm); font-weight: var(--fw-bold); }
+.sb-spot.is-hide { border-color: var(--primary); box-shadow: 0 0 0 2px rgb(var(--primary-rgb) / .35); }
+.sb-spot.is-aim { border-color: var(--accent); box-shadow: 0 0 0 2px rgb(var(--accent-rgb) / .35); }
+.sb-spot.is-melted { opacity: .35; border-style: dashed; }
+.sb-spot.is-splat { border-color: var(--neg); animation: sbShake .4s; }
+.sb-acts { display: grid; gap: var(--sp-1); width: 100%; margin-top: auto; }
+.sb-btn {
+  --btn-bg: var(--surface-2); --btn-fg: var(--fg); --btn-bd: var(--line); --btn-sh: none;
+  width: 100%; min-height: var(--hit); margin: 0; padding: 0 var(--sp-1); display: flex; align-items: center; justify-content: center; gap: var(--sp-1);
+  font-size: var(--fs-xs); font-weight: var(--fw-bold); border-radius: var(--r-md);
+}
+.sb-btn .ic { width: var(--icon-sm); height: var(--icon-sm); flex: none; }
+@media (max-width: 420px) { .sb-btn .ic { display: none; } }
+.sb-spot.is-hide .sb-btn.is-on { --btn-bg: var(--primary); --btn-fg: var(--on-primary); --btn-bd: var(--primary); }
+.sb-spot.is-aim .sb-btn.is-on { --btn-bg: var(--accent); --btn-fg: var(--on-accent); --btn-bd: var(--accent); }
+.sb-who { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.sb-balls { display: flex; gap: 4px; min-height: 14px; }
+.sb-balls i { width: 14px; height: 14px; border-radius: 50%; background: var(--paper); border: 1px solid var(--fg-3); animation: sbFly .45s var(--ease-out); }
+.sb-lives { display: flex; gap: 2px; color: var(--neg); }
+.sb-lives .ic { width: 14px; height: 14px; }
+.sb-lives .is-off { color: var(--fg-4); opacity: .5; }
+.tbl-opp.is-ready { border-color: var(--pos); }
+.tbl-opp.is-hit { border-color: var(--neg); animation: sbShake .4s; }
+@keyframes sbFly { from { transform: translateY(-46px) scale(1.6); opacity: 0; } }
+@keyframes sbShake { 25% { transform: translateX(-4px); } 60% { transform: translateX(4px); } }
+@media (prefers-reduced-motion: reduce) { .sb-balls i, .sb-spot.is-splat, .tbl-opp.is-hit { animation: none; } }

@@ -9,14 +9,14 @@
 // ============================================================
 
 const FR_INVITE_TTL = 5 * 60000;
-const FR_ROOM_GAMES = ['holdem', 'durak', 'eights', 'ludo', 'battleship', 'fourrow', 'minesweeper', 'coinflip', 'rps', 'predict'];
-const FR_GAME_NAMES = { holdem: 'Покер Hold’em', durak: 'Дурень', eights: 'Вісімки', ludo: 'Лудо', battleship: 'Морський бій', fourrow: 'Чотири в ряд', minesweeper: 'Сапер-дуель', coinflip: 'Coinflip', rps: 'Камінь-ножиці', predict: 'Prediction' };
+const FR_ROOM_GAMES = ['holdem', 'durak', 'eights', 'ludo', 'snowballs', 'battleship', 'fourrow', 'minesweeper', 'coinflip', 'rps', 'predict'];
+const FR_GAME_NAMES = { holdem: 'Покер Hold’em', durak: 'Дурень', eights: 'Вісімки', ludo: 'Лудо', snowballs: 'Сніжки', battleship: 'Морський бій', fourrow: 'Чотири в ряд', minesweeper: 'Сапер-дуель', coinflip: 'Coinflip', rps: 'Камінь-ножиці', predict: 'Prediction' };
 const FR_ROOM_ID_RE = /^[a-z0-9]{12,40}$/;
 const FR = { friends: {}, requests: {}, invites: {}, started: false, shown: {}, refs: [], dead: false, retryT: null, reqLoaded: false, reqSeen: {} };
 window.FRIENDS_LIST = [];
 
 const frGameName = (g) => FR_GAME_NAMES[g] || (typeof ROOM_GAME_NAMES !== 'undefined' && ROOM_GAME_NAMES[g]) || g;
-const frFreshInvites = () => Object.entries(FR.invites).filter(([, v]) => v && typeof v.at === 'number' && Date.now() - v.at < FR_INVITE_TTL && FR_ROOM_GAMES.includes(v.game))
+const frFreshInvites = () => Object.entries(FR.invites).filter(([, v]) => v && typeof v.at === 'number' && SlotDB.now() - v.at < FR_INVITE_TTL && FR_ROOM_GAMES.includes(v.game))
   .sort((a, b) => b[1].at - a[1].at);
 
 // Запам'ятати посилання /?room=… до входу (як ?play=… у 08-…)
@@ -228,7 +228,7 @@ function friendsInvitePopups() {
     });
     el._off = () => ref.off('value', cb);
     try { playSound && playSound('click'); } catch (e) { /* без звуку */ }
-    setTimeout(() => { el._off && el._off(); el.remove(); }, Math.max(1000, FR_INVITE_TTL - (Date.now() - v.at)));
+    setTimeout(() => { el._off && el._off(); el.remove(); }, Math.max(1000, FR_INVITE_TTL - (SlotDB.now() - v.at)));
   });
 }
 function friendsRemovePopup(id) {

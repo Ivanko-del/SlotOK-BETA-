@@ -127,7 +127,7 @@ function renderSlotikyShop() {
   if(_shopTab === 'inv') { grid.innerHTML = shopInventoryHtml(items, worn, now); return; }
   const types = SHOP_TAB_TYPES[_shopTab] || [];
   grid.innerHTML = types.map(type => {
-    const list = SHOP_ITEMS.filter(i => i.type === type);
+    const list = SHOP_ITEMS.filter(i => i.type === type && (!i.event || items[i.id]));
     return (types.length > 1 ? `<h3 class="shop-group-title">${SHOP_TYPE_TITLES[type]}</h3>` : '') + `
       <div class="shop-grid">${list.map(it => shopCardHtml(it, items, worn, now)).join('')}</div>`;
   }).join('') + (_shopTab === 'boost' ? '<p class="field-hint">Бусти рахує сервер: множник діє на ставки й бонуси, поки буст активний. Повторна купівля продовжує строк.</p>' : '');

@@ -17,6 +17,12 @@
 //   { action: "missions" }                — стан щоденних місій і серії (lib/missions.js)
 //   { action: "missionClaim", i }         — забрати нагороду за виконану місію (0…2)
 //   { action: "streakClaim" }             — забрати нагороду дня серії
+//   { action: "winter" }                  — Зимовий ярмарок: мої сніжинки й ялинка (lib/winter.js)
+//   { action: "winterGift", i }           — подарунок календаря (день 0…13)
+//   { action: "winterBuy", item }         — товар крамниці за сніжинки
+//   { action: "winterDecor", item }       — прикраса на спільну ялинку
+//   { action: "winterStage", i }          — подарунок за етап ялинки
+//   { action: "winterNewYear" }           — новорічний подарунок (1 січня)
 //   { action: "league" }                 — стан рейтингової ліги (lib/leagues.js)
 //   { action: "leagueClaim" }             — забрати нагороду за завершені сезони
 //   { action: "friendRequest"|"friendAccept"|"friendDecline"|"friendCancel"|"friendRemove", nick }
@@ -38,6 +44,7 @@ const P = require("../lib/progress");
 const SHOP = require("../lib/shop");
 const SHOP_CATALOG = require("../shared/shop");
 const MISSIONS = require("../lib/missions");
+const WINTER = require("../lib/winter");
 const LEAGUES = require("../lib/leagues");
 const FR = require("../lib/friends");
 const ACCOUNT = require("../lib/account");
@@ -58,6 +65,12 @@ const ACTIONS = {
   missions: (nick) => MISSIONS.state(nick),
   missionClaim: (nick, body) => MISSIONS.claimMission(nick, Number.isInteger(body.i) ? body.i : -1),
   streakClaim: (nick) => MISSIONS.claimStreak(nick),
+  winter: (nick) => WINTER.state(nick),
+  winterGift: (nick, body) => WINTER.openGift(nick, body.i),
+  winterBuy: (nick, body) => WINTER.buy(nick, typeof body.item === "string" ? body.item : ""),
+  winterDecor: (nick, body) => WINTER.decorate(nick, typeof body.item === "string" ? body.item : ""),
+  winterStage: (nick, body) => WINTER.claimStage(nick, body.i),
+  winterNewYear: (nick) => WINTER.claimNewYear(nick),
   league: (nick) => LEAGUES.state(nick),
   leagueClaim: (nick) => LEAGUES.claim(nick),
   friendRequest: (nick, body) => FR.request(nick, body.nick),

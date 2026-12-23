@@ -729,13 +729,13 @@ const NAV_TAB_MAP = {
   scratch:1, chests:1, plinko:1, keno:1, dice:1, hilo:1, tower:1,
   cardgame:1, monopoly:1, 'monopoly-mp':1,
   tournaments:5, referrals:5, vip:5, quests:5, lootboxes:5,
-  hourly:5, clans:5, leaderboard:5, slotiky:5,
+  winter:0, hourly:5, clans:5, leaderboard:5, slotiky:5,
   achievements:5, battlepass:5, stats:5, bank:5, admin:4,
   baccarat:1, videpoker:1,
   pm:5, themes:5,
   coinflip:1, rps:1, predict:1,
   limbo:1, dragon:1, sicbo:1, cardwar:1,
-  plinko3d:1, wheel3d:1, craps:1, slot5:1, match3:1, minesweeper:1, battleship:1, fourrow:1, livecrash:1, bingo:1, quizbattle:1, royale:1, eights:1, durak:1, ludo:1, holdem:1,
+  plinko3d:1, wheel3d:1, craps:1, slot5:1, match3:1, minesweeper:1, battleship:1, fourrow:1, livecrash:1, bingo:1, quizbattle:1, royale:1, eights:1, durak:1, ludo:1, snowballs:1, holdem:1,
   balloon:1, russianroulette:1, quiz:5, horseracing:1, colorbet:1, chat:5,
   autobet:5, insurance:5, copytrade:5,
   lottery:5, investpool:5,
@@ -943,7 +943,8 @@ function switchTab(id, el) {
   if(id==='roulette')     safe(() => initLiveWheels());
   if(id==='livecrash')    safe(() => initLiveCrash());
   if(id==='bingo' || id==='quizbattle' || id==='royale') safe(() => initMassGame(id));
-  if(id==='eights' || id==='durak' || id==='ludo') safe(() => initTable(id));
+  if(id==='eights' || id==='durak' || id==='ludo' || id==='snowballs') safe(() => initTable(id));
+  if(id==='winter')       safe(() => { winterAttach(); winterRender(); snowUpdate(); });
   if(id==='holdem')       safe(() => initHoldem());
   if(id==='admin')        safe(() => initAdminPanel());
   if(id==='dragon')       safe(() => initDragonTower());

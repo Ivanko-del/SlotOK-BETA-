@@ -2873,7 +2873,7 @@ function showAuthScreen() {
 }
 // Пряме посилання на гру з окремих сторінок (/poker/ → /?play=holdem):
 // запам'ятовуємо гру до входу й відкриваємо, щойно гравець у системі.
-const PLAY_LINK_GAMES = ['holdem', 'durak', 'battleship', 'fourrow', 'minesweeper', 'bingo', 'livecrash'];
+const PLAY_LINK_GAMES = ['holdem', 'durak', 'battleship', 'fourrow', 'minesweeper', 'bingo', 'livecrash', 'snowballs'];
 (function capturePlayLink() {
   try {
     const g = new URLSearchParams(location.search).get('play');
@@ -5201,10 +5201,57 @@ function sendLobbyMsg() {
 // ════════════════════════════════════════════════
 
 // Перше оновлення — записане в Firebase при першому запуску
-const CURRENT_VERSION = '127';
+const CURRENT_VERSION = '128';
 const CHANGELOG_KEY   = 'slotok_seen_version';
 
 const BUILTIN_CHANGELOG = [
+  {
+    version: '128',
+    title: 'Оновлення v128 — Зимовий ярмарок і новий початок',
+    date: Date.UTC(2026, 11, 23),
+    dev: 'SlotOK Dev',
+    sections: [
+      {
+        type: 'new',
+        title: '🎄 Зимовий ярмарок: 28 грудня – 10 січня',
+        items: [
+          'Сніжинки — святкова валюта. Їх дають за раунди, партії з іншими гравцями й щоденні місії. Розмір ставки ні на що не впливає, купити сніжинки не можна',
+          'Крамниця: зимові рамки, стилі ніку, табличка й значки. Куплене лишається назавжди',
+          'Календар: 14 подарунків, по одному на день. Пропущений можна відкрити за сніжинки',
+          'Спільна ялинка: прикрашаємо разом, і за кожен етап подарунок отримує кожен, хто повісив прикраси хоча б на 10 сніжинок',
+          'Новорічна ніч: відлік на Головній, феєрверк опівночі й подарунок тим, хто зайде 1 січня',
+          'На сайті йде сніг. Вимкнути можна на ярмарку або в Налаштуваннях',
+        ],
+      },
+      {
+        type: 'new',
+        title: '❄️ Нова гра «Сніжки»',
+        items: [
+          'Від 2 до 6 гравців. Усі одночасно обирають, за чим сховатись і куди кинути; хто встояв останнім — забирає банк',
+          'Сховища тануть, тож відсидітись не вийде',
+        ],
+      },
+      {
+        type: 'improve',
+        title: '🔄 Нова база і новий початок',
+        items: [
+          'SlotOK переїхав на нову базу даних. Стара недоступна, тому всі починають з нуля — зареєструй акаунт ще раз',
+          'Казино-ігри й лотерея відкриті лише з 18 років. Решта ігор, місії, друзі й ярмарок доступні всім',
+        ],
+      },
+      {
+        type: 'fix',
+        title: '🐛 Дрібні виправлення',
+        items: [
+          'Світла тема більше не темніє через «Динамічний фон», і написи на ньому знову видно',
+          'Пропозиція випустити картку більше не вискакує посеред партії',
+          'Таймери за столами йдуть за годинником сервера, навіть якщо на телефоні збитий час',
+          'Після зміни пароля не треба заходити ще раз',
+          'Закрито дірки, через які назва клану чи нік могли зламати сторінку іншим',
+        ],
+      },
+    ],
+  },
   {
     version: '127',
     title: 'Оновлення v127 — демо-режим і гаманець без сюрпризів',
@@ -7830,7 +7877,11 @@ async function doChangePassword() {
     document.getElementById('modalChangePass')?.remove();
   };
   const srv = await serverAuthCall('change-password', { nick: currentUser, password: old, newPassword: nw });
-  if(srv.status === 200) return cpDone();
+  if(srv.status === 200) {
+    // Зміна пароля гасить усі старі сесії, і цю теж — далі працюємо з новим токеном.
+    if(srv.data.token) SlotAuth.signIn(srv.data.token);
+    return cpDone();
+  }
   if(serverAuthIsFinal(srv)) return showErr(srv.data.message);
   showErr('Сервер недоступний. Спробуй за хвилину.');
 }
@@ -11458,13 +11509,13 @@ const NAV_TAB_MAP = {
   scratch:1, chests:1, plinko:1, keno:1, dice:1, hilo:1, tower:1,
   cardgame:1, monopoly:1, 'monopoly-mp':1,
   tournaments:5, referrals:5, vip:5, quests:5, lootboxes:5,
-  hourly:5, clans:5, leaderboard:5, slotiky:5,
+  winter:0, hourly:5, clans:5, leaderboard:5, slotiky:5,
   achievements:5, battlepass:5, stats:5, bank:5, admin:4,
   baccarat:1, videpoker:1,
   pm:5, themes:5,
   coinflip:1, rps:1, predict:1,
   limbo:1, dragon:1, sicbo:1, cardwar:1,
-  plinko3d:1, wheel3d:1, craps:1, slot5:1, match3:1, minesweeper:1, battleship:1, fourrow:1, livecrash:1, bingo:1, quizbattle:1, royale:1, eights:1, durak:1, ludo:1, holdem:1,
+  plinko3d:1, wheel3d:1, craps:1, slot5:1, match3:1, minesweeper:1, battleship:1, fourrow:1, livecrash:1, bingo:1, quizbattle:1, royale:1, eights:1, durak:1, ludo:1, snowballs:1, holdem:1,
   balloon:1, russianroulette:1, quiz:5, horseracing:1, colorbet:1, chat:5,
   autobet:5, insurance:5, copytrade:5,
   lottery:5, investpool:5,
@@ -11672,7 +11723,8 @@ function switchTab(id, el) {
   if(id==='roulette')     safe(() => initLiveWheels());
   if(id==='livecrash')    safe(() => initLiveCrash());
   if(id==='bingo' || id==='quizbattle' || id==='royale') safe(() => initMassGame(id));
-  if(id==='eights' || id==='durak' || id==='ludo') safe(() => initTable(id));
+  if(id==='eights' || id==='durak' || id==='ludo' || id==='snowballs') safe(() => initTable(id));
+  if(id==='winter')       safe(() => { winterAttach(); winterRender(); snowUpdate(); });
   if(id==='holdem')       safe(() => initHoldem());
   if(id==='admin')        safe(() => initAdminPanel());
   if(id==='dragon')       safe(() => initDragonTower());
@@ -16058,7 +16110,7 @@ function renderSlotikyShop() {
   if(_shopTab === 'inv') { grid.innerHTML = shopInventoryHtml(items, worn, now); return; }
   const types = SHOP_TAB_TYPES[_shopTab] || [];
   grid.innerHTML = types.map(type => {
-    const list = SHOP_ITEMS.filter(i => i.type === type);
+    const list = SHOP_ITEMS.filter(i => i.type === type && (!i.event || items[i.id]));
     return (types.length > 1 ? `<h3 class="shop-group-title">${SHOP_TYPE_TITLES[type]}</h3>` : '') + `
       <div class="shop-grid">${list.map(it => shopCardHtml(it, items, worn, now)).join('')}</div>`;
   }).join('') + (_shopTab === 'boost' ? '<p class="field-hint">Бусти рахує сервер: множник діє на ставки й бонуси, поки буст активний. Повторна купівля продовжує строк.</p>' : '');
@@ -17092,9 +17144,15 @@ function checkCardOnboarding() {
   if(hasConnectedCard()) return;
   const dismissed = localStorage.getItem('cardOnboardDismissed_'+currentUser);
   if(dismissed) return;
-  setTimeout(() => {
+  const who = currentUser;
+  // Лише на Головній і не поверх навчального туру — посеред партії вікно тільки заважає.
+  const show = () => {
+    if(currentUser !== who || localStorage.getItem('cardOnboardDismissed_' + who)) return;
+    const home = document.getElementById('tab-home');
+    if(!home || home.classList.contains('hidden') || document.getElementById('onboardOverlay')) return setTimeout(show, 5000);
     document.getElementById('cardOnboardModal')?.classList.remove('hidden');
-  }, 2500);
+  };
+  setTimeout(show, 2500);
 }
 
 // ── RENDER CARD PANEL ──
@@ -18757,11 +18815,9 @@ function toggleFocusMode(on) {
 function applyDynamicBg(on) {
   if(!on) { document.body.style.background=''; return; }
   const h=new Date().getHours();
-  let bg='';
-  if(h>=5&&h<9)   bg='linear-gradient(180deg,#1a0a00 0%,#050505 100%)'; // Ранок
-  else if(h>=9&&h<17)  bg='linear-gradient(180deg,#050510 0%,#050505 100%)'; // День
-  else if(h>=17&&h<21) bg='linear-gradient(180deg,#1a0505 0%,#050505 100%)'; // Вечір
-  else               bg='linear-gradient(180deg,#000005 0%,#050505 100%)'; // Ніч
+  // Відтінок поверх фону теми: у світлій темі тло лишається світлим, текст — читабельним.
+  const tone = h>=5&&h<9 ? '--accent' : h>=9&&h<17 ? '--info' : h>=17&&h<21 ? '--neg' : '--special'; // ранок, день, вечір, ніч
+  const bg='linear-gradient(180deg, color-mix(in srgb, var('+tone+') 9%, var(--bg)) 0%, var(--bg) 100%)';
   document.body.style.background=bg;
 }
 
@@ -18807,6 +18863,7 @@ Object.assign(GAME_HELP, {
   eights: { title:'🃏 Вісімка', rules:`<b>2–4 гравці, колода 52 карти.</b> На двох — по 7 карт, на 3–4 — по 5.<br><br><b>Хід:</b> клади карту тієї ж масті або того ж значення, що й верхня.<br>8 — будь-коли, обираєш нову масть.<br>2 — наступний бере 2 карти й пропускає хід.<br>Туз — наступний пропускає хід.<br><br>Нема чим ходити — бери карту; підійшла — можна зіграти, ні — «Пас».<br><br><b>Перемога:</b> хто перший скинув усі карти, забирає банк (мінус 5%). На хід 25 с; тричі не встиг — поразка.` },
   durak: { title:'🃏 Дурень онлайн', rules:`<b>Підкидний на 2–4 гравців, 36 карт</b>, козир — остання карта колоди. Першим ходить той, у кого найменший козир.<br><br><b>Відбій:</b> атакуючий кладе карту; підкидати можуть усі, крім того, хто відбивається, — карти тих рангів, що вже на столі (не більше 6 і не більше, ніж карт у захисника).<br>Відбився — «Бито», і він ходить наступним; не можеш — «Взяти».<br><br>Добір до 6 карт після кожного відбою. Хто без карт, коли колода скінчилась, — вийшов. Останній із картами — <b>дурень</b>; банк ділять усі інші (мінус 5%).` },
   fourrow: { title:'Чотири в ряд', rules:`<b>Сітка 7×6.</b> По черзі кидаєш фішку в колонку — вона падає на найнижчу вільну клітинку.<br><br>Хто першим склав <b>чотири свої фішки підряд</b> (по горизонталі, вертикалі чи діагоналі), забирає банк (мінус 5%). Сітка заповнена без лінії — нічия, ставки повертаються.<br><br>На хід 30 с: не встиг — сервер кине фішку сам; тричі підряд — поразка. Гра рейтингова: впливає на твою лігу.` },
+  snowballs: { title:'❄️ Сніжки', rules:`<b>2–6 гравців, у кожного 3 життя.</b><br><br><b>Раунд (10 с):</b> усі одночасно обирають, за чим сховатись і куди кинути сніжку. У власне сховище кидати не можна.<br><br><b>Влучання:</b> хто сховався там, куди прилетіла чужа сніжка, втрачає одне життя, скільки б сніжок не було.<br><br>Удвох грають чотири сховища, втрьох п’ять, далі шість. Кожні три раунди одне сховище тане.<br><br>Не встиг обрати — сервер обере навмання; тричі підряд — вибуваєш.<br><br><b>Перемога:</b> останній на ногах забирає банк (мінус 5%). Останніх вибило разом — банк порівну; якщо порівну встояли геть усі, ставки повертаються.` },
   ludo: { title:'🎲 Лудо', rules:`<b>2–4 гравці, по 4 фішки.</b> Кубик кидає сервер.<br><br>Вийти з бази можна лише на 6. Шістка дає ще один кидок. Став фішку на клітинку з чужою — та повертається на базу (крім клітинок-стартів і зірочок).<br><br>До фінішу — точним кидком. Хто першим завів усі 4 фішки, забирає банк (мінус 5%). На хід 20 с; тричі не встиг — поразка.` },
   holdem: { title:'♠️ Покер Texas Hold\'em', rules:`<b>2–6 гравців.</b> Ставка — бай-ін, на столі в кожного 1000 фішок. Сліпі 10/20, ростуть у 1,5 раза кожні 5 роздач.<br><br><b>Роздача:</b> 2 закриті карти тобі, 5 спільних на столі (флоп 3, терн 1, рівер 1). Кола ставок: фолд, чек, колл, рейз (не менше за попередній), олин.<br><br><b>Комбінації</b> від старшої: стрит-флеш, каре, фул-хаус, флеш, стрит, сет, дві пари, пара, старша карта. Найкращі 5 із 7 карт.<br><br><b>Кінець гри:</b> коли всі фішки в одного або після 30 роздач. Банк столу ділиться пропорційно фішкам (мінус 5%). На дію 25 с: не встиг — чек або фолд; тричі поспіль — поразка.` },
   cardwar: { title:'⚔️ Card War', rules:`<b>Мета:</b> Твоя карта проти карти дилера — вища виграє.<br><br><b>Виплати:</b><br>Твоя > Дилер → x2<br>Нічия → повернення ставки<br>Твоя < Дилер → програш<br><br><b>Ранги:</b> 2(низька) ... A(висока)` },
@@ -20667,7 +20724,7 @@ const ADMIN_TOGGLEABLE_GAMES = [
   {id:'slot5', name:'🍒 Слот 5×3'}, {id:'match3', name:'💎 Три в ряд'},
   {id:'minesweeper', name:'💣 Сапер'}, {id:'battleship', name:'🚢 Морський бій'},
   {id:'livecrash', name:'🚀 Краш наживо'}, {id:'bingo', name:'🎱 Бінго'}, {id:'quizbattle', name:'🧠 Вікторина-баттл'}, {id:'royale', name:'⚔️ Королівська битва'},
-  {id:'eights', name:'🃏 Вісімка'}, {id:'durak', name:'🃏 Дурень онлайн'}, {id:'ludo', name:'🎲 Лудо'}, {id:'holdem', name:'♠️ Покер Hold\'em'},
+  {id:'eights', name:'🃏 Вісімка'}, {id:'durak', name:'🃏 Дурень онлайн'}, {id:'ludo', name:'🎲 Лудо'}, {id:'snowballs', name:'❄️ Сніжки'}, {id:'holdem', name:'♠️ Покер Hold\'em'},
 ];
 
 let _gameToggleDisabledCache = {};
@@ -21989,7 +22046,7 @@ const BET_INPUT_IDS = [
   'betAmountBalloon', 'betAmountRR', 'betAmountQuiz', 'bacBet', 'vpBet', 'dragonBet',
   'sicboBet', 'cwBet', 'cfBetInput', 'rpsBetInput', 'pdBetInput',
   'monoEntryBet', 'mpBetInput', 'cgBet', 'chessBetAmount',
-  'p3dBet', 'w3dBet', 'crBet', 's5Bet', 'm3Bet', 'msBet', 'bsBet', 'frBet', 'lwBet', 'lcBet', 'eightsBet', 'durakBet', 'ludoBet', 'holdemBet',
+  'p3dBet', 'w3dBet', 'crBet', 's5Bet', 'm3Bet', 'msBet', 'bsBet', 'frBet', 'lwBet', 'lcBet', 'eightsBet', 'durakBet', 'ludoBet', 'snowballsBet', 'holdemBet',
 ];
 const GAME_CTA_FNS = [
   'spinSlots', 'spinDiamondSlots', 'lwPlaceBet', 'lcAction', 'startCrash', 'dealPoker', 'startChests', 'startMines',
@@ -22945,13 +23002,13 @@ function roomWatch(game, id, cb, wopts) {
     // Масові ігри: лобі збирається до startBy — потім сервер стартує гру
     if (!spec && meta.status === 'waiting' && meta.startBy && tickAt !== meta.startBy) {
       const at = meta.startBy;
-      setTimeout(() => { if (!stopped && tickAt !== at) { tickAt = at; roomApi('tick', { id }); } }, Math.max(0, at - Date.now() + 300 + Math.random() * 700));
+      setTimeout(() => { if (!stopped && tickAt !== at) { tickAt = at; roomApi('tick', { id }); } }, Math.max(0, at - SlotDB.now() + 300 + Math.random() * 700));
     }
     // Дедлайн минув — просимо сервер розібратися (раз на дедлайн)
     // У великих кімнатах першими смикають троє, решта — лише якщо стан так і не зрушив.
     if (!spec && pub && pub.until && !pub.over && meta.status === 'playing' && tickAt !== pub.until) {
       const seat = players.indexOf(currentUser);
-      const wait = pub.until - Date.now() + 400 + Math.random() * 600 + (seat >= 0 && seat < 3 ? 0 : 2200);
+      const wait = pub.until - SlotDB.now() + 400 + Math.random() * 600 + (seat >= 0 && seat < 3 ? 0 : 2200);
       const at = pub.until;
       setTimeout(() => {
         if (stopped || tickAt === at) return;
@@ -22982,7 +23039,7 @@ async function roomResume(game) {
 }
 
 // Секунд до дедлайну (для таймерів у UI)
-function roomSecondsLeft(until) { return Math.max(0, Math.ceil((until - Date.now()) / 1000)); }
+function roomSecondsLeft(until) { return Math.max(0, Math.ceil((until - SlotDB.now()) / 1000)); }
 
 // Підсумок для гравця: виграв / програв / нічия + сума
 function roomResultText(result, bet) {
@@ -24312,7 +24369,7 @@ const BINGO_COLS = ['B', 'I', 'N', 'G', 'O'];
 function bingoBallTone(n) { return ['info', 'neg', 'fg', 'pos', 'warn'][Math.floor((n - 1) / 15)]; }
 function bingoRender(u, m, fromTimer) {
   const { pub, priv, players, seat } = u;
-  const now = Date.now();
+  const now = SlotDB.now();
   const card = document.getElementById('bingoCard');
   const drawn = new Set(pub.drawn);
   if (card && priv && priv.card) {
@@ -24355,7 +24412,7 @@ function bingoRender(u, m, fromTimer) {
 // ══════════════════════════ ВІКТОРИНА ══════════════════════════
 function quizRender(u, m, fromTimer) {
   const { pub, priv, players, seat } = u;
-  const now = Date.now();
+  const now = SlotDB.now();
   const q = document.getElementById('qbQuestion');
   const opts = document.getElementById('qbOptions');
   const bar = document.getElementById('qbBar');
@@ -25620,7 +25677,11 @@ const COSMETIC_CLASS = {
   avatar_diamond: 'pa-platinum', avatar_cosmic: 'pa-obsidian',
   username_red: 'pn-crimson', username_gold: 'pn-gold', username_rainbow: 'pn-iris',
   name_frame_neon: 'pp-neon', name_frame: 'pp-supreme',
+  winter_frame_frost: 'pa-frost', winter_frame_aurora: 'pa-aurora', winter_frame_star: 'pa-star', winter_frame_garland: 'pa-garland',
+  winter_nick_ice: 'pn-ice', winter_nick_aurora: 'pn-aurora', winter_nick_pine: 'pn-pine',
+  winter_plate_night: 'pp-night',
 };
+const COSMETIC_CLASSES = Object.values(COSMETIC_CLASS);
 const PLAYER_STYLE_TTL = 5 * 60000;
 const _playerStyles = new Map(); // нік → { worn, at } | { pending: Promise }
 
@@ -25666,7 +25727,7 @@ function invalidatePlayerStyle(nick) {
 }
 
 function _applyNick(el, worn) {
-  el.classList.remove('pn-crimson', 'pn-gold', 'pn-iris', 'pp-neon', 'pp-supreme');
+  el.classList.remove(...COSMETIC_CLASSES);
   if(worn && worn.nick && COSMETIC_CLASS[worn.nick]) el.classList.add(COSMETIC_CLASS[worn.nick]);
   if(worn && worn.plate && COSMETIC_CLASS[worn.plate]) el.classList.add(COSMETIC_CLASS[worn.plate]);
   let badge = el.nextElementSibling && el.nextElementSibling.classList.contains('pbadge') ? el.nextElementSibling : null;
@@ -25682,7 +25743,7 @@ function _applyNick(el, worn) {
 }
 
 function _applyAvatar(el, worn) {
-  el.classList.remove('pa', 'pa-silver', 'pa-gold', 'pa-ember', 'pa-platinum', 'pa-obsidian');
+  el.classList.remove('pa', ...COSMETIC_CLASSES);
   if(worn && worn.frame && COSMETIC_CLASS[worn.frame]) el.classList.add('pa', COSMETIC_CLASS[worn.frame]);
 }
 
@@ -25980,14 +26041,14 @@ function updateRegConsentText() {
 // ============================================================
 
 const FR_INVITE_TTL = 5 * 60000;
-const FR_ROOM_GAMES = ['holdem', 'durak', 'eights', 'ludo', 'battleship', 'fourrow', 'minesweeper', 'coinflip', 'rps', 'predict'];
-const FR_GAME_NAMES = { holdem: 'Покер Hold’em', durak: 'Дурень', eights: 'Вісімки', ludo: 'Лудо', battleship: 'Морський бій', fourrow: 'Чотири в ряд', minesweeper: 'Сапер-дуель', coinflip: 'Coinflip', rps: 'Камінь-ножиці', predict: 'Prediction' };
+const FR_ROOM_GAMES = ['holdem', 'durak', 'eights', 'ludo', 'snowballs', 'battleship', 'fourrow', 'minesweeper', 'coinflip', 'rps', 'predict'];
+const FR_GAME_NAMES = { holdem: 'Покер Hold’em', durak: 'Дурень', eights: 'Вісімки', ludo: 'Лудо', snowballs: 'Сніжки', battleship: 'Морський бій', fourrow: 'Чотири в ряд', minesweeper: 'Сапер-дуель', coinflip: 'Coinflip', rps: 'Камінь-ножиці', predict: 'Prediction' };
 const FR_ROOM_ID_RE = /^[a-z0-9]{12,40}$/;
 const FR = { friends: {}, requests: {}, invites: {}, started: false, shown: {}, refs: [], dead: false, retryT: null, reqLoaded: false, reqSeen: {} };
 window.FRIENDS_LIST = [];
 
 const frGameName = (g) => FR_GAME_NAMES[g] || (typeof ROOM_GAME_NAMES !== 'undefined' && ROOM_GAME_NAMES[g]) || g;
-const frFreshInvites = () => Object.entries(FR.invites).filter(([, v]) => v && typeof v.at === 'number' && Date.now() - v.at < FR_INVITE_TTL && FR_ROOM_GAMES.includes(v.game))
+const frFreshInvites = () => Object.entries(FR.invites).filter(([, v]) => v && typeof v.at === 'number' && SlotDB.now() - v.at < FR_INVITE_TTL && FR_ROOM_GAMES.includes(v.game))
   .sort((a, b) => b[1].at - a[1].at);
 
 // Запам'ятати посилання /?room=… до входу (як ?play=… у 08-…)
@@ -26199,7 +26260,7 @@ function friendsInvitePopups() {
     });
     el._off = () => ref.off('value', cb);
     try { playSound && playSound('click'); } catch (e) { /* без звуку */ }
-    setTimeout(() => { el._off && el._off(); el.remove(); }, Math.max(1000, FR_INVITE_TTL - (Date.now() - v.at)));
+    setTimeout(() => { el._off && el._off(); el.remove(); }, Math.max(1000, FR_INVITE_TTL - (SlotDB.now() - v.at)));
   });
 }
 function friendsRemovePopup(id) {
@@ -26586,7 +26647,7 @@ function leagueProfileBadge(name) {
 // Лічильник «N глядачів»: room_watchers/<id>/<нік> (onDisconnect знімає).
 // ============================================================
 
-const SPEC_GAMES = ['holdem', 'durak', 'eights', 'ludo'];
+const SPEC_GAMES = ['holdem', 'durak', 'eights', 'ludo', 'snowballs'];
 const SPEC = { cur: null, live: {}, counts: {} };
 
 function spectateWord(n) { return n === 1 ? 'глядач' : (n >= 2 && n <= 4 ? 'глядачі' : 'глядачів'); }
@@ -26998,3 +27059,390 @@ switchTab = function (id, el) {
 SlotAuth.onChange(() => applyAgeGate());
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', applyAgeGate);
 else applyAgeGate();
+// ─── src/app/65-winter.js ───
+// ============================================================
+// ЗИМОВИЙ ЯРМАРОК (v128): картка на Головній, екран ярмарку (календар,
+// крамниця, спільна ялинка), новорічний відлік із феєрверком і сніг.
+//
+// Сніжинки, подарунки й ялинку рахує СЕРВЕР (lib/winter.js, дії winter… в
+// api/reward.js); дати й таблиці — shared/winter.js. Тут лише екран: слухаємо
+// winter/<нік> і winter_tree/<id>, поки видно Головну чи ярмарок. Після
+// WINTER.close картка й екран зникають самі.
+// ============================================================
+
+const WN = { node: null, tree: null, refs: [], tab: 'cal', busy: '', now0: 0, tick: '', nyTried: false, fired: false };
+
+const winterNow = () => SlotDB.now();
+const winterVisible = () => {
+  if(!currentUser || document.visibilityState !== 'visible' || ['soon', 'off'].includes(winterPhase(winterNow()))) return false;
+  const card = document.getElementById('winterCard'), tab = document.getElementById('tab-winter');
+  return !!((card && card.parentElement.offsetParent !== null) || (tab && !tab.classList.contains('hidden')));
+};
+const winterNode = () => (WN.node && WN.node.id === WINTER.id ? WN.node : { f: 0, e: 0 });
+const flakesWord = (n) => pluralUa(n, 'сніжинка', 'сніжинки', 'сніжинок');
+const flakesHtml = (n) => `<span class="wn-flakes num">${formatNumber(n)}<span class="ic i-snowflake" aria-hidden="true"></span></span>`;
+function pluralUa(n, one, few, many) {
+  const a = Math.abs(n) % 100, b = a % 10;
+  return a > 10 && a < 20 ? many : b === 1 ? one : b > 1 && b < 5 ? few : many;
+}
+function winterLeft(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(s / 86400), p = (x) => String(x).padStart(2, '0');
+  return (d ? d + ' ' + pluralUa(d, 'день', 'дні', 'днів') + ' ' : '') + p(Math.floor(s / 3600) % 24) + ':' + p(Math.floor(s / 60) % 60) + ':' + p(s % 60);
+}
+
+// ── Дані ──
+function winterAttach() {
+  if(WN.refs.length || !db) return;
+  const listen = (path, fn) => {
+    const ref = db.ref(path), cb = (snap) => { fn(snap.val()); winterRender(); };
+    ref.on('value', cb, () => {});
+    WN.refs.push(() => ref.off('value', cb));
+  };
+  listen('winter/' + currentUser, (v) => { WN.node = v || { id: WINTER.id, f: 0, e: 0 }; });
+  listen('winter_tree/' + WINTER.id, (v) => { WN.tree = v || { n: 0, p: 0 }; });
+}
+function winterDetach() { WN.refs.forEach((off) => off()); WN.refs = []; }
+
+// Дія на сервері; key — яка саме кнопка зайнята. Повертає відповідь або null.
+async function winterDo(key, action, extra) {
+  if(WN.busy) return null;
+  WN.busy = key; winterRender();
+  try {
+    const res = await serverReward(action, extra);
+    if(res.mode === 'legacy') notify('Ярмарок працює лише з входом в акаунт', 'info');
+    if(res.mode !== 'server') return null;
+    if(res.r.node) WN.node = res.r.node;
+    return res.r;
+  } finally { WN.busy = ''; winterRender(); }
+}
+function winterOwn(id) {
+  if(!id) return;
+  userData.slotikyItems = Object.assign({}, userData.slotikyItems, { [id]: { boughtAt: Date.now() } });
+  invalidatePlayerStyle(currentUser);
+}
+function winterGiftText(g) {
+  return [g.coins ? '+' + formatNumber(g.coins) + ' ₴' : '', g.flakes ? '+' + g.flakes + ' ' + flakesWord(g.flakes) : '', g.item ? shopItem(g.item).name : ''].filter(Boolean).join(', ');
+}
+function winterGot(title, r) {
+  if(!r) return;
+  winterOwn(r.gift.item);
+  try { playSound('win'); } catch(e) {}
+  notify(title + ': ' + winterGiftText(r.gift), 'success');
+  winterRender();
+}
+
+// ── Дії ──
+async function winterGift(i) {
+  const now = winterNow(), paid = i !== winterDay(now) || winterPhase(now) !== 'on';
+  if(paid) {
+    if(winterNode().f < WINTER_MISSED_PRICE) return notify('Пропущений подарунок коштує ' + WINTER_MISSED_PRICE + ' сніжинок. Їх дають за раунди, партії з людьми й місії', 'info');
+    if(!(await confirmAction({ title: 'Відкрити пропущений день?', text: 'Спишемо ' + WINTER_MISSED_PRICE + ' сніжинок.', confirm: 'Відкрити' }))) return;
+  }
+  winterGot('Подарунок', await winterDo('g' + i, 'winterGift', { i }));
+}
+async function winterBuy(id) {
+  const it = shopItem(id);
+  if(winterNode().f < it.flakes) return notify('Не вистачає ' + (it.flakes - winterNode().f) + ' ' + pluralUa(it.flakes - winterNode().f, 'сніжинки', 'сніжинок', 'сніжинок'), 'info');
+  if(!(await confirmAction({ title: it.name, text: it.desc + '. Ціна: ' + it.flakes + ' ' + flakesWord(it.flakes) + '. Залишиться назавжди.', confirm: 'Купити' }))) return;
+  const r = await winterDo('b' + id, 'winterBuy', { item: id });
+  if(!r) return;
+  winterOwn(id);
+  equipCosmetic(it.type, id);
+  winterRender();
+  try { playSound('bonus'); } catch(e) {}
+  notify(it.name + ' — твоє й уже надіто', 'success');
+}
+function winterWear(id) {
+  const it = shopItem(id), worn = resolveCosmetics(userData.slotikyItems, userData.cosmetics)[it.type] === id;
+  equipCosmetic(it.type, worn ? null : id);
+  winterRender();
+}
+async function winterDecor(id) {
+  const d = WINTER_DECOR.find((x) => x.id === id);
+  if(winterNode().f < d.cost) return notify('Треба ' + d.cost + ' сніжинок', 'info');
+  const r = await winterDo('d' + id, 'winterDecor', { item: id });
+  if(!r) return;
+  try { playSound('click'); } catch(e) {}
+  const el = document.querySelector('.wn-tree');
+  if(el) { el.classList.remove('is-shine'); void el.offsetWidth; el.classList.add('is-shine'); }
+}
+async function winterStage(i) { winterGot('Ялинка', await winterDo('s' + i, 'winterStage', { i })); }
+
+// ── Екран ──
+function openWinter(tab) { WN.tab = tab || WN.tab; switchTab('winter'); }
+function winterTab(tab) { WN.tab = tab; winterRender(); }
+
+function winterCalendarHtml(now) {
+  const node = winterNode(), today = winterDay(now), on = winterPhase(now) === 'on';
+  const fmt = (i) => new Date(WINTER.start + i * WINTER_DAY_MS + MISSION_TZ_OFFSET_MS).getUTCDate();
+  return '<ol class="wn-cal">' + WINTER_CALENDAR.map((g, i) => {
+    const opened = !!(node.cal && node.cal['d' + i]), free = on && i === today;
+    const cls = opened ? 'is-open' : i > today ? 'is-locked' : free ? 'is-today' : 'is-missed';
+    const label = opened ? winterGiftText(g) : i > today ? 'Ще рано' : free ? 'Відкрити' : 'За ' + WINTER_MISSED_PRICE;
+    const icon = opened ? (g.item ? shopItem(g.item).icon : g.flakes ? 'snowflake' : 'coins') : i > today ? 'lock' : 'gift';
+    return `<li><button type="button" class="wn-day ${cls}" ${opened || i > today || WN.busy ? 'disabled' : ''} onclick="winterGift(${i})">
+      <span class="wn-day-n num">${fmt(i)}</span><span class="ic i-${icon}" aria-hidden="true"></span><span class="wn-day-l">${label}</span></button></li>`;
+  }).join('') + '</ol><p class="field-hint">Щодня один подарунок безкоштовно. Пропустив день — відкриєш за ' + WINTER_MISSED_PRICE + ' сніжинок.</p>';
+}
+
+function winterShopHtml() {
+  const node = winterNode(), items = (userData && userData.slotikyItems) || {}, worn = resolveCosmetics(items, userData && userData.cosmetics);
+  return '<div class="shop-grid">' + SHOP_ITEMS.filter((it) => it.event === WINTER.id && (it.flakes || items[it.id])).map((it) => {
+    const has = !!items[it.id], on = worn[it.type] === it.id;
+    return `<div class="shop-card${on ? ' is-worn' : ''}">
+      <div class="shop-preview">${cosmeticPreviewHtml(it)}</div>
+      <div class="shop-card-body"><div class="shop-card-title">${it.name}</div><div class="shop-card-desc">${it.desc}</div></div>
+      ${has ? `<button type="button" class="btn btn-ghost btn-sm" onclick="winterWear('${it.id}')">${on ? 'Зняти' : 'Надіти'}</button>`
+        : `<button type="button" class="btn ${node.f >= it.flakes ? 'btn-primary' : 'btn-ghost'} btn-sm" ${WN.busy ? 'disabled' : ''} onclick="winterBuy('${it.id}')">${flakesHtml(it.flakes)}</button>`}
+    </div>`;
+  }).join('') + '</div><p class="field-hint">Речі з крамниці лишаються назавжди, їх видно всім гравцям. Купити їх за гроші чи Слотіки не можна.</p>';
+}
+
+// Ялинка: що більше етапів пройдено, то більше на ній світиться.
+const WN_BALLS = [[100, 66], [84, 92], [118, 96], [70, 128], [100, 122], [130, 130], [58, 164], [86, 158], [114, 162], [142, 166], [100, 184]];
+function winterTreeSvg(stage) {
+  const tone = ['neg', 'warn', 'info', 'special', 'accent'];
+  const balls = WN_BALLS.slice(0, stage ? 3 + stage * 2 : 1).map(([x, y], i) => `<circle class="wn-ball" cx="${x}" cy="${y}" r="5.5" style="--c:var(--${tone[i % 5]});--d:${i * 0.23}s"/>`).join('');
+  const lights = stage > 1 ? '<path class="wn-lights" d="M80 86c14 9 27 9 41 1M66 120c22 14 46 14 69 1M52 156c30 18 66 18 97 1"/>' : '';
+  const gifts = stage > 2 ? '<g class="wn-boxes"><rect x="44" y="204" width="26" height="20" rx="2"/><rect x="128" y="200" width="30" height="24" rx="2"/><path d="M57 204v20M143 200v24M44 212h26M128 210h30"/></g>' : '';
+  const star = stage > 3 ? '<path class="wn-star" d="m100 18 5 11 12 1.300-9 8 2.700 11.700-10.700-6.200-10.700 6.200 2.700-11.700-9-8 12-1.300z"/>' : '';
+  return `<svg class="wn-tree${stage > 4 ? ' is-full' : ''}" viewBox="0 0 200 236" role="img" aria-label="Спільна ялинка, етап ${stage} з ${WINTER_STAGES.length}">
+    <rect class="wn-trunk" x="91" y="196" width="18" height="28" rx="2"/>
+    <path class="wn-fir" d="M100 34 72 84h14L58 128h16L42 196h116l-32-68h16l-28-44h14z"/>
+    ${lights}${balls}${gifts}${star}</svg>`;
+}
+function winterTreeHtml(now) {
+  const node = winterNode(), total = (WN.tree && WN.tree.n) || 0, people = (WN.tree && WN.tree.p) || 0;
+  const stage = winterStageOf(total), next = WINTER_STAGES[stage], mine = Number(node.tr) || 0, on = winterPhase(now) === 'on';
+  const from = stage ? WINTER_STAGES[stage - 1].need : 0, pct = next ? Math.round((total - from) / (next.need - from) * 100) : 100;
+  const stages = WINTER_STAGES.map((s, i) => {
+    const got = node.st && node.st['s' + i], ready = i < stage;
+    const act = got ? '<span class="badge is-pos"><span class="ic i-check" aria-hidden="true"></span>Забрано</span>'
+      : ready && mine >= WINTER_TREE_MIN ? `<button type="button" class="btn btn-primary btn-sm btn-inline" ${WN.busy ? 'disabled' : ''} onclick="winterStage(${i})">Забрати</button>`
+      : `<span class="badge num">${s.need.toLocaleString('uk-UA')}</span>`;
+    return `<div class="list-row${ready ? '' : ' wn-dim'}"><span class="list-row-main"><span class="list-row-title">${s.name}</span><span class="list-row-sub">${winterGiftText(s.gift)}</span></span>${act}</div>`;
+  }).join('');
+  return `<div class="wn-tree-box">${winterTreeSvg(stage)}
+      <div class="wn-tree-info">
+        <div class="wn-tree-n num">${total.toLocaleString('uk-UA')}</div>
+        <p>${flakesWord(total)} на ялинці. ${people ? 'Прикрашають: ' + formatNumber(people) + '.' : 'Стань першим, хто її прикрасить.'}</p>
+        <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></div>
+        <p class="field-hint">${next ? 'До етапу «' + next.name + '»: ' + (next.need - total).toLocaleString('uk-UA') : 'Усі етапи пройдено'}</p>
+      </div></div>
+    ${on ? `<div class="wn-decor">${WINTER_DECOR.map((d) => `<button type="button" class="btn btn-ghost" ${WN.busy || node.f < d.cost ? 'disabled' : ''} onclick="winterDecor('${d.id}')"><span class="ic i-${d.icon}" aria-hidden="true"></span>${d.name} ${flakesHtml(d.cost)}</button>`).join('')}</div>` : ''}
+    <p class="field-hint">Твій внесок: ${mine}. Подарунок за етап отримує кожен, хто повісив щонайменше ${WINTER_TREE_MIN}.</p>
+    <div class="list">${stages}</div>`;
+}
+
+function winterRender() {
+  const now = winterNow(), phase = winterPhase(now);
+  winterCardRender(now, phase);
+  const box = document.getElementById('winterBody');
+  if(!box || document.getElementById('tab-winter').classList.contains('hidden')) return;
+  const node = winterNode(), d = node.d && node.d.day === missionDay(now) ? node.d : { r: 0, m: 0 };
+  document.getElementById('winterBal').innerHTML = flakesHtml(node.f);
+  document.querySelectorAll('#tab-winter .wn-tab').forEach((b) => { const on = b.dataset.t === WN.tab; b.classList.toggle('active', on); b.setAttribute('aria-selected', on); });
+  document.getElementById('winterEarn').innerHTML = phase === 'on'
+    ? `<li><span class="ic i-users" aria-hidden="true"></span><span>Партія з людьми: <b>${WINTER_EARN.match}</b>, за перемогу ще <b>${WINTER_EARN.win}</b></span><span class="num">${d.m || 0}/${WINTER_EARN.matchCap}</span></li>
+       <li><span class="ic i-target" aria-hidden="true"></span><span>Щоденна місія: <b>${WINTER_EARN.mission}</b></span><button type="button" class="link-btn" onclick="openMissions()">До місій</button></li>
+       <li><span class="ic i-dice" aria-hidden="true"></span><span>Раунд в іграх: <b>${WINTER_EARN.round}</b>, розмір ставки не важить</span><span class="num">${d.r || 0}/${WINTER_EARN.roundCap}</span></li>`
+    : `<li><span class="ic i-clock" aria-hidden="true"></span><span>${phase === 'soon' ? 'Відкриття 28 грудня' : 'Ярмарок завершився. Сніжинки можна витратити до 13 січня включно'}</span></li>`;
+  box.innerHTML = phase === 'soon' || phase === 'off'
+    ? '<p class="field-hint">Ярмарок відкриється 28 грудня опівночі. Тоді тут будуть календар, крамниця і ялинка.</p>'
+    : WN.tab === 'shop' ? winterShopHtml() : WN.tab === 'tree' ? winterTreeHtml(now) : winterCalendarHtml(now);
+}
+
+// ── Картка на Головній ──
+function winterCardRender(now, phase) {
+  const el = document.getElementById('winterCard');
+  if(!el) return;
+  el.classList.toggle('hidden', phase === 'off' || !currentUser);
+  if(phase === 'off' || !currentUser) return;
+  const node = winterNode(), today = winterDay(now), day = 'd' + today;
+  const gift = phase === 'on' && WN.node && !(node.cal && node.cal[day]);
+  const toNy = WINTER.newYear - now, ny = phase === 'on' && toNy > 0;
+  const title = phase === 'soon' ? 'Зимовий ярмарок' : winterIsNewYearDay(now) ? 'З Новим роком!' : 'Зимовий ярмарок';
+  const sub = phase === 'soon' ? 'Відкриття за <b class="num" data-wn-timer></b>'
+    : ny ? 'До Нового року <b class="num" data-wn-timer></b>'
+    : phase === 'on' ? 'До кінця <b class="num" data-wn-timer></b>' : 'Крамниця відчинена до 13 січня';
+  const html = `<span class="wn-card-ic"><span class="ic i-${phase === 'soon' ? 'snowflake' : 'xmas-tree'}" aria-hidden="true"></span></span>
+    <span class="wn-card-main"><span class="wn-card-title">${title}</span><span class="wn-card-sub">${sub}</span></span>
+    ${phase === 'soon' ? '' : flakesHtml(node.f)}
+    ${phase === 'soon' ? '' : `<span class="wn-card-act">${gift ? '<button type="button" class="btn btn-primary btn-sm" onclick="winterGift(winterDay(winterNow()))"><span class="ic i-gift" aria-hidden="true"></span>Подарунок дня</button>' : ''}
+      <button type="button" class="btn btn-secondary btn-sm" onclick="openWinter()">На ярмарок</button>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="openGame('snowballs')">Сніжки</button></span>`}`;
+  if(WN.cardHtml !== html) { el.innerHTML = html; WN.cardHtml = html; }
+  winterTimers(now, phase);
+}
+function winterTimers(now, phase) {
+  const t = document.querySelector('[data-wn-timer]');
+  if(t) t.textContent = winterLeft((phase === 'soon' ? WINTER.start : now < WINTER.newYear ? WINTER.newYear : WINTER.end) - now);
+}
+
+// ── Новорічна ніч ──
+async function winterNewYearGift() {
+  if(WN.nyTried || !WN.node || winterNode().ny) return;
+  WN.nyTried = true;
+  winterGot('З Новим роком', await winterDo('ny', 'winterNewYear'));
+}
+function winterFireworks() {
+  if(WN.fired) return;
+  WN.fired = true;
+  notify('З Новим 2027 роком!', 'success');
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cv = document.createElement('canvas');
+  cv.className = 'wn-fireworks';
+  document.body.appendChild(cv);
+  const g = cv.getContext('2d'), css = getComputedStyle(document.documentElement);
+  const tones = ['--accent', '--warn', '--pos', '--info', '--special', '--neg'].map((v) => css.getPropertyValue(v).trim());
+  const W = cv.width = innerWidth, H = cv.height = innerHeight, sparks = [], t0 = performance.now();
+  let last = t0, nextShot = t0;
+  (function frame(t) {
+    const dt = Math.min(0.05, (t - last) / 1000); last = t;
+    if(t < t0 + 9000 && t >= nextShot) {
+      nextShot = t + 260 + Math.random() * 420;
+      const x = W * (0.12 + Math.random() * 0.76), y = H * (0.12 + Math.random() * 0.4), c = tones[Math.floor(Math.random() * tones.length)];
+      for(let i = 0; i < 54; i++) { const a = Math.random() * 6.283, v = 60 + Math.random() * 170; sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, c, life: 1.5 }); }
+    }
+    g.clearRect(0, 0, W, H);
+    for(let i = sparks.length - 1; i >= 0; i--) {
+      const s = sparks[i];
+      s.life -= dt; if(s.life <= 0) { sparks.splice(i, 1); continue; }
+      s.vy += 70 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vx *= 0.985; s.vy *= 0.985;
+      g.globalAlpha = Math.min(1, s.life); g.fillStyle = s.c; g.fillRect(s.x, s.y, 3, 3);
+    }
+    if(t < t0 + 9000 || sparks.length) requestAnimationFrame(frame); else cv.remove();
+  })(t0);
+}
+
+// ── Сніг за вмістом сторінки: вимикається на екрані ярмарку й у Налаштуваннях ──
+const SNOW = { cv: null, flakes: [], raf: 0, last: 0 };
+function snowWanted() {
+  let v = null;
+  try { v = localStorage.getItem('slotok_snow'); } catch(e) {}
+  return v === null ? !matchMedia('(prefers-reduced-motion: reduce)').matches : v === '1';
+}
+function setSnow(on) { try { localStorage.setItem('slotok_snow', on ? '1' : '0'); } catch(e) {} snowUpdate(); }
+function snowUpdate() {
+  const season = ['on', 'close'].includes(winterPhase(winterNow())), on = season && snowWanted();
+  document.querySelectorAll('.snow-toggle').forEach((i) => { i.checked = snowWanted(); });
+  document.getElementById('settingSnowRow')?.classList.toggle('hidden', !season);
+  if(on && !SNOW.cv) {
+    SNOW.cv = document.createElement('canvas');
+    SNOW.cv.className = 'wn-snow'; SNOW.cv.setAttribute('aria-hidden', 'true');
+    document.body.prepend(SNOW.cv);
+    snowResize();
+    SNOW.raf = requestAnimationFrame(snowFrame);
+  } else if(!on && SNOW.cv) { cancelAnimationFrame(SNOW.raf); SNOW.cv.remove(); SNOW.cv = null; }
+}
+function snowResize() {
+  if(!SNOW.cv) return;
+  const W = SNOW.cv.width = innerWidth, H = SNOW.cv.height = innerHeight;
+  SNOW.flakes = Array.from({ length: Math.min(90, Math.round(W * H / 14000)) }, () => ({ x: Math.random() * W, y: Math.random() * H, r: 1 + Math.random() * 2.2, v: 14 + Math.random() * 26, p: Math.random() * 6.283 }));
+}
+function snowFrame(t) {
+  if(!SNOW.cv) return;
+  SNOW.raf = requestAnimationFrame(snowFrame);
+  if(t - SNOW.last < 40) return; // 25 кадрів на секунду досить, батарея ціліша
+  const dt = Math.min(0.1, (t - SNOW.last) / 1000), W = SNOW.cv.width, H = SNOW.cv.height, g = SNOW.cv.getContext('2d');
+  SNOW.last = t;
+  g.clearRect(0, 0, W, H);
+  g.fillStyle = getComputedStyle(SNOW.cv).color;
+  SNOW.flakes.forEach((f) => {
+    f.y += f.v * dt; f.p += dt;
+    if(f.y > H + 4) { f.y = -4; f.x = Math.random() * W; }
+    g.beginPath(); g.arc(f.x + Math.sin(f.p) * 9, f.y, f.r, 0, 6.283); g.fill();
+  });
+}
+addEventListener('resize', snowResize);
+
+// ── Раз на секунду: слухачі, таймери, перехід між фазами й північ ──
+let _wnPhase = '';
+function winterTick() {
+  const now = winterNow(), phase = winterPhase(now), key = phase + winterDay(now) + winterIsNewYearDay(now) + (currentUser || '');
+  if(phase === 'off' && _wnPhase === key) return;
+  if(_wnPhase !== key) {
+    const midnight = _wnPhase && winterIsNewYearDay(now) && now - WINTER.newYear < 60000;
+    if(_wnPhase && !_wnPhase.endsWith(currentUser || '')) { winterDetach(); WN.node = null; WN.nyTried = false; }
+    _wnPhase = key;
+    snowUpdate(); winterRender();
+    if(midnight && document.visibilityState === 'visible') winterFireworks();
+  }
+  if(winterVisible()) { winterAttach(); winterTimers(now, phase); } else if(WN.refs.length) winterDetach();
+  if(winterIsNewYearDay(now) && document.visibilityState === 'visible') winterNewYearGift();
+}
+setInterval(winterTick, 1000);
+if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', winterTick); else winterTick();
+// ─── src/app/66-snowballs.js ───
+// ============================================================
+// «СНІЖКИ» (v128): 2–6 гравців, одночасний вибір — де сховатись і куди
+// кинути. Правила — lib/room-games/snowballs.js, стіл і лобі — спільні з
+// 50-tables.js (tableOpen, tableAct…). Вибір летить на сервер, щойно
+// вказано обидва місця; поки раунд іде, його можна змінити.
+// ============================================================
+
+const SB_SPOTS = [
+  { icon: 'xmas-tree', name: 'Ялинка' }, { icon: 'snowman', name: 'Сніговик' }, { icon: 'home', name: 'Хатинка' },
+  { icon: 'mountain', name: 'Кучугура' }, { icon: 'castle', name: 'Фортеця' }, { icon: 'rock', name: 'Валун' },
+];
+TBL_CFG.snowballs = { name: 'Сніжки', render: snowballsRender };
+ROOM_HOOKS.snowballs = { onJoined: (id) => tableOpen('snowballs', id), onLeft: () => tableClose('snowballs') };
+
+function snowballsRender(u, t) {
+  const { pub, priv, seat, players } = u;
+  const me = pub.lives[seat] > 0, pick = pub.phase === 'pick' && !pub.over;
+  // Новий раунд — чистий вибір; після перезавантаження сторінки беремо збережений на сервері.
+  if(t.local.round !== pub.round) t.local = { round: pub.round, hide: priv && priv.hide, aim: priv && priv.aim };
+  const last = pub.last, show = !pick && last;
+  const hit = new Set(show ? last.hits.map((h) => h.seat) : []);
+
+  const opp = document.getElementById('snowballsPlayers');
+  if(opp) opp.innerHTML = players.map((n, i) => `<div class="tbl-opp${pub.lives[i] > 0 ? '' : ' is-out'}${hit.has(i) ? ' is-hit' : ''}${pick && pub.ready[i] ? ' is-ready' : ''}">
+    <span class="tbl-opp-name">${i === seat ? 'Ти' : escapeHtml(n)}</span>
+    <span class="sb-lives" aria-label="Життів: ${pub.lives[i]}">${[0, 1, 2].map((k) => `<span class="ic i-heart-fill${k < pub.lives[i] ? '' : ' is-off'}" aria-hidden="true"></span>`).join('')}</span>
+    <span class="tbl-role">${pub.lives[i] <= 0 ? 'вибув' : pick ? (pub.ready[i] ? 'готово' : 'думає') : 'влучань: ' + pub.score[i]}</span></div>`).join('');
+
+  const field = document.getElementById('snowballsField');
+  if(field) field.innerHTML = SB_SPOTS.map((s, k) => {
+    const inGame = pub.spots.includes(k);
+    const here = show ? players.map((n, i) => (last.hide[i] === k ? i : -1)).filter((i) => i >= 0) : [];
+    const balls = show ? players.filter((n, i) => last.aim[i] === k).length : 0;
+    const cls = !inGame ? ' is-melted' : t.local.hide === k && pick ? ' is-hide' : t.local.aim === k && pick ? ' is-aim' : balls && here.length ? ' is-splat' : '';
+    const btn = (what, label, icon) => `<button type="button" class="sb-btn${t.local[what] === k ? ' is-on' : ''}" aria-pressed="${t.local[what] === k}" onclick="snowballsPick('${what}',${k})"><span class="ic i-${icon}" aria-hidden="true"></span>${label}</button>`;
+    return `<div class="sb-spot${cls}"><span class="ic i-${s.icon} sb-spot-ic" aria-hidden="true"></span><span class="sb-spot-name">${inGame ? s.name : 'Розтало'}</span>
+      ${show ? `<span class="sb-who">${here.map((i) => `<span class="mass-chip${i === seat ? ' is-me' : ''}">${escapeHtml(players[i])}</span>`).join('')}</span>
+        <span class="sb-balls" aria-label="Сніжок: ${balls}">${'<i></i>'.repeat(balls)}</span>` : ''}
+      ${pick && me && inGame && !u.spectate ? `<span class="sb-acts">${btn('hide', 'Сховатись', 'shield')}${btn('aim', 'Кинути', 'target')}</span>` : ''}</div>`;
+  }).join('');
+
+  const st = document.getElementById('snowballsStatus');
+  if(!st) return;
+  const names = (arr) => arr.map((i) => (i === seat ? 'тебе' : escapeHtml(players[i]))).join(', ');
+  if(show) st.innerHTML = last.hits.length ? `Раунд ${last.round}: влучили в <b>${names(last.hits.map((h) => h.seat))}</b>` : `Раунд ${last.round}: усі ухилились`;
+  else if(u.spectate) st.textContent = 'Раунд ' + pub.round + ': гравці обирають';
+  else if(!me) st.textContent = 'Ти вибув. Дивись, хто встоїть.';
+  else {
+    const { hide, aim } = t.local, has = (v) => v !== null && v !== undefined;
+    st.innerHTML = (pub.melted !== null && pub.melted !== undefined ? SB_SPOTS[pub.melted].name + ' — розтало. ' : '')
+      + (has(hide) && has(aim) ? 'Готово. Можеш передумати, поки інші обирають.' : has(hide) ? 'Тепер обери, <b>куди кинути</b>.' : has(aim) ? 'Тепер обери, <b>де сховатись</b>.' : `<b>Раунд ${pub.round}.</b> Обери, де сховатись і куди кинути.`);
+  }
+}
+
+function snowballsPick(what, k) {
+  const t = TBL.snowballs, u = t && t.last;
+  if(!u || !u.pub || u.pub.phase !== 'pick') return;
+  const other = what === 'hide' ? 'aim' : 'hide';
+  t.local[what] = k;
+  if(t.local[other] === k) t.local[other] = null; // у власне сховище не кидаємо
+  snowballsRender(u, t);
+  const { hide, aim } = t.local;
+  if(Number.isInteger(hide) && Number.isInteger(aim)) snowballsSend();
+}
+// Передумав, поки попередній вибір ще летить, — надсилаємо останній слідом.
+async function snowballsSend() {
+  const t = TBL.snowballs;
+  if(t.busy) { t.again = true; return; }
+  const { hide, aim } = t.local;
+  await tableAct('snowballs', { hide, aim });
+  if(t.again) { t.again = false; if(Number.isInteger(t.local.hide) && Number.isInteger(t.local.aim)) snowballsSend(); }
+}

@@ -108,7 +108,7 @@ const BINGO_COLS = ['B', 'I', 'N', 'G', 'O'];
 function bingoBallTone(n) { return ['info', 'neg', 'fg', 'pos', 'warn'][Math.floor((n - 1) / 15)]; }
 function bingoRender(u, m, fromTimer) {
   const { pub, priv, players, seat } = u;
-  const now = Date.now();
+  const now = SlotDB.now();
   const card = document.getElementById('bingoCard');
   const drawn = new Set(pub.drawn);
   if (card && priv && priv.card) {
@@ -151,7 +151,7 @@ function bingoRender(u, m, fromTimer) {
 // ══════════════════════════ ВІКТОРИНА ══════════════════════════
 function quizRender(u, m, fromTimer) {
   const { pub, priv, players, seat } = u;
-  const now = Date.now();
+  const now = SlotDB.now();
   const q = document.getElementById('qbQuestion');
   const opts = document.getElementById('qbOptions');
   const bar = document.getElementById('qbBar');
