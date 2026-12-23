@@ -36,8 +36,8 @@ function buyLotteryTickets() {
     const tid=db.ref().push().key;
     updates[`lottery/${weekKey}/tickets/${tid}`]={user:currentUser,ts:Date.now()};
   }
-  updates[`lottery/${weekKey}/pool`]=firebase.database.ServerValue.increment(cost*0.8); // 80% to pool
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-cost));
+  updates[`lottery/${weekKey}/pool`]=SlotDB.inc(cost*0.8); // 80% to pool
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-cost));
   userData.balance-=cost; updateUI();
   db.ref().update(updates).then(()=>{
     notify(`🎟️ Куплено ${count} квитків за ₴${formatNumber(cost)}!`,'success');
@@ -63,10 +63,10 @@ function investInPool() {
   const amt=parseInt(document.getElementById('investAmount').value)||0;
   if(!validateBet(amt)) return;
   const updates={};
-  updates['investPool/total']=firebase.database.ServerValue.increment(amt);
-  updates['investPool/investors/'+currentUser+'/amount']=firebase.database.ServerValue.increment(amt);
+  updates['investPool/total']=SlotDB.inc(amt);
+  updates['investPool/investors/'+currentUser+'/amount']=SlotDB.inc(amt);
   updates['investPool/investors/'+currentUser+'/ts']=Date.now();
-  updates['users/'+currentUser+'/balance']=firebase.database.ServerValue.increment(-amt);
+  updates['users/'+currentUser+'/balance']=SlotDB.inc(-amt);
   userData.balance-=amt; updateUI();
   db.ref().update(updates).then(()=>{notify('📈 Вкладено в пул!','success');loadInvestPool();});
 }
@@ -76,9 +76,9 @@ function withdrawFromPool() {
     const myAmt=snap.val()||0;
     if(amt>myAmt) return notify('Недостатньо коштів у пулі','error');
     const upd={};
-    upd['investPool/total']=firebase.database.ServerValue.increment(-amt);
-    upd['investPool/investors/'+currentUser+'/amount']=firebase.database.ServerValue.increment(-amt);
-    upd['users/'+currentUser+'/balance']=firebase.database.ServerValue.increment(amt);
+    upd['investPool/total']=SlotDB.inc(-amt);
+    upd['investPool/investors/'+currentUser+'/amount']=SlotDB.inc(-amt);
+    upd['users/'+currentUser+'/balance']=SlotDB.inc(amt);
     userData.balance+=amt; updateUI();
     db.ref().update(upd).then(()=>{notify('💸 Виведено з пулу!','success');loadInvestPool();});
   });
@@ -141,7 +141,7 @@ async function doSpinDaily() {
       document.getElementById('dailySpinResult').style.color='var(--accent)';
       document.getElementById('dailySpinStatus').textContent='Приходь завтра!';
       if(!server) {
-        db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(prize));
+        db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(prize));
         db.ref('users/'+currentUser+'/dailySpinDate').set(today);
         userData.balance+=prize; userData.dailySpinDate=today; updateUI();
       }
@@ -241,7 +241,7 @@ const _origAddWager=window.addWager;
 if(typeof addWager==='function') {
   window.addWager=function(amt){
     _origAddWager && _origAddWager(amt);
-    db.ref('jackpot/amount').set(firebase.database.ServerValue.increment(Math.floor(amt*0.001)));
+    db.ref('jackpot/amount').set(SlotDB.inc(Math.floor(amt*0.001)));
   };
 }
 

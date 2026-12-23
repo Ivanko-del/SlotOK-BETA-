@@ -113,10 +113,10 @@ function sendMoney() {
     if(isCardFrozenOf(recipient, _activeCardIdOf(recipient))) { resetBtn(); return notify('❌ Картка отримувача заблокована', 'error'); }
 
     const formattedCard = '@' + recipientName;
-    db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-a));
-    db.ref('users/'+recipientName+'/balance').set(firebase.database.ServerValue.increment(a));
-    db.ref('users/'+currentUser+'/virtualCard/totalOut').set(firebase.database.ServerValue.increment(a));
-    db.ref('users/'+recipientName+'/virtualCard/totalIn').set(firebase.database.ServerValue.increment(a));
+    db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-a));
+    db.ref('users/'+recipientName+'/balance').set(SlotDB.inc(a));
+    db.ref('users/'+currentUser+'/virtualCard/totalOut').set(SlotDB.inc(a));
+    db.ref('users/'+recipientName+'/virtualCard/totalIn').set(SlotDB.inc(a));
 
     noteCardSpend(getActiveCardId(), a);
     // Transactions log both sides
@@ -137,7 +137,7 @@ function activatePromo() {
     const c=document.getElementById('promoInput').value.trim(); 
     db.ref('promos/'+c).once('value', s=>{ 
         if(s.exists()){ 
-            db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(s.val().value)); 
+            db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(s.val().value)); 
             notify("Промокод активовано!","success"); closeTabModal('promo-modal'); 
         } else { notify("Невірний код","error"); } 
     }); 

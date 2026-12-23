@@ -199,6 +199,7 @@ async function register(req, res, body) {
   await Promise.allSettled([
     dbPush(`users/${nick}/history`, { text: "🎉 Реєстрація! Бонус: +" + bonus + "₴", date: now }),
     newUser.referredBy ? dbIncrement(`users/${newUser.referredBy}/referrals`, 1) : null,
+    dbIncrement("casino_stats/players", 1),
   ]);
   res.status(200).json({ token: createSession(nick, sv), nick, bonus, spins });
 }

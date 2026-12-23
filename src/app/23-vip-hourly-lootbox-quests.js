@@ -22,14 +22,14 @@ function setCashbackEnabled(val) {
 function addWager(amount) {
   if(!userData.isBot) antiCheatRecordBet(amount);
   // Progressive jackpot: 0.05% of wager
-  try { db.ref('jackpot/amount').set(firebase.database.ServerValue.increment(Math.ceil(amount*0.0005))); } catch(e) { console.warn(e); }
+  try { db.ref('jackpot/amount').set(SlotDB.inc(Math.ceil(amount*0.0005))); } catch(e) { console.warn(e); }
   // Частину, яку вже врахував сервер (серверні ігри), не пишемо вдруге.
   if(Date.now() - _serverWagerCreditAt > 15000) _serverWagerCredit = 0;
   const covered = Math.min(_serverWagerCredit, amount);
   _serverWagerCredit -= covered;
   amount -= covered;
   if(amount <= 0) return;
-  const inc = firebase.database.ServerValue.increment;
+  const inc = SlotDB.inc;
   const wagered = (userData.totalWagered || 0) + amount;
   const vip = getVipLevel(wagered);
   const prevVip = getVipLevel(userData.totalWagered || 0);
@@ -79,7 +79,7 @@ async function claimCashback() {
   if(srv.mode === 'error') return;
   if(srv.mode === 'server') pending = srv.r.amount;
   else db.ref('users/'+currentUser).update({
-    balance: firebase.database.ServerValue.increment(pending),
+    balance: SlotDB.inc(pending),
     cashbackPending: 0,
     cashbackTotalClaimed: (userData.cashbackTotalClaimed||0) + pending
   });
@@ -450,7 +450,7 @@ function openLootbox(type) {
       playCaseOpen3D(cfg.color, reveal, type);
 
       // Нараховуємо виграш (не чекає на візуальну анімацію)
-      db.ref('users/' + currentUser + '/balance').set(firebase.database.ServerValue.increment(win));
+      db.ref('users/' + currentUser + '/balance').set(SlotDB.inc(win));
       db.ref('users/' + currentUser + '/lootboxHistory').push({ type, win, price: cfg.price, time: Date.now() });
       addToHistory(`LootBox ${cfg.name}: +${win} ₴`);
       loadLootboxHistory();
@@ -711,7 +711,7 @@ function loadQuests() {
 
 function claimQuest(questId, pathSuffix, reward) {
   db.ref(`users/${currentUser}/quests/${pathSuffix}/claimed_${questId}`).set(true);
-  db.ref('users/' + currentUser + '/balance').set(firebase.database.ServerValue.increment(reward));
+  db.ref('users/' + currentUser + '/balance').set(SlotDB.inc(reward));
   addToHistory(`Quest "${questId}": +${reward}₴`);
   playSound('win');
   notify(`📋 Завдання виконано! +${reward} ₴`, 'success');

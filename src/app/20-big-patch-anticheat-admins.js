@@ -129,7 +129,7 @@ function refundCryptoSimulator() {
   Object.keys(CRYPTO_REFUND_BASE).forEach(s => { const q = Number(pf[s]); if(q > 0 && isFinite(q)) value += q * CRYPTO_REFUND_BASE[s]; });
   value = Math.min(CRYPTO_REFUND_MAX, Math.round(value));
   if(value <= 0) return;
-  db.ref('users/' + currentUser + '/balance').set(firebase.database.ServerValue.increment(value));
+  db.ref('users/' + currentUser + '/balance').set(SlotDB.inc(value));
   addToHistory('Крипто-симулятор закрито: повернуто +' + value + '₴');
   notify('Крипто-симулятор закрито — вкладене повернуто на баланс: +' + formatNumber(value) + ' ₴', 'info');
 }
@@ -163,7 +163,7 @@ setTimeout(function() { try { initTelegramMiniApp(); } catch(e) { console.warn(e
 var _isDemoMode = false;
 
 // ── Локальна «база» для демо ──────────────────────────────────
-// У демо гравець не входить у Firebase, тож ігри йдуть локальним шляхом,
+// У демо гравець не має сесії, тож ігри йдуть локальним шляхом,
 // який пише баланс, статистику й квести через db.ref(...). Поки триває демо,
 // db підміняється на demoDb: усе під users/<демо-нік> живе лише в userData
 // (у пам'яті вкладки), а запис у будь-яке інше місце (стрічка виграшів,
@@ -322,7 +322,7 @@ function _demoLocalRef(segs) {
   return r;
 }
 
-// Порожнє місце бази, коли самої бази немає (Firebase не завантажився).
+// Порожнє місце бази, коли самої бази немає (db-client.js не завантажився).
 function _demoEmptyRef(segs) {
   var r = _demoLocalRef([]);
   var empty = _demoSnap(segs, null);
@@ -378,6 +378,7 @@ var demoDb = {
   ref: function (path) { return _demoRef(path); },
   goOnline: function () {},
   goOffline: function () {},
+  onRevive: function () {},
 };
 
 function _demoUseLocalDb() {
@@ -444,7 +445,7 @@ function followPlayer(nick) {
         from: currentUser, to: nick, // від свого імені: службовий from гравцям пишуть лише адмін і сервер
         text: '👥 @' + currentUser + ' підписався на вас!', ts: Date.now()
       });
-      db.ref('users/' + nick + '/pmUnread').set(firebase.database.ServerValue.increment(1));
+      db.ref('users/' + nick + '/pmUnread').set(SlotDB.inc(1));
       notify('✅ Ви підписались на ' + nick, 'success');
     }
   });
@@ -519,7 +520,7 @@ function initShakeBonus() {
       _lastShakeBonus = Date.now();
       var bonus = Math.floor(Math.random() * 200) + 50;
       if (db && currentUser) {
-        db.ref('users/' + currentUser + '/balance').set(firebase.database.ServerValue.increment(bonus));
+        db.ref('users/' + currentUser + '/balance').set(SlotDB.inc(bonus));
         notify('📳 Потряс телефон — бонус +' + bonus + '₴! 🎉', 'success');
         if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
       }
@@ -612,8 +613,8 @@ function sendClanChatMsg(clanId) {
 function depositToClanBank(clanId, amount) {
   if (!amount || amount < 100) return notify('Мін. 100₴', 'error');
   if (!userData.balance || userData.balance < amount) return notify('Недостатньо балансу', 'error');
-  db.ref('users/' + currentUser + '/balance').set(firebase.database.ServerValue.increment(-amount));
-  db.ref('clans/' + clanId + '/bank').set(firebase.database.ServerValue.increment(amount));
+  db.ref('users/' + currentUser + '/balance').set(SlotDB.inc(-amount));
+  db.ref('clans/' + clanId + '/bank').set(SlotDB.inc(amount));
   db.ref('clans/' + clanId + '/bankLog').push({ user: currentUser, amount: amount, ts: Date.now(), type: 'deposit' });
   notify('🏦 Внесено в клановий банк: ₴' + formatNumber(amount), 'success');
   const inp = document.getElementById('clanBankDepositInput');
@@ -732,7 +733,7 @@ function antiCheatFlag(type, details, severity) {
     text: `${icon} Підозріла активність @${currentUser}\nТип: ${type}\n${details}${severity === 'high' ? '\n⛔ Акаунт автоматично призупинено до перевірки' : ''}`,
     ts: Date.now()
   });
-  db.ref('users/'+ADMIN_OWNER+'/pmUnread').set(firebase.database.ServerValue.increment(1));
+  db.ref('users/'+ADMIN_OWNER+'/pmUnread').set(SlotDB.inc(1));
 }
 
 // Список позначених акаунтів для адмін-панелі
@@ -853,7 +854,7 @@ function grantAdmin() {
       from: '👑 SlotOK', to: nick,
       text: 'Тобі видано права адміністратора. Доступні розділи видно в адмін-панелі.', ts: Date.now()
     });
-    db.ref('users/' + nick + '/pmUnread').set(firebase.database.ServerValue.increment(1));
+    db.ref('users/' + nick + '/pmUnread').set(SlotDB.inc(1));
     logAdminAction('admin_grant', `@${nick} — базові права`);
     notify('👑 ' + nick + ' тепер адмін', 'success');
     const inp = document.getElementById('newAdminNick');
@@ -871,7 +872,7 @@ function revokeAdmin(nick) {
   db.ref('pm/' + nick + '/' + db.ref().push().key).set({
     from: '👑 SlotOK', to: nick, text: 'Права адміністратора знято.', ts: Date.now()
   });
-  db.ref('users/' + nick + '/pmUnread').set(firebase.database.ServerValue.increment(1));
+  db.ref('users/' + nick + '/pmUnread').set(SlotDB.inc(1));
   logAdminAction('admin_revoke', `@${nick}`);
   notify('Права знято з ' + nick, 'success');
   loadAdminsList();
@@ -1002,7 +1003,7 @@ function saveUserIP() {
     const oldHash = (typeof getPrivateProfile === 'function' && getPrivateProfile('lastIpHash')) || null;
     const upd = { ['users/' + me + '/lastIP']: null, ['user_private/' + me + '/lastIpHash']: ipHash };
     if(oldHash && oldHash !== ipHash) upd['ip_index/' + oldHash + '/' + me] = null;
-    if(ipHash) upd['ip_index/' + ipHash + '/' + me] = firebase.database.ServerValue.TIMESTAMP;
+    if(ipHash) upd['ip_index/' + ipHash + '/' + me] = SlotDB.NOW;
     await db.ref().update(upd);
     logSecurityEvent('login', 'IP: ' + maskIp(ip));
     if(ipHash) antiCheatCheckMultiAccount(ipHash);
@@ -1061,7 +1062,7 @@ function finishGiveaway(g) {
     return;
   }
   var winner = parts[Math.floor(Math.random() * parts.length)];
-  db.ref('users/' + winner + '/balance').set(firebase.database.ServerValue.increment(g.amount));
+  db.ref('users/' + winner + '/balance').set(SlotDB.inc(g.amount));
   db.ref('global_chat').push({
     user: '🎰 SlotOK',
     text: '🏆 Переможець розіграшу: @' + winner + ' виграв ' + formatNumber(g.amount) + '₴! 🎉',
@@ -1092,7 +1093,7 @@ function giftVip(toNick, days) {
   if (!userData.balance || userData.balance < cost) return notify('Потрібно ₴' + formatNumber(cost), 'error');
   db.ref('users/' + toNick).once('value').then(function(snap) {
     if (!snap.exists()) return notify('Гравця не знайдено', 'error');
-    db.ref('users/' + currentUser + '/balance').set(firebase.database.ServerValue.increment(-cost));
+    db.ref('users/' + currentUser + '/balance').set(SlotDB.inc(-cost));
     var vipUntil = Date.now() + days * 86400000;
     db.ref('users/' + toNick + '/vipGiftUntil').set(vipUntil);
     db.ref('pm/' + toNick + '/' + db.ref().push().key).set({
@@ -1100,7 +1101,7 @@ function giftVip(toNick, days) {
       text: '🎁 @' + currentUser + ' подарував тобі VIP на ' + days + ' днів! Насолоджуйся!',
       ts: Date.now()
     });
-    db.ref('users/' + toNick + '/pmUnread').set(firebase.database.ServerValue.increment(1));
+    db.ref('users/' + toNick + '/pmUnread').set(SlotDB.inc(1));
     notify('🎁 VIP подарований @' + toNick + ' на ' + days + ' днів!', 'success');
   });
 }

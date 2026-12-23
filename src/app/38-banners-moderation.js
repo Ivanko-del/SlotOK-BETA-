@@ -147,7 +147,7 @@ function logAdminBalance(action, target, amount, reason) {
   db.ref('admin_action_log').push({
     admin: currentUser, action: action, target: String(target || ''), amount: amt, reason: why,
     details: '@' + target + ': ' + (amt > 0 ? '+' : '') + amt + '₴' + (why ? ' · ' + why : ''),
-    ts: firebase.database.ServerValue.TIMESTAMP
+    ts: SlotDB.NOW
   });
 }
 

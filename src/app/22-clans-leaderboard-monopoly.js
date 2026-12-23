@@ -25,7 +25,7 @@ function createClan() {
   if(!name || !tag || tag.length < 2) return notify('Введіть назву і тег (2-4 літери)', 'error');
   if(userData.balance < 500) return notify('Потрібно 500₴ для створення клану', 'error');
   const clanId = currentUser + '_clan_' + Date.now();
-  db.ref('users/' + currentUser).update({ balance: firebase.database.ServerValue.increment(-500), clanId });
+  db.ref('users/' + currentUser).update({ balance: SlotDB.inc(-500), clanId });
   db.ref('clans/' + clanId).set({
     name, tag, desc, leader: currentUser,
     bank: 0, privacy: 'open',
@@ -224,11 +224,11 @@ function claimClanTask(clanId, taskId) {
 
     const share = Math.floor(def.reward / members.length);
     const updates = {
-      ['bank']: firebase.database.ServerValue.increment(-def.reward),
+      ['bank']: SlotDB.inc(-def.reward),
       ['weekly/' + week + '/paid/' + taskId]: true
     };
     db.ref('clans/' + clanId).update(updates);
-    members.forEach(uid => db.ref('users/' + uid + '/balance').set(firebase.database.ServerValue.increment(share)));
+    members.forEach(uid => db.ref('users/' + uid + '/balance').set(SlotDB.inc(share)));
     notify('🎁 Нагороду виплачено: +' + share + '₴ кожному учаснику', 'success');
     recalcClanScore(clanId);
     loadMyClan(clanId);
@@ -482,7 +482,7 @@ function startMonopoly() {
   if(bet < 100) return notify('Мінімальна ставка 100₴', 'error');
   if(userData.balance < bet) return notify('Недостатньо коштів', 'error');
 
-  db.ref('users/' + currentUser).update({ balance: firebase.database.ServerValue.increment(-bet) });
+  db.ref('users/' + currentUser).update({ balance: SlotDB.inc(-bet) });
   addWager(bet);
   trackQuest('totalGames', 1);
   trackQuest('weekWager', bet);
@@ -807,7 +807,7 @@ function monoGameOver(winner) {
   const isWin = winner === 'player';
   const prize = Math.floor(monoState.bet * 1.9);
   if(isWin) {
-    db.ref('users/' + currentUser + '/balance').set(firebase.database.ServerValue.increment(prize));
+    db.ref('users/' + currentUser + '/balance').set(SlotDB.inc(prize));
     monoLog('🏆 ВИ ПЕРЕМОГЛИ! +' + prize + '₴', 'good');
     addToHistory('Магнат: +' + prize + '₴');
     playSound('win');

@@ -256,7 +256,7 @@ async function claimBpBonus() {
     setTimeout(initBattlePass, 400);
     return;
   }
-  const inc = firebase.database.ServerValue.increment;
+  const inc = SlotDB.inc;
   const updates = { bpBonusClaimed: bp.bonusClaimed + 1, 'lootboxInv/bp': inc(1) };
   if(bp.isVip) updates.slotiky = inc(2);
   db.ref('users/'+currentUser).update(updates).then(() => {
@@ -294,7 +294,7 @@ async function claimBpReward(lv, track) {
 
   // Apply reward. Атомарні increment: раніше баланс перезаписувався числом з
   // локальної копії, і ставка, що встигла пройти між читанням і записом, губилась.
-  const inc = firebase.database.ServerValue.increment;
+  const inc = SlotDB.inc;
   if(reward.type === 'balance')       updates.balance   = inc(reward.val);
   if(reward.type === 'slotiky')       updates.slotiky   = inc(reward.val);
   if(reward.type === 'freeSlots')     updates.freeSlots = inc(reward.val);
@@ -332,7 +332,7 @@ function addBpXP(amount) {
   const newLevel = bpLevelFromXp(newXP);
   // increment, а не перезапис: XP від серверних ігор, що ще не дійшов до
   // локальної копії, інакше губився б.
-  const updates  = { bpXP: bp.stale ? newXP : firebase.database.ServerValue.increment(earnedXP) };
+  const updates  = { bpXP: bp.stale ? newXP : SlotDB.inc(earnedXP) };
 
   // Roll into the new season: bp.xp/level/claimed/isVip already read as 0/empty/false
   // above when stale, so this just persists that reset instead of leaving last

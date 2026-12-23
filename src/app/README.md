@@ -16,7 +16,7 @@
 
 | Файл | Що всередині (головне) |
 |---|---|
-| 01-core | ініціалізація, Firebase, змінні, перевірка логіну, серверний вхід/ігри (`serverPlay`, `serverRound`, `serverReward`) |
+| 01-core | ініціалізація, база (`SlotDB`), сесія, змінні, перевірка логіну, серверний вхід/ігри (`serverPlay`, `serverRound`, `serverReward`) |
 | 02-ui-admin-rights | `updateUI`, права адмінів, `notify`, `formatNumber`, `playSound`, `validateBet`, історія |
 | 03-bonus-deposit-withdraw | щоденний бонус, донат/поповнення, вивід |
 | 04-slots | Classic 777, Diamond Rush |

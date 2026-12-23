@@ -10,7 +10,7 @@ function shootRR() {
   if(!rrActive) {
     rrBet = b;
     rrActive = true;
-    db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-b));
+    db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-b));
     addWager(b); trackQuest('totalGames',1); trackLbStat('wager',b); trackLbStat('games',1);
   }
   spinRR();
@@ -50,7 +50,7 @@ function walkAwayRR() {
   if(!rrActive && rrSurvived === 0) return;
   const mult = Math.pow(6/5, rrSurvived);
   const win = Math.floor(rrBet * mult);
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(win));
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(win));
   trackLbStat('wins', win); trackLbStat('profit', win-rrBet);
   notify('💰 Вийшли з ×'+mult.toFixed(2)+' = +'+formatNumber(win)+'₴', 'success');
   addToHistory('RR: +'+win+' (×'+mult.toFixed(2)+')');
@@ -105,7 +105,7 @@ function startQuiz() {
   if(!b) return;
   quizBet = b;
   quizQ = 0; quizCorrect = 0; quizActive = true;
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-b));
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-b));
   addWager(b); trackQuest('totalGames',1); trackLbStat('wager',b);
   document.getElementById('quizStartPanel').style.display = 'none';
   document.getElementById('quizTimerWrap').style.display = 'block';
@@ -170,7 +170,7 @@ function endQuiz() {
   // Only pay out if answered at least 6 correctly (was 0)
   if(quizBet > originalBet && quizCorrect >= 6) {
     const profit = quizBet - originalBet;
-    db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(quizBet));
+    db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(quizBet));
     trackLbStat('wins', quizBet);
     notify('🧠 '+quizCorrect+'/10 правильно! +'+formatNumber(profit)+'₴', 'success');
     addToHistory('Quiz: +'+profit+' ('+quizCorrect+'/10)');
@@ -178,7 +178,7 @@ function endQuiz() {
   } else if(quizBet > 0 && quizCorrect >= 4) {
     // 4-5 correct: get back part of bet
     const refund = Math.floor(originalBet * 0.5);
-    db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(refund));
+    db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(refund));
     notify('🧠 '+quizCorrect+'/10 — повернено 50% ставки: +'+formatNumber(refund)+'₴', 'info');
   } else {
     notify('🧠 '+quizCorrect+'/10 — надто мало правильних відповідей. Ставка втрачена!', 'error');

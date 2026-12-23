@@ -42,9 +42,7 @@ function friendsStart() {
   if (FR.started || !db || !currentUser) return;
   FR.started = true;
   friendsSubscribe();
-  // Підписку скасовано (токен прострочився, поки телефон спав, мережа зникла) —
-  // щойно Auth знову дійсний або вкладка повернулась на екран, підписуємось заново.
-  try { firebase.auth().onIdTokenChanged((u) => { if (FR.dead && u && u.uid === currentUser) friendsSubscribe(); }); } catch (e) { /* без Auth */ }
+  // Підписку скасовано — підписуємось заново, щойно вкладка повернулась на екран.
   document.addEventListener('visibilitychange', () => { if (!document.hidden && FR.dead) friendsSubscribe(); });
   setInterval(() => { friendsRender(); friendsInvitePopups(); }, 15000);
   setTimeout(friendsOpenRoomLink, 1200);
@@ -64,13 +62,13 @@ function friendsSubscribe() {
   watch('room_invites', 'invites', () => { friendsRender(); friendsInvitePopups(); });
 }
 
-// Повтор, поки підписка мертва (кожні 5 с, лише з дійсною Auth-сесією).
+// Повтор, поки підписка мертва (кожні 5 с, лише з дійсною сесією).
 function friendsRetrySoon() {
   if (FR.retryT) return;
   FR.retryT = setTimeout(() => {
     FR.retryT = null;
     if (!FR.dead) return;
-    const u = (typeof firebase !== 'undefined' && firebase.auth) ? firebase.auth().currentUser : null;
+    const u = SlotAuth.user();
     if (u && u.uid === currentUser) friendsSubscribe(); else friendsRetrySoon();
   }, 5000);
 }

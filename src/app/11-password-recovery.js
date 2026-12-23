@@ -239,16 +239,18 @@ function setPlayerStatus(status) {
   userData.status = status;
   notify('Статус оновлено: '+status,'info');
 }
-function logout(){
+let _loggingOut = false;
+// keepSession — у сусідній вкладці вже увійшли під іншим ніком: сесію не чіпаємо.
+function logout(keepSession){
+  if(_loggingOut) return;
+  _loggingOut = true;
   stopBgMusic();
   localStorage.removeItem(SESSION_KEY);
-  const done = () => location.reload();
-  try {
-    if(typeof firebase !== 'undefined' && firebase.auth && firebase.auth().currentUser) {
-      firebase.auth().signOut().then(done, done);
-      return;
-    }
-  } catch(e) { console.warn(e); }
-  done();
+  const done = () => {
+    if(typeof SlotDB !== 'undefined') SlotDB.leave();
+    if(typeof SlotAuth !== 'undefined' && keepSession !== true) SlotAuth.signOut();
+    location.reload();
+  };
+  // Останні записи (ставка, повідомлення) встигають дійти до сервера.
+  if(typeof SlotDB !== 'undefined') SlotDB.flush(1500).then(done, done); else done();
 }
-

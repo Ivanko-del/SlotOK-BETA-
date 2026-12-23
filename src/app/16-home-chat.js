@@ -145,6 +145,11 @@ function initLobbyChat() {
   });
   db.ref('online/'+currentUser).set(true);
   db.ref('online/'+currentUser).onDisconnect().remove();
+  // Вкладка довго спала й сервер зняв позначку «онлайн» — ставимо її знову.
+  if(!window._onlineRevive) {
+    window._onlineRevive = true;
+    db.onRevive(() => { if(currentUser && !demoPlaysLocally()) db.ref('online/'+currentUser).set(true); });
+  }
 }
 
 function sendLobbyMsg() {

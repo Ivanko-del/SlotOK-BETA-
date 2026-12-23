@@ -1,8 +1,8 @@
 // ╔══════════════════════════════════════════════════════════════╗
-// ║  ФІЧА 1: Firebase Security Rules — показ в адмін-панелі    ║
+// ║  ФІЧА 1: правила доступу до бази                            ║
 // ╚══════════════════════════════════════════════════════════════╝
 // Правила бази живуть лише в database.rules.json (генерує scripts/build-rules.js,
-// деплой — firebase deploy --only database). Копії для вставки в адмінці більше немає.
+// їдуть разом із деплоєм сайту). Копії для вставки в адмінці більше немає.
 
 // ╔══════════════════════════════════════════════════════════════╗
 // ║  ФІЧА 2: Provably Fair — SHA-256 для Dice та Plinko        ║
@@ -115,6 +115,15 @@ function checkBetRateLimit(gameKey) {
 // заглушка — реальні push не активуються, доки хтось не вставить справжній
 // ключ сюди.
 const FCM_VAPID_KEY = 'REPLACE_WITH_YOUR_VAPID_KEY';
+// Проєкт Firebase — лише для доставки push (публічні ідентифікатори, не секрет).
+const firebaseConfig = {
+  apiKey:            "AIzaSyBQelUmnWpgdjV_Y22GBjjZZPxUb85PUuI",
+  authDomain:        "nye-slotok.firebaseapp.com",
+  projectId:         "nye-slotok",
+  storageBucket:     "nye-slotok.firebasestorage.app",
+  messagingSenderId: "436174740835",
+  appId:             "1:436174740835:web:b70e8467396e9f983ac756",
+};
 
 async function requestPushPermission() {
   if(!('Notification' in window)) return notify('Браузер не підтримує сповіщення', 'error');
@@ -152,10 +161,10 @@ async function registerFcmToken() {
   if(!currentUser || !('serviceWorker' in navigator) || FCM_VAPID_KEY === 'REPLACE_WITH_YOUR_VAPID_KEY') return;
   try {
     const reg = await navigator.serviceWorker.register('/sw.js');
-    if(typeof firebase === 'undefined') return;
-    // SDK повідомлень (~100 КБ) вантажимо лише тут, а не на кожному відкритті сторінки.
-    if(!firebase.messaging) await loadScriptOnce('https://www.gstatic.com/firebasejs/8.10.1/firebase-messaging.js');
-    if(!firebase.messaging) return;
+    // Firebase лишився тільки для push, тож SDK вантажимо лише тут, а не на кожному відкритті сторінки.
+    await loadScriptOnce('https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js');
+    await loadScriptOnce('https://www.gstatic.com/firebasejs/8.10.1/firebase-messaging.js');
+    if(!firebase.apps.length) firebase.initializeApp(firebaseConfig);
     const messaging = firebase.messaging();
     const token = await messaging.getToken({ vapidKey: FCM_VAPID_KEY, serviceWorkerRegistration: reg });
     if(token) db.ref('users/'+currentUser+'/fcmTokens/'+token).set(true);
@@ -270,7 +279,7 @@ async function rollDiceFair(dir) {
   const mult = parseFloat((0.97 / chance).toFixed(2));
   const winAmt = Math.floor(bet * mult);
 
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(win ? winAmt - bet : -bet));
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(win ? winAmt - bet : -bet));
   addWager(bet);
   trackLbStat('wager', bet); trackLbStat('games', 1);
   publishLiveBet('Dice ⚖️', '🎲', bet, win ? mult : 0);
@@ -307,7 +316,7 @@ async function dropPlinkoFair() {
   try { srv = await serverPlay('plinko', bet, { risk }); } finally { plinkoBusy = false; }
   if(srv.mode === 'error') return;
   if(srv.mode === 'server') return animatePlinkoServerRound(bet, risk, srv.r);
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-bet));
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
   addWager(bet); trackQuest('totalGames',1);
   publishLiveBet('Plinko ⚖️', '🔻', bet, '');
   playSound('click');
@@ -320,7 +329,7 @@ async function dropPlinkoFair() {
   setTimeout(() => {
     const mult = PLINKO_TABLE[risk].mults[bucketIndex];
     const win = Math.floor(bet * mult);
-    if(mult > 0) db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(win));
+    if(mult > 0) db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(win));
     if(win > bet) { playSound('win'); notify(`🔻 +${win}₴ (×${mult}) `, 'success'); addToHistory('Plinko: +'+win); }
     else { notify(`🔻 ×${mult} — ${win}₴`, mult > 0 ? 'info' : 'error'); addToHistory('Plinko: '+win); }
     updateStreak(win >= bet); recordBalanceHistory();

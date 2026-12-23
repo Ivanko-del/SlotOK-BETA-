@@ -57,13 +57,10 @@
   }
   </script>
 
-  <link rel="preconnect" href="https://www.gstatic.com">
+  <link rel="preconnect" href="https://bszakoaiahpmfgbxhkaj.supabase.co" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <script defer src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
-  <script defer src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-  <script defer src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
-    <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css">
   <script src="emoji-icons.js"></script>
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@500;700;800&family=JetBrains+Mono:wght@500;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@500;700;800&family=JetBrains+Mono:wght@500;700&display=swap"></noscript>
@@ -95,7 +92,7 @@
     <div class="splash-status">Завантаження…</div>
   </div>
 
-  <!-- ═══ СПЛЕШ: окремий скрипт, незалежний від Firebase/main ═══ -->
+  <!-- ═══ СПЛЕШ: окремий скрипт, незалежний від бази й app.js ═══ -->
   
   <div id="toast-container"></div>
   
@@ -4928,5 +4925,8 @@
   <!-- Рейтингові ліги (ігри, ліги, сезон) — той самий файл читає сервер (lib/leagues.js) -->
   <script defer src="shared/leagues.js"></script>
   <!-- Main app -->
+  <!-- База в браузері: шляхи й сортування — shared/tree.js, клієнт — db-client.js -->
+  <script defer src="shared/tree.js"></script>
+  <script defer src="db-client.js"></script>
   <script defer src="app.js"></script>
 </body>

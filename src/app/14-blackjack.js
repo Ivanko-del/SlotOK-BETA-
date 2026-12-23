@@ -143,7 +143,7 @@ async function bjDeal() {
   }
   bjBet = b; bjSplitBet = 0; bjSplitHand = []; bjSplitActive = false; bjInsurancePaid = false; bjInsuranceBet = 0;
   bjPlayingHand2 = false; bjHand1Outcome = null; bjHand1Profit = 0;
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-b));
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-b));
   addWager(b); trackQuest('totalGames', 1); trackQuest('weekWager', b);
   trackLbStat('wager', b); trackLbStat('games', 1);
   publishLiveBet('Blackjack','🃏', b, '');
@@ -232,7 +232,7 @@ function bjDouble() {
   if(hand.length !== 2) return;
   const curBet = bjPlayingHand2 ? bjSplitBet : bjBet;
   if((userData.balance||0) < curBet) return notify('Недостатньо коштів для Double', 'error');
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-curBet));
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-curBet));
   addWager(curBet);
   if(bjPlayingHand2) { bjSplitBet *= 2; } else { bjBet *= 2; }
   const betEl = document.getElementById('bjBetDisplay'); if(betEl) betEl.textContent = '₴'+formatNumber(bjPlayingHand2 ? bjSplitBet : bjBet);
@@ -248,7 +248,7 @@ function bjSplit() {
   if(!bjActive || bjPlayerHand.length !== 2 || bjSplitActive) return;
   if(bjCardVal(bjPlayerHand[0]) !== bjCardVal(bjPlayerHand[1])) return;
   if((userData.balance||0) < bjBet) return notify('Недостатньо коштів для Split', 'error');
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-bjBet));
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bjBet));
   addWager(bjBet); bjSplitBet = bjBet;
   bjSplitHand = [bjPlayerHand.pop()];
   bjSplitActive = true;
@@ -303,7 +303,7 @@ function bjSettleSplitRound(profit1, profit2) {
   let totalPay = 0;
   if(profit1 > 0) totalPay += bjBet + profit1; else if(profit1 === 0) totalPay += bjBet;
   if(profit2 > 0) totalPay += bjSplitBet + profit2; else if(profit2 === 0) totalPay += bjSplitBet;
-  if(totalPay > 0) db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(totalPay));
+  if(totalPay > 0) db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(totalPay));
   const fmt = p => p > 0 ? ('+₴'+formatNumber(p)) : p < 0 ? ('−₴'+formatNumber(Math.abs(p))) : '₴0';
   const resEl = document.getElementById('bjResult');
   if(resEl) resEl.innerHTML =
@@ -326,7 +326,7 @@ function bjSurrender() {
   if(bjServer && bjActive) return bjServerMove('surrender');
   if(!bjActive || bjPlayerHand.length !== 2 || bjSplitActive) return;
   const ret = Math.floor(bjBet / 2);
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(ret));
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(ret));
   bjActive = false;
   document.getElementById('bjDealArea').classList.remove('hidden');
   document.getElementById('bjActions').classList.add('hidden');
@@ -341,7 +341,7 @@ function bjInsurance() {
   if(!bjActive || bjInsurancePaid || bjSplitActive) return;
   const insCost = Math.floor(bjBet / 2);
   if((userData.balance||0) < insCost) return notify('Недостатньо коштів', 'error');
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-insCost));
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-insCost));
   bjInsurancePaid = true; bjInsuranceBet = insCost;
   const insBtn = document.getElementById('bjInsuranceBtn'); if(insBtn) insBtn.classList.add('hidden');
   notify(`🛡️ Страховка куплена за ₴${formatNumber(insCost)}`,'info');
@@ -368,7 +368,7 @@ function bjEnd(result) {
   else if(result==='push') win = bjBet;
   if(bjInsurancePaid && bjValue(bjDealerHand)===21) { win += bjInsuranceBet*2; notify('🛡️ Страховка спрацювала!','success'); }
   if(win > 0) {
-    db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(win));
+    db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(win));
     if(result !== 'push') {
       playSound(result==='blackjack'?'bonus':'win');
       trackLbStat('wins', win); trackLbStat('profit', win-bjBet);

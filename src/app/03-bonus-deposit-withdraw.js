@@ -234,12 +234,12 @@ document.addEventListener('error', e => {
   el.src = IMG_FALLBACK;
 }, true);
 
-// Заголовок з Firebase ID token, якщо гравець увійшов через сервер (api/auth).
+// Заголовок із токеном сесії, якщо гравець увійшов через сервер (api/auth).
 // Сервер за ним знає, ХТО надсилає — без цього будь-хто міг слати чужим
 // гравцям у Telegram фейкові «виграш +N₴».
 async function authHeaders() {
   try {
-    const u = (typeof firebase !== 'undefined' && firebase.auth) ? firebase.auth().currentUser : null;
+    const u = await authUser();
     return u ? { Authorization: 'Bearer ' + await u.getIdToken() } : {};
   } catch(e) { return {}; }
 }
@@ -250,14 +250,8 @@ function postChatMessage(node, msg) {
   const key = db.ref(node).push().key;
   return db.ref().update({
     [node + '/' + key]: msg,
-    ['chat_rate/' + currentUser]: firebase.database.ServerValue.TIMESTAMP,
-  }).catch(e => {
-    if(!/permission/i.test(String(e && (e.code || e.message)))) return console.warn(e);
-    // Опубліковані правила ще не знають chat_rate — пишемо як раніше. У строгих
-    // правилах такий запис без мітки часу не пройде, тож антиспам не обійти.
-    return db.ref(node + '/' + key).set(msg)
-      .catch(() => notify('⏳ Не так швидко — зачекай пару секунд', 'error'));
-  });
+    ['chat_rate/' + currentUser]: SlotDB.NOW,
+  }).catch(() => notify('⏳ Не так швидко — зачекай пару секунд', 'error'));
 }
 
 async function notifyBot(type, id, extra) {
@@ -303,7 +297,7 @@ function submitDepositRequest() {
       text: `💰 Нова заявка на донат від @${userName}: ${amount} грн (${selectedDepMethod || 'mono'})`,
       ts: Date.now()
     });
-    db.ref('users/theivankoo/pmUnread').set(firebase.database.ServerValue.increment(1));
+    db.ref('users/theivankoo/pmUnread').set(SlotDB.inc(1));
     // Also try to notify any other admin
     db.ref('users').orderByChild('isAdmin').equalTo(true).limitToFirst(5).once('value', snap => {
       const admins = snap.val() || {};
@@ -314,7 +308,7 @@ function submitDepositRequest() {
           text: `💰 Нова заявка на донат від @${userName}: ${amount} грн`,
           ts: Date.now()
         });
-        db.ref('users/' + admNick + '/pmUnread').set(firebase.database.ServerValue.increment(1));
+        db.ref('users/' + admNick + '/pmUnread').set(SlotDB.inc(1));
       });
     });
     showDepositLoading(amount, selectedDepMethod || 'mono', reqId);
@@ -366,7 +360,7 @@ function unlinkTelegram() {
 }
 
 function initTelegramLinkStatus() {
-  // Без перевірки db тут кидався TypeError, коли Firebase не піднявся, — а ця
+  // Без перевірки db тут кидався TypeError, коли база не піднялась, — а ця
   // функція викликається в шляху успішного входу ДО startDataSync(), тож
   // виняток залишав користувача з «увійшов», але без жодної синхронізації даних.
   if (!currentUser || !db) return;

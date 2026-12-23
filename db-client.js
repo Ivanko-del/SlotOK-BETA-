@@ -98,8 +98,8 @@ const SlotDB = (function () {
   const MAX_OPS = 60;
   const T = Object.assign({
     poll: 4000,          // опитування, коли немає живого каналу
-    feed: 6000,          // стрічка виграшів (канал для неї не ведемо)
-    resync: 90000,       // підстраховка, коли канал є: раптом сповіщення загубилось
+    feed: 30000,         // стрічка виграшів (канал для неї не ведемо)
+    resync: 180000,       // підстраховка, коли канал є: раптом сповіщення загубилось
     beat: 50000,         // «я ще тут» (сервер чекає 150 с)
     heartbeat: 25000,
     retry: [500, 1500, 4000, 10000, 20000],
@@ -153,7 +153,7 @@ const SlotDB = (function () {
 
   // Головна черга: записи, транзакції, дочитування підписок.
   const queue = [];
-  let busy = false, planned = false, fails = 0, alone = false;
+  let busy = false, planned = false, fails = 0, alone = false, sent = 0;
   function enqueue(op, done) { queue.push({ op: op, done: done }); plan(); }
   function plan() { if (!busy && !planned && queue.length) { planned = true; later(pump); } }
   async function pump() {
@@ -161,6 +161,7 @@ const SlotDB = (function () {
     if (busy || !queue.length) return;
     busy = true;
     const batch = queue.slice(0, alone ? 1 : MAX_OPS);
+    sent = batch.length;
     let res;
     try { res = await post(batch.map((b) => b.op)); }
     catch (e) {
@@ -172,12 +173,14 @@ const SlotDB = (function () {
         plan();
         return;
       }
+      sent = 0;
       const wait = T.retry[Math.min(fails++, T.retry.length - 1)];
       setTimeout(() => { busy = false; plan(); }, wait * (0.7 + Math.random() * 0.6));
       return;
     }
     fails = 0;
     alone = false;
+    sent = 0;
     queue.splice(0, batch.length);
     busy = false;
     settle(batch, res);
@@ -631,6 +634,14 @@ const SlotDB = (function () {
     };
   });
 
+  // Дочекатись, поки всі свої записи дійдуть (не довше ms).
+  function flush(ms) {
+    const until = Date.now() + ms;
+    return new Promise((resolve) => {
+      (function look() { if (!pending.length || Date.now() > until) resolve(); else setTimeout(look, 25); })();
+    });
+  }
+
   // ── що зробити, коли вкладка зникне (onDisconnect) ──
   // Дії лежать на сервері; поки приходить «пульс», вони чекають. Закрили
   // вкладку — виконуються одразу, зник інтернет — за 2,5 хв.
@@ -676,7 +687,10 @@ const SlotDB = (function () {
     }
     setInterval(beat, T.beat);
     window.addEventListener('pagehide', () => {
-      if (queue.length && !busy) post(queue.splice(0, MAX_OPS).map((b) => b.op), { keepalive: true }).catch(() => {});
+      // Записи, що ще в черзі, — навздогін. З черги не прибираємо: якщо сторінка
+      // повернеться (bfcache), їх буде надіслано ще раз, а сервер повтор упізнає.
+      const rest = queue.slice(sent).filter((b) => b.op.o === 'set').slice(0, MAX_OPS);
+      if (rest.length) post(rest.map((b) => b.op), { keepalive: true }).catch(() => {});
       if (registered && ops.size) rpc({ fn: 'rt_bye', last: true }).catch(() => {});
     });
     window.addEventListener('pageshow', (e) => { if (e.persisted && registered) revive(); });
@@ -780,14 +794,19 @@ const SlotDB = (function () {
   const hidden = () => typeof document !== 'undefined' && document.visibilityState === 'hidden';
   function sweep(force) {
     if (hidden()) return;
-    const t0 = Date.now();
+    const t0 = Date.now(), soon = [];
+    let due = false;
     targets.forEach((t) => {
       if (!t.loaded || t.loading) return;
       const wide = !t.q && coveredBy(t.path, t);
       if (wide && wide.path !== t.path) { t.at = wide.at; return; } // звіряється разом із ширшою
       const every = pollOnly(t.path) ? T.feed : live.joined(t.topic) ? T.resync : T.poll;
-      if (t0 - t.at >= (force ? Math.min(every, 3000) : every)) { t.at = t0; load(t); }
+      const age = t0 - t.at, limit = force ? Math.min(every, 3000) : every;
+      if (age >= limit) due = true;
+      if (age >= limit / 2) soon.push(t);
     });
+    // Хтось чекає звірки — звіряємо заразом і тих, чия черга близько: один запит замість кількох.
+    if (due) soon.forEach((t) => { t.at = t0; load(t); });
   }
   setInterval(() => sweep(false), Math.min(1000, T.poll));
   if (typeof document !== 'undefined' && document.addEventListener) {
@@ -810,6 +829,7 @@ const SlotDB = (function () {
     onRevive: presence.onRevive,
     // Вихід з акаунта: виконати свої onDisconnect зараз.
     leave: presence.reset,
+    flush,
     config: CFG,
     _state: () => ({ targets: targets.size, pending: pending.length, queue: queue.length, live: live.state() }),
     _live: live,

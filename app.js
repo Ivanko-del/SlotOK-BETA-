@@ -5,8 +5,7 @@
 // ─── src/app/01-core.js ───
 // ============================================================
 // SlotOK Casino — app.js
-// Firebase 8.10.1 + Realtime Database
-// Project: nye-slotok
+// База: SlotDB (db-client.js) → api/db.js → Supabase
 // ============================================================
 
 'use strict';
@@ -18,30 +17,10 @@
 // СПЛЕШ — керується окремим тегом вище
 // ============================================
 
-const firebaseConfig = {
-  apiKey:            "AIzaSyBQelUmnWpgdjV_Y22GBjjZZPxUb85PUuI",
-  authDomain:        "nye-slotok.firebaseapp.com",
-  databaseURL:       "https://nye-slotok-default-rtdb.firebaseio.com",
-  projectId:         "nye-slotok",
-  storageBucket:     "nye-slotok.firebasestorage.app",
-  messagingSenderId: "436174740835",
-  appId:             "1:436174740835:web:b70e8467396e9f983ac756",
-  measurementId:     "G-Y2CQBQDRMQ"
-};
-
 let db = null;
-try {
-  if(typeof firebase === 'undefined') throw new Error('Firebase SDK не завантажився');
-  if(!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-  // Локальний стенд (scripts/dev-stack.js): емулятори замість бойової бази
-  const emu = window.SLOTOK_EMULATOR;
-  if(emu && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
-    firebase.database().useEmulator(emu.db[0], emu.db[1]);
-    if(firebase.auth) firebase.auth().useEmulator(emu.auth, { disableWarnings: true });
-  }
-  db = firebase.database();
-} catch(e) {
-  console.error('Firebase init error:', e);
+if(typeof SlotDB !== 'undefined') db = SlotDB;
+else {
+  console.error('db-client.js не завантажився');
   // Show friendly error but DON'T block the app
   setTimeout(() => {
     const authErr = document.getElementById('authError');
@@ -54,21 +33,6 @@ try {
     if(splashEl) splashEl.textContent = '⚠️ Помилка з\'єднання';
   }, 2200);
 }
-
-// Safe wrapper — щоб не крешитись якщо db = null
-const safeDb = {
-  ref: (path) => db ? db.ref(path) : {
-    once: () => Promise.reject('no db'),
-    set: () => Promise.reject('no db'),
-    update: () => Promise.reject('no db'),
-    on: () => null, off: () => null, push: () => ({ key: 'offline' }),
-    orderByChild: function() { return this; },
-    equalTo: function() { return this; },
-    limitToLast: function() { return this; },
-    limitToFirst: function() { return this; },
-    endAt: function() { return this; },
-  }
-};
 
 // ============================================
 // ОСНОВНІ ЗМІННІ
@@ -100,30 +64,39 @@ if(!savedUser) {
   if(legacy) { savedUser = legacy; localStorage.setItem(SESSION_KEY, legacy); }
 }
 localStorage.removeItem(LEGACY_SESSION_KEY);
-if(savedUser) { currentUser = savedUser; whenAuthReady(startDataSync); }
-
-// Firebase Auth відновлює збережену сесію асинхронно. Якщо підписатись на
-// закриті вузли раніше, строгі правила відмовлять і підписка вже не оживе —
-// тож чекаємо першої відповіді Auth (не довше 3 с; без входу через сервер
-// вона приходить одразу з null).
-function whenAuthReady(cb) {
-  let done = false;
-  const go = () => { if(!done) { done = true; cb(); } };
-  try {
-    if(typeof firebase !== 'undefined' && firebase.auth) {
-      const unsub = firebase.auth().onAuthStateChanged(() => { unsub(); go(); });
-      setTimeout(go, 3000);
-      return;
-    }
-  } catch(e) { console.warn(e); }
-  go();
+// Нік у localStorage — лише підказка; входом є підписана сервером сесія
+// (SlotAuth). Нік без сесії — акаунт зі старої бази: просимо створити новий.
+const sessionUser = typeof SlotAuth !== 'undefined' ? SlotAuth.user() : null;
+if(sessionUser) {
+  savedUser = currentUser = sessionUser.uid;
+  localStorage.setItem(SESSION_KEY, savedUser);
+  setTimeout(startDataSync, 0);
+} else if(savedUser) {
+  savedUser = null;
+  localStorage.removeItem(SESSION_KEY);
+  sessionStorage.setItem('slotok_auth_note', '👋 SlotOK переїхав на нову базу, і всі починають з нуля. Створи акаунт ще раз — нік можна взяти той самий.');
 }
+// Повідомлення, яке має пережити перезавантаження (сесію завершено тощо).
+setTimeout(() => {
+  const note = sessionStorage.getItem('slotok_auth_note');
+  if(!note || currentUser) return;
+  sessionStorage.removeItem('slotok_auth_note');
+  showAuthError(note, 20000);
+}, 600);
+
+// Сесію завершено не звідси: пароль змінено на іншому пристрої, вихід чи вхід
+// під іншим ніком у сусідній вкладці.
+if(typeof SlotAuth !== 'undefined') SlotAuth.onChange(u => {
+  if(_loggingOut || !currentUser || demoPlaysLocally()) return;
+  if(u && u.uid === currentUser) return;
+  if(!u) sessionStorage.setItem('slotok_auth_note', '🔐 Сесію завершено — увійди ще раз.');
+  logout(!!u);
+});
 
 // ── Серверний вхід (api/auth.js) ──────────────────────────────
-// Пароль перевіряє сервер і видає Firebase custom token (uid = нік), після
-// чого правила бази бачать auth.uid. Поки на Vercel не задано
-// FIREBASE_SERVICE_ACCOUNT_KEY, сервер відповідає 503 і все працює по-старому
-// (перевірка пароля в браузері).
+// Пароль перевіряє сервер і видає підписаний токен сесії (lib/session.js);
+// за ним правила бази бачать, хто пише. Без SUPABASE_SECRET_KEY на Vercel
+// сервер відповідає 503 і вхід недоступний.
 let _serverAuthStatusPromise = null;
 function serverAuthEnabled() {
   if(!_serverAuthStatusPromise) {
@@ -153,7 +126,7 @@ async function serverAuthCall(action, payload) {
 function serverAuthIsFinal(r) {
   return r.status >= 400 && r.status < 500 && !!(r.data && r.data.error);
 }
-// Технічний текст помилки Firebase (JSON, коди) — у консоль; гравцю — людською мовою.
+// Технічний текст помилки — у консоль; гравцю — людською мовою.
 function friendlySignInError(e) {
   const raw = String((e && (e.code || e.message)) || '');
   if(/network|offline|timeout|unavailable/i.test(raw)) return 'Немає зʼєднання. Перевір інтернет і спробуй ще раз.';
@@ -165,26 +138,12 @@ function friendlySignInError(e) {
 //   { mode: 'server', r }  — зіграно на сервері, баланс уже змінено там;
 //   { mode: 'legacy' }     — серверні ігри не налаштовані, граємо як раніше;
 //   { mode: 'error' }      — помилку вже показано гравцю, ставку не прийнято.
-// Поточний користувач Firebase Auth, але лише після того, як Auth відновив
-// збережену сесію. Одразу після відкриття сайту currentUser ще null (сесія
-// підтягується з IndexedDB, а прострочений токен — ще й з мережі), і без
-// цього очікування перші запити до сервера хибно писали «Сесія застаріла».
-let _authSettledPromise = null;
+// Поточний гравець за сесією: { uid, getIdToken() } або null.
 function authUser() {
-  if(typeof firebase === 'undefined' || !firebase.auth) return Promise.resolve(null);
-  if(!_authSettledPromise) {
-    _authSettledPromise = new Promise(resolve => {
-      let done = false;
-      const fin = () => { if(!done) { done = true; resolve(); } };
-      try { const unsub = firebase.auth().onAuthStateChanged(() => { unsub(); fin(); }); }
-      catch(e) { fin(); }
-      setTimeout(fin, 10000);
-    });
-  }
-  return _authSettledPromise.then(() => firebase.auth().currentUser);
+  return Promise.resolve(typeof SlotAuth !== 'undefined' ? SlotAuth.user() : null);
 }
 
-// Демо-гість не входить у Firebase Auth, тож сервер його ставок не прийме.
+// Демо-гість не має сесії, тож сервер його ставок не прийме.
 // Тому в демо одиночні ігри, бонуси й нагороди йдуть старим локальним шляхом
 // (mode: 'legacy'), а запис у базу підміняє локальна «база» в пам'яті браузера
 // (див. demoDb у 20-big-patch-anticheat-admins.js): демо-гроші нікуди не пишуться.
@@ -294,25 +253,9 @@ function serverProgress(r) {
 }
 
 async function serverSignIn(token) {
-  if(typeof firebase === 'undefined' || !firebase.auth) throw new Error('Firebase Auth не завантажився');
-  await firebase.auth().signInWithCustomToken(token);
+  if(typeof SlotAuth === 'undefined') throw new Error('db-client.js не завантажився');
+  SlotAuth.signIn(token);
 }
-// Збережена сесія — це лише нік у localStorage. Коли серверний вхід увімкнено,
-// вимагаємо ще й справжню Firebase Auth-сесію з тим самим uid; інакше (нік
-// вписали руками, або сесія з часів до серверного входу) — просимо увійти знову.
-async function verifyServerSession(nick) {
-  if(!(await serverAuthEnabled())) return;
-  if(typeof firebase === 'undefined' || !firebase.auth) return;
-  const unsub = firebase.auth().onAuthStateChanged(user => {
-    unsub();
-    if(!user || user.uid !== nick) {
-      localStorage.removeItem(SESSION_KEY);
-      alert('🔐 Для безпеки акаунту увійди, будь ласка, ще раз.');
-      location.reload();
-    }
-  });
-}
-if(savedUser) verifyServerSession(savedUser);
 
 function startDataSync() {
     try {
@@ -504,44 +447,41 @@ function updateUI() {
     refreshCasinoCounters();
 } // end updateProfileUI
 
-// Лічильники «онлайн / гравців / виграшів» рахуються з усього вузла users.
-// Раніше це робилось у updateUI(), яка викликається на КОЖНУ зміну власного
-// балансу, тобто кожна ставка качала всю базу гравців (мегабайти, з паролями
-// й історією). Тепер — не частіше ніж раз на 5 хвилин, а в проміжку показуємо
-// останні пораховані значення.
-let _casinoCountersAt = 0, _casinoCountersCache = null, _casinoCountersBusy = false;
+// Лічильники «онлайн / гравців / виграшів» на Головній. Гравець читає лише
+// готові числа з casino_stats: кількість гравців веде сервер (api/auth.js), а
+// суми раз на пів години перераховує браузер адміна — тільки він читає всіх.
+let _casinoCountersAt = 0, _casinoCountersCache = null;
 function refreshCasinoCounters() {
-  const paint = c => {
-    if(!c) return;
+  const paint = () => {
+    const c = _casinoCountersCache || {};
     const ce = document.getElementById('casinoOnlineCount');
     const cw = document.getElementById('casinoTodayWins');
     const ct = document.getElementById('casinoTotalPlayers');
-    if(ce) ce.textContent = Math.max(c.online,1)+'';
-    if(cw) cw.textContent = formatNumber(c.wins);
-    if(ct) ct.textContent = c.total+'';
+    if(ce) ce.textContent = Math.max((window._onlineUsers || []).length, 1) + '';
+    if(cw && c.wins !== undefined) cw.textContent = formatNumber(c.wins);
+    if(ct && c.players) ct.textContent = c.players + '';
   };
-  paint(_casinoCountersCache);
-  if(_casinoCountersBusy || Date.now() - _casinoCountersAt < 300000) return;
-  _casinoCountersBusy = true;
-  // Перший підрахунок (одразу після входу) читає весь вузол users — відкладаємо,
-  // щоб не заважати стартовим запитам.
-  setTimeout(() => db.ref('users').once('value', snap => {
-    _casinoCountersBusy = false;
-    _casinoCountersAt = Date.now();
-    const users = snap.val()||{};
-    _casinoCountersCache = {
-      total: Object.keys(users).filter(k=>!users[k].isBot).length,
-      online: Object.values(users).filter(u=>!u.isBot && u.lastSeen && Date.now()-u.lastSeen < 300000).length,
-      wins: Object.values(users).reduce((s,u)=>s+(u.isBot?0:(u.totalWins||0)),0),
-    };
-    paint(_casinoCountersCache);
-    // Екран входу показує суму ставок з цього агрегату, а не качає users сам.
-    if(isAdminUser()) {
-      const paid = Object.values(users).reduce((s,u)=>s+(u.isBot?0:(u.totalWagered||0)), 0);
-      // Екран входу (без авторизації) показує лише ці агрегати, а не список ніків.
-      db.ref('casino_stats').update({ totalWagered: paid, players: _casinoCountersCache.total }).catch(() => {});
-    }
-  }, () => { _casinoCountersBusy = false; }), _casinoCountersAt ? 0 : 4000);
+  paint();
+  if(Date.now() - _casinoCountersAt < 300000) return;
+  const first = !_casinoCountersAt;
+  _casinoCountersAt = Date.now();
+  // Перше читання відкладаємо, щоб не заважати стартовим запитам.
+  setTimeout(() => {
+    db.ref('casino_stats').once('value', snap => {
+      const c = _casinoCountersCache = snap.val() || {};
+      paint();
+      if(isAdminUser() && Date.now() - (c.countedAt || 0) > 1800000) recountCasinoStats();
+    });
+  }, first ? 4000 : 0);
+}
+function recountCasinoStats() {
+  db.ref('users').once('value', snap => {
+    const real = Object.values(snap.val() || {}).filter(u => !u.isBot);
+    const sum = field => real.reduce((s, u) => s + (u[field] || 0), 0);
+    _casinoCountersCache = { totalWagered: sum('totalWagered'), wins: sum('totalWins'), players: real.length, countedAt: Date.now() };
+    db.ref('casino_stats').update(_casinoCountersCache);
+    refreshCasinoCounters();
+  });
 }
 
 function checkAdmin() {
@@ -737,8 +677,8 @@ function addToHistory(msg) {
     try { db.ref(`users/${currentUser}/history`).push({text: msg, date: Date.now()}); } catch(e) { console.warn(e); }
     // increment totalGames for rank tracking
     if(msg.includes('+') || msg.includes('-')) {
-      db.ref('users/'+currentUser+'/totalGames').set(firebase.database.ServerValue.increment(1));
-      if(msg.includes('+')) db.ref('users/'+currentUser+'/totalWins').set(firebase.database.ServerValue.increment(1));
+      db.ref('users/'+currentUser+'/totalGames').set(SlotDB.inc(1));
+      if(msg.includes('+')) db.ref('users/'+currentUser+'/totalWins').set(SlotDB.inc(1));
     }
 }
 
@@ -979,12 +919,12 @@ document.addEventListener('error', e => {
   el.src = IMG_FALLBACK;
 }, true);
 
-// Заголовок з Firebase ID token, якщо гравець увійшов через сервер (api/auth).
+// Заголовок із токеном сесії, якщо гравець увійшов через сервер (api/auth).
 // Сервер за ним знає, ХТО надсилає — без цього будь-хто міг слати чужим
 // гравцям у Telegram фейкові «виграш +N₴».
 async function authHeaders() {
   try {
-    const u = (typeof firebase !== 'undefined' && firebase.auth) ? firebase.auth().currentUser : null;
+    const u = await authUser();
     return u ? { Authorization: 'Bearer ' + await u.getIdToken() } : {};
   } catch(e) { return {}; }
 }
@@ -995,14 +935,8 @@ function postChatMessage(node, msg) {
   const key = db.ref(node).push().key;
   return db.ref().update({
     [node + '/' + key]: msg,
-    ['chat_rate/' + currentUser]: firebase.database.ServerValue.TIMESTAMP,
-  }).catch(e => {
-    if(!/permission/i.test(String(e && (e.code || e.message)))) return console.warn(e);
-    // Опубліковані правила ще не знають chat_rate — пишемо як раніше. У строгих
-    // правилах такий запис без мітки часу не пройде, тож антиспам не обійти.
-    return db.ref(node + '/' + key).set(msg)
-      .catch(() => notify('⏳ Не так швидко — зачекай пару секунд', 'error'));
-  });
+    ['chat_rate/' + currentUser]: SlotDB.NOW,
+  }).catch(() => notify('⏳ Не так швидко — зачекай пару секунд', 'error'));
 }
 
 async function notifyBot(type, id, extra) {
@@ -1048,7 +982,7 @@ function submitDepositRequest() {
       text: `💰 Нова заявка на донат від @${userName}: ${amount} грн (${selectedDepMethod || 'mono'})`,
       ts: Date.now()
     });
-    db.ref('users/theivankoo/pmUnread').set(firebase.database.ServerValue.increment(1));
+    db.ref('users/theivankoo/pmUnread').set(SlotDB.inc(1));
     // Also try to notify any other admin
     db.ref('users').orderByChild('isAdmin').equalTo(true).limitToFirst(5).once('value', snap => {
       const admins = snap.val() || {};
@@ -1059,7 +993,7 @@ function submitDepositRequest() {
           text: `💰 Нова заявка на донат від @${userName}: ${amount} грн`,
           ts: Date.now()
         });
-        db.ref('users/' + admNick + '/pmUnread').set(firebase.database.ServerValue.increment(1));
+        db.ref('users/' + admNick + '/pmUnread').set(SlotDB.inc(1));
       });
     });
     showDepositLoading(amount, selectedDepMethod || 'mono', reqId);
@@ -1111,7 +1045,7 @@ function unlinkTelegram() {
 }
 
 function initTelegramLinkStatus() {
-  // Без перевірки db тут кидався TypeError, коли Firebase не піднявся, — а ця
+  // Без перевірки db тут кидався TypeError, коли база не піднялась, — а ця
   // функція викликається в шляху успішного входу ДО startDataSync(), тож
   // виняток залишав користувача з «увійшов», але без жодної синхронізації даних.
   if (!currentUser || !db) return;
@@ -1243,7 +1177,7 @@ async function spinSlots() {
       setTimeout(updateFreeSlotsUI, 50);
       notify('🎟️ Використано 1 безкоштовний спін! Залишилось: ' + (freeSp-1), 'info');
     } else if(mode === 'paid') {
-      db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-b));
+      db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-b));
       addWager(b);
       trackLbStat('wager', b); trackLbStat('games', 1);
       publishLiveBet('Slots','🎰', b, '');
@@ -1355,7 +1289,7 @@ function finishSlots(bet, srvR) {
       // FREE SPINS trigger
       if(res[0]==='⭐' && res[1]==='⭐' && res[2]==='⭐' && slotBonusRound===0) {
         if(srvR) userData.freeSlots = srvR.freeSlots;
-        else db.ref('users/'+currentUser+'/freeSlots').set(firebase.database.ServerValue.increment(5));
+        else db.ref('users/'+currentUser+'/freeSlots').set(SlotDB.inc(5));
         if(resultEl) resultEl.innerHTML = '<span style="color:var(--green);">⭐ +5 БЕЗКОШТОВНИХ СПІНІВ!</span>';
         playSound('win');
         notify('⭐ Ви виграли 5 безкоштовних спінів!', 'success');
@@ -1367,7 +1301,7 @@ function finishSlots(bet, srvR) {
       // Normal win / loss
       if(win > 0) {
         consumeLuckyGame();
-        if(!srvR) db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(win));
+        if(!srvR) db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(win));
         if (win >= bet * 20) {
           notifyBot('player-ping', null, { to: currentUser, kind: 'bigwin', ref: { amount: win, game: 'Slots' } });
         }
@@ -1436,7 +1370,7 @@ async function spinDiamondSlots() {
     if(!b) { if(_diamondSpinBtn) _diamondSpinBtn.disabled = false; return; }
     const srv = await serverPlay('diamond', b, {});
     if(srv.mode === 'error') { if(_diamondSpinBtn) _diamondSpinBtn.disabled = false; return; }
-    if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-b));
+    if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-b));
     addWager(b);
     trackLbStat('wager', b); trackLbStat('games', 1);
     publishLiveBet('Diamond Rush','💎', b, '');
@@ -1496,7 +1430,7 @@ function finishDiamondSlots(bet, srvR) {
 
     if(win > 0) {
       consumeLuckyGame();
-      if(!srvR) db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(win));
+      if(!srvR) db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(win));
       if(win >= bet * 20) {
         notifyBot('player-ping', null, { to: currentUser, kind: 'bigwin', ref: { amount: win, game: 'Diamond Rush' } });
       }
@@ -1535,7 +1469,7 @@ async function startChests(){
     if(!b) return; 
     // Із сервером ставка списується при відкритті скрині (api/play «chests»).
     const serverMode = await serverAuthEnabled();
-    if(!serverMode) db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-b));
+    if(!serverMode) db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-b));
     const g = document.getElementById('chestsGrid'); 
     g.innerHTML = ""; 
     for(let i=0; i<3; i++){ 
@@ -1559,7 +1493,7 @@ async function startChests(){
             // 40% × 2.4 = 96% (було × 2.5 = рівно 100%, без переваги закладу)
             w = Math.random() > 0.6 ? Math.floor(b*2.4) : 0; 
             d.textContent = w ? "💰" : "💨"; 
-            if(w){ db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(w)); playSound('win'); notify(`+${w} ₴`, "success"); addToHistory(`Chests: +${w}`); } 
+            if(w){ db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(w)); playSound('win'); notify(`+${w} ₴`, "success"); addToHistory(`Chests: +${w}`); } 
             else { playSound('click'); }
             Array.from(g.children).forEach(c => c.onclick = null);
         }; 
@@ -1677,7 +1611,7 @@ function startCrashLegacy() {
     if(!b) return;
     if(crashInt) { clearInterval(crashInt); crashInt = null; }
     crashActiveBet = b;  // зберігаємо ставку — не читаємо input під час гри
-    db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-b));
+    db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-b));
     addWager(b);
     trackQuest('totalGames', 1);
     trackQuest('weekWager', b);
@@ -1740,7 +1674,7 @@ async function cashoutCrash() {
     const mult = parseFloat(document.getElementById('crashDisplay').textContent);
     const w = Math.floor(b * mult); 
     // ServerValue.increment — безпечно від race condition
-    db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(w));
+    db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(w));
     trackQuest('crashCashouts', 1);
     trackLbStat('wins', w); trackLbStat('profit', w - b);
     notify(`🚀 Виведено: +${w} ₴`, "success"); 
@@ -1822,7 +1756,7 @@ function dealPoker() {
     const b = validateBet(document.getElementById('betAmountPoker').value);
     if(!b) return;
     pokerBet = b;
-    db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-b));
+    db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-b));
     addWager(b);
   trackLbStat('wager', b); trackLbStat('games', 1);
   publishLiveBet('Відеопокер','🎴', b, '');
@@ -1871,7 +1805,7 @@ function drawPoker() {
         const win = Math.floor(pokerBet * result2.multiplier);
 
         if(win > 0) {
-            db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(win));
+            db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(win));
             playSound('win');
             notify(`🃏 ${result2.name}! +${win} ₴`, 'success');
             addToHistory(`Poker ${result2.name}: +${win}`);
@@ -1964,7 +1898,7 @@ async function startMines() {
     try { srv = await serverRound('start', 'mines', { bet, params: { mines: minesCount } }); } finally { minesBusy = false; }
     if(srv.mode === 'error') return;
     minesServer = srv.mode === 'server';
-    if(!minesServer) db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-bet));
+    if(!minesServer) db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
     addWager(bet); trackQuest('totalGames', 1); trackQuest('weekWager', bet);
     trackLbStat('wager', bet); trackLbStat('games', 1);
     publishLiveBet('Mines','💣', bet, minesCount+'мін');
@@ -2115,7 +2049,7 @@ async function cashoutMines() {
         if(srv.mode !== 'server') return;
         return minesFinishCashoutUI(srv.r.payout, srv.r.view.mines);
     }
-    db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(currentMinesProfit));
+    db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(currentMinesProfit));
     playSound('win');
     const profit = currentMinesProfit - minesBet;
     notify(`💎 +₴${formatNumber(profit)}`, 'success');
@@ -2168,7 +2102,7 @@ function setPlinkoRisk(r, el) {
 function dropPlinko() {
   const bet = validateBet(document.getElementById('betAmountPlinko').value);
   if(!bet) return;
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-bet));
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
   addWager(bet); trackQuest('totalGames',1); trackQuest('weekWager',bet);
   trackLbStat('wager',bet); trackLbStat('games',1); publishLiveBet('Plinko','🔻',bet,'');
   playSound('click');
@@ -2180,7 +2114,7 @@ function dropPlinko() {
   setTimeout(()=>{
     const mult = PLINKO_TABLE[plinkoRisk].mults[bucketIndex];
     const win = Math.floor(bet*mult);
-    if(mult>0){ db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(win)); }
+    if(mult>0){ db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(win)); }
     if(win>bet){ playSound('win'); notify('🔻 +'+win+'₴ (×'+mult+')', 'success'); addToHistory('Plinko: +'+win); trackLbStat('wins',win); }
     else { notify('🔻 ×'+mult+'  ₴'+win, mult>0?'info':'error'); addToHistory('Plinko: '+win); }
     updateStreak(win>=bet);
@@ -2229,7 +2163,7 @@ async function startBalloonRound(b) {
   balloonBet = b;
   balloonMult = 1.0;
   balloonActive = true;
-  if(!balloonServer) db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-b));
+  if(!balloonServer) db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-b));
   addWager(b); trackQuest('totalGames',1); trackLbStat('wager',b); trackLbStat('games',1);
   document.getElementById('balloonStartBtn').classList.add('hidden');
   document.getElementById('balloonCashBtn').classList.remove('hidden');
@@ -2290,7 +2224,7 @@ async function cashBalloon() {
   clearTimeout(balloonPopTimeout);
   if(!balloonServer) {
     win = Math.floor(balloonBet * balloonMult);
-    db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(win));
+    db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(win));
   }
   trackLbStat('wins', win); trackLbStat('profit', win - balloonBet);
   notify('🎈 +'+formatNumber(win)+'₴ (×'+balloonMult.toFixed(2)+')', 'success');
@@ -2340,7 +2274,7 @@ function shootRR() {
   if(!rrActive) {
     rrBet = b;
     rrActive = true;
-    db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-b));
+    db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-b));
     addWager(b); trackQuest('totalGames',1); trackLbStat('wager',b); trackLbStat('games',1);
   }
   spinRR();
@@ -2380,7 +2314,7 @@ function walkAwayRR() {
   if(!rrActive && rrSurvived === 0) return;
   const mult = Math.pow(6/5, rrSurvived);
   const win = Math.floor(rrBet * mult);
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(win));
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(win));
   trackLbStat('wins', win); trackLbStat('profit', win-rrBet);
   notify('💰 Вийшли з ×'+mult.toFixed(2)+' = +'+formatNumber(win)+'₴', 'success');
   addToHistory('RR: +'+win+' (×'+mult.toFixed(2)+')');
@@ -2435,7 +2369,7 @@ function startQuiz() {
   if(!b) return;
   quizBet = b;
   quizQ = 0; quizCorrect = 0; quizActive = true;
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-b));
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-b));
   addWager(b); trackQuest('totalGames',1); trackLbStat('wager',b);
   document.getElementById('quizStartPanel').style.display = 'none';
   document.getElementById('quizTimerWrap').style.display = 'block';
@@ -2500,7 +2434,7 @@ function endQuiz() {
   // Only pay out if answered at least 6 correctly (was 0)
   if(quizBet > originalBet && quizCorrect >= 6) {
     const profit = quizBet - originalBet;
-    db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(quizBet));
+    db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(quizBet));
     trackLbStat('wins', quizBet);
     notify('🧠 '+quizCorrect+'/10 правильно! +'+formatNumber(profit)+'₴', 'success');
     addToHistory('Quiz: +'+profit+' ('+quizCorrect+'/10)');
@@ -2508,7 +2442,7 @@ function endQuiz() {
   } else if(quizBet > 0 && quizCorrect >= 4) {
     // 4-5 correct: get back part of bet
     const refund = Math.floor(originalBet * 0.5);
-    db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(refund));
+    db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(refund));
     notify('🧠 '+quizCorrect+'/10 — повернено 50% ставки: +'+formatNumber(refund)+'₴', 'info');
   } else {
     notify('🧠 '+quizCorrect+'/10 — надто мало правильних відповідей. Ставка втрачена!', 'error');
@@ -2994,7 +2928,7 @@ function startHorseRace() {
   const b = validateBet(document.getElementById('betAmountHR').value);
   if(!b) return;
   hrBet = b; hrRacing = true;
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-b));
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-b));
   addWager(b); trackQuest('totalGames',1); trackLbStat('wager',b); trackLbStat('games',1);
   document.getElementById('hrStartBtn').disabled = true;
   document.getElementById('hrStatus').textContent = '🏇 Гонка почалась!';
@@ -3029,7 +2963,7 @@ function startHorseRace() {
         // Cap max payout at 8x to prevent abuse on low-odds horses
         const rawWin = Math.floor(hrBet * HORSES[winner].odds);
         const winAmt = Math.min(rawWin, hrBet * 8);
-        db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(winAmt));
+        db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(winAmt));
         trackLbStat('wins', winAmt);
         notify('🏆 '+HORSES[winner].emoji+' переміг! +'+formatNumber(winAmt)+'₴ (×'+HORSES[winner].odds+')', 'success');
         addToHistory('Гонки: +'+winAmt+' (×'+HORSES[winner].odds+')');
@@ -3070,7 +3004,7 @@ function spinColorWheel() {
   colorBetAmt = b;
   document.getElementById('colorSpinBtn').disabled = true;
   document.getElementById('colorSpinBtn').textContent = '🎡 Крутимо...';
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-b));
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-b));
   addWager(b); trackQuest('totalGames',1); trackLbStat('wager',b); trackLbStat('games',1);
   // Result: 47% red, 47% green, 6% white
   const r = Math.random();
@@ -3097,7 +3031,7 @@ function spinColorWheel() {
       const won = result === colorChoice;
       if(won) {
         const w = Math.floor(b*mult);
-        db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(w));
+        db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(w));
         notify('🎨 +'+formatNumber(w)+'₴ (×'+mult+')', 'success');
         addToHistory('ColorBet: +'+w+' ('+result+')');
         trackLbStat('wins',w); updateStreak(true);
@@ -3333,7 +3267,7 @@ function claimAffiliateEarnings(earnedTotal) {
   const pending = Math.floor(earnedTotal - claimed);
   if(pending <= 0) return notify('Немає нарахувань для отримання', 'info');
   db.ref('users/'+currentUser).update({
-    balance: firebase.database.ServerValue.increment(pending),
+    balance: SlotDB.inc(pending),
     affClaimed: earnedTotal
   });
   playSound('win');
@@ -3587,13 +3521,13 @@ function quickDepAction() { switchTab('cashier'); }
 // ============================================================
 // АВТОРИЗАЦІЯ — надійна версія (callback style)
 // ============================================================
-function showAuthError(msg) {
+function showAuthError(msg, ms) {
   const el = document.getElementById('authError');
   if(!el) return;
   el.textContent = msg;
   el.style.display = 'flex';
   clearTimeout(el._hideTimer);
-  el._hideTimer = setTimeout(() => { el.style.display = 'none'; }, 6000);
+  el._hideTimer = setTimeout(() => { el.style.display = 'none'; }, ms || 6000);
 }
 
 async function authLogin() {
@@ -3601,7 +3535,7 @@ async function authLogin() {
   const p = (document.getElementById('loginPass')?.value || '');
   if(!n) return showAuthError('Введіть нікнейм');
   if(!p) return showAuthError('Введіть пароль');
-  if(!db) return showAuthError('Немає зʼєднання з Firebase. Перевір інтернет.');
+  if(!db) return showAuthError('Немає зʼєднання із сервером. Перевір інтернет.');
 
   const btn = document.getElementById('loginBtn');
   if(btn) { btn.textContent = 'Перевіряємо…'; btn.disabled = true; }
@@ -3632,7 +3566,7 @@ async function authLogin() {
   }
   if(serverAuthIsFinal(srv)) { reset(); return showAuthError('❌ ' + srv.data.message); }
   // Пароль перевіряє лише сервер (api/auth.js): хеш ніколи не їде в браузер,
-  // а правила бази без Firebase Auth-сесії однаково нічого не пустять.
+  // а правила бази без сесії однаково нічого не пустять.
   reset();
   return showAuthError('⚠️ Сервер входу недоступний. Спробуй за хвилину.');
 }
@@ -3651,7 +3585,7 @@ async function authRegister() {
   if(step1Err) { regStep(1); return showAuthError(step1Err); }
   if(secQ.length < 3) return showAuthError('Напиши своє контрольне питання (мінімум 3 символи) або обери зі списку');
   if(secA.length < 3) return showAuthError('Відповідь на контрольне питання — мінімум 3 символи (потрібна для відновлення пароля)');
-  if(!db)            return showAuthError('Немає зʼєднання з Firebase. Перевір інтернет.');
+  if(!db)            return showAuthError('Немає зʼєднання із сервером. Перевір інтернет.');
   // Згода з Умовами та Політикою (+ дозвіл батьків до 18 років) — обовʼязкова.
   if(!document.getElementById('regConsent')?.checked) return showAuthError('Постав позначку, що приймаєш Умови та Політику');
   const minor = (ageFromBirthDate(birthDate) ?? 99) < 18;
@@ -3927,19 +3861,21 @@ function setPlayerStatus(status) {
   userData.status = status;
   notify('Статус оновлено: '+status,'info');
 }
-function logout(){
+let _loggingOut = false;
+// keepSession — у сусідній вкладці вже увійшли під іншим ніком: сесію не чіпаємо.
+function logout(keepSession){
+  if(_loggingOut) return;
+  _loggingOut = true;
   stopBgMusic();
   localStorage.removeItem(SESSION_KEY);
-  const done = () => location.reload();
-  try {
-    if(typeof firebase !== 'undefined' && firebase.auth && firebase.auth().currentUser) {
-      firebase.auth().signOut().then(done, done);
-      return;
-    }
-  } catch(e) { console.warn(e); }
-  done();
+  const done = () => {
+    if(typeof SlotDB !== 'undefined') SlotDB.leave();
+    if(typeof SlotAuth !== 'undefined' && keepSession !== true) SlotAuth.signOut();
+    location.reload();
+  };
+  // Останні записи (ставка, повідомлення) встигають дійти до сервера.
+  if(typeof SlotDB !== 'undefined') SlotDB.flush(1500).then(done, done); else done();
 }
-
 // ─── src/app/12-admin-panel.js ───
 // ============================================
 // АДМІН-ПАНЕЛЬ
@@ -3985,14 +3921,14 @@ function rejectWithdraw(id, user, amount) {
         var cardId = cs.val() || null;
         db.ref('users/'+user).once('value').then(function(us) {
             var path = cardBalancePath(us.val() || {}, cardId);
-            db.ref('users/'+user+'/'+path).set(firebase.database.ServerValue.increment(amount));
+            db.ref('users/'+user+'/'+path).set(SlotDB.inc(amount));
         });
     });
     db.ref('withdraw_requests/'+id).update({status:'rejected'});
     db.ref('users/'+user+'/withdraws/'+id).update({status:'rejected'});
     db.ref('users/'+user).update({pendingWithdraw: false});
     db.ref('pm/'+user+'/'+db.ref().push().key).set({from:'🏦 SlotOK', to:user, text:`❌ Ваш запит на вивід ${amount}₴ відхилено. Кошти повернуто на баланс.`, ts:Date.now()});
-    db.ref('users/'+user+'/pmUnread').set(firebase.database.ServerValue.increment(1));
+    db.ref('users/'+user+'/pmUnread').set(SlotDB.inc(1));
     notify('❌ Вивід відхилено, ₴'+amount+' повернуто гравцю', 'success');
 }
 
@@ -4006,7 +3942,7 @@ function admGiveMoney() {
     if(!requireAdminPerm('users')) return;
     const a=parseInt(document.getElementById('admAmount').value);
     if(!a) return;
-    db.ref('users/'+admSelectedUser+'/balance').set(firebase.database.ServerValue.increment(a));
+    db.ref('users/'+admSelectedUser+'/balance').set(SlotDB.inc(a));
     logAdminBalance('give_money', admSelectedUser, a, 'Панель керування гравцем');
     notify("Баланс змінено","success");
 }
@@ -4236,10 +4172,10 @@ function sendMoney() {
     if(isCardFrozenOf(recipient, _activeCardIdOf(recipient))) { resetBtn(); return notify('❌ Картка отримувача заблокована', 'error'); }
 
     const formattedCard = '@' + recipientName;
-    db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-a));
-    db.ref('users/'+recipientName+'/balance').set(firebase.database.ServerValue.increment(a));
-    db.ref('users/'+currentUser+'/virtualCard/totalOut').set(firebase.database.ServerValue.increment(a));
-    db.ref('users/'+recipientName+'/virtualCard/totalIn').set(firebase.database.ServerValue.increment(a));
+    db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-a));
+    db.ref('users/'+recipientName+'/balance').set(SlotDB.inc(a));
+    db.ref('users/'+currentUser+'/virtualCard/totalOut').set(SlotDB.inc(a));
+    db.ref('users/'+recipientName+'/virtualCard/totalIn').set(SlotDB.inc(a));
 
     noteCardSpend(getActiveCardId(), a);
     // Transactions log both sides
@@ -4260,7 +4196,7 @@ function activatePromo() {
     const c=document.getElementById('promoInput').value.trim(); 
     db.ref('promos/'+c).once('value', s=>{ 
         if(s.exists()){ 
-            db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(s.val().value)); 
+            db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(s.val().value)); 
             notify("Промокод активовано!","success"); closeTabModal('promo-modal'); 
         } else { notify("Невірний код","error"); } 
     }); 
@@ -4504,7 +4440,7 @@ async function bjDeal() {
   }
   bjBet = b; bjSplitBet = 0; bjSplitHand = []; bjSplitActive = false; bjInsurancePaid = false; bjInsuranceBet = 0;
   bjPlayingHand2 = false; bjHand1Outcome = null; bjHand1Profit = 0;
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-b));
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-b));
   addWager(b); trackQuest('totalGames', 1); trackQuest('weekWager', b);
   trackLbStat('wager', b); trackLbStat('games', 1);
   publishLiveBet('Blackjack','🃏', b, '');
@@ -4593,7 +4529,7 @@ function bjDouble() {
   if(hand.length !== 2) return;
   const curBet = bjPlayingHand2 ? bjSplitBet : bjBet;
   if((userData.balance||0) < curBet) return notify('Недостатньо коштів для Double', 'error');
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-curBet));
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-curBet));
   addWager(curBet);
   if(bjPlayingHand2) { bjSplitBet *= 2; } else { bjBet *= 2; }
   const betEl = document.getElementById('bjBetDisplay'); if(betEl) betEl.textContent = '₴'+formatNumber(bjPlayingHand2 ? bjSplitBet : bjBet);
@@ -4609,7 +4545,7 @@ function bjSplit() {
   if(!bjActive || bjPlayerHand.length !== 2 || bjSplitActive) return;
   if(bjCardVal(bjPlayerHand[0]) !== bjCardVal(bjPlayerHand[1])) return;
   if((userData.balance||0) < bjBet) return notify('Недостатньо коштів для Split', 'error');
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-bjBet));
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bjBet));
   addWager(bjBet); bjSplitBet = bjBet;
   bjSplitHand = [bjPlayerHand.pop()];
   bjSplitActive = true;
@@ -4664,7 +4600,7 @@ function bjSettleSplitRound(profit1, profit2) {
   let totalPay = 0;
   if(profit1 > 0) totalPay += bjBet + profit1; else if(profit1 === 0) totalPay += bjBet;
   if(profit2 > 0) totalPay += bjSplitBet + profit2; else if(profit2 === 0) totalPay += bjSplitBet;
-  if(totalPay > 0) db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(totalPay));
+  if(totalPay > 0) db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(totalPay));
   const fmt = p => p > 0 ? ('+₴'+formatNumber(p)) : p < 0 ? ('−₴'+formatNumber(Math.abs(p))) : '₴0';
   const resEl = document.getElementById('bjResult');
   if(resEl) resEl.innerHTML =
@@ -4687,7 +4623,7 @@ function bjSurrender() {
   if(bjServer && bjActive) return bjServerMove('surrender');
   if(!bjActive || bjPlayerHand.length !== 2 || bjSplitActive) return;
   const ret = Math.floor(bjBet / 2);
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(ret));
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(ret));
   bjActive = false;
   document.getElementById('bjDealArea').classList.remove('hidden');
   document.getElementById('bjActions').classList.add('hidden');
@@ -4702,7 +4638,7 @@ function bjInsurance() {
   if(!bjActive || bjInsurancePaid || bjSplitActive) return;
   const insCost = Math.floor(bjBet / 2);
   if((userData.balance||0) < insCost) return notify('Недостатньо коштів', 'error');
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-insCost));
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-insCost));
   bjInsurancePaid = true; bjInsuranceBet = insCost;
   const insBtn = document.getElementById('bjInsuranceBtn'); if(insBtn) insBtn.classList.add('hidden');
   notify(`🛡️ Страховка куплена за ₴${formatNumber(insCost)}`,'info');
@@ -4729,7 +4665,7 @@ function bjEnd(result) {
   else if(result==='push') win = bjBet;
   if(bjInsurancePaid && bjValue(bjDealerHand)===21) { win += bjInsuranceBet*2; notify('🛡️ Страховка спрацювала!','success'); }
   if(win > 0) {
-    db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(win));
+    db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(win));
     if(result !== 'push') {
       playSound(result==='blackjack'?'bonus':'win');
       trackLbStat('wins', win); trackLbStat('profit', win-bjBet);
@@ -4802,7 +4738,7 @@ async function playKeno() {
   if(srv.mode === 'server') {
     drawn = new Set(srv.r.drawn);
   } else {
-    db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-b));
+    db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-b));
     // Тягнемо 20 чисел
     drawn = new Set();
     while(drawn.size < 20) drawn.add(Math.floor(Math.random()*40)+1);
@@ -4824,7 +4760,7 @@ async function playKeno() {
   document.getElementById('kenoSelected').innerHTML = `<b style="color:${win>0?'var(--green)':'var(--red)'}">Вгадано: ${hits}/${total} → ${win>0?'+'+win+' ₴':'Програш'}</b>`;
 
   if(win > 0) {
-    if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(win));
+    if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(win));
     playSound('win'); notify(`🔢 Кено: +${win} ₴ (${hits} влучань)`, 'success');
     addToHistory(`Keno ${hits}/${total}: +${win}`);
   } else { addToHistory(`Keno ${hits}/${total}: -${b}`); }
@@ -4848,7 +4784,7 @@ async function buyScratch() {
   if(srv.mode === 'error') { if(btn) btn.disabled = false; return; }
   scratchBetAmt = b;
   scratchServerPaid = srv.mode === 'server';
-  if(!scratchServerPaid) db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-b));
+  if(!scratchServerPaid) db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-b));
   if(btn) btn.classList.add('hidden');
   if(btn) btn.disabled = false;
   scratchRevealed = 0; scratchDone = false;
@@ -4923,7 +4859,7 @@ function finishScratch() {
 
   document.getElementById('scratchResult').innerHTML = `<b style="color:${win>0?'var(--green)':'var(--fg-3)'}">${msg}</b>`;
   if(win > 0) {
-    if(!scratchServerPaid) db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(win));
+    if(!scratchServerPaid) db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(win));
     playSound('win'); addToHistory(`Scratch: +${win}`);
   } else { addToHistory(`Scratch: -${scratchBetAmt}`); }
   setTimeout(() => document.getElementById('scratchBuyBtn').classList.remove('hidden'), 1500);
@@ -5018,7 +4954,7 @@ async function spinFortune(mode) {
   fortuneSpinning = true;
   const srv = await serverPlay('fortune', b, { mode });
   if(srv.mode === 'error') { fortuneSpinning = false; return; }
-  if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-b));
+  if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-b));
   if(mode === 'paid') {
     addWager(b);
     trackLbStat('wager', b); trackLbStat('games', 1);
@@ -5070,7 +5006,7 @@ async function spinFortune(mode) {
         `<span style="color:${win>0?'var(--green)':'var(--red)'}">${won.label} → ${win > 0 ? '+'+formatNumber(win)+' ₴' : '0 ₴'}</span>`;
       if(win > 0) {
         consumeLuckyGame();
-        if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(win));
+        if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(win));
         playSound(won.mult >= 10 ? 'bonus' : 'win');
         if(won.mult >= 10) notify('🎉 ВЕЛИКИЙ ВИГРАШ: +'+formatNumber(win)+' ₴!', 'success');
         else notify('🎡 '+won.label+': +'+formatNumber(win)+' ₴', 'success');
@@ -5234,6 +5170,11 @@ function initLobbyChat() {
   });
   db.ref('online/'+currentUser).set(true);
   db.ref('online/'+currentUser).onDisconnect().remove();
+  // Вкладка довго спала й сервер зняв позначку «онлайн» — ставимо її знову.
+  if(!window._onlineRevive) {
+    window._onlineRevive = true;
+    db.onRevive(() => { if(currentUser && !demoPlaysLocally()) db.ref('online/'+currentUser).set(true); });
+  }
 }
 
 function sendLobbyMsg() {
@@ -7439,10 +7380,10 @@ async function adminPurgeBots() {
 }
 // ─── src/app/19-features-fair-push-2fa.js ───
 // ╔══════════════════════════════════════════════════════════════╗
-// ║  ФІЧА 1: Firebase Security Rules — показ в адмін-панелі    ║
+// ║  ФІЧА 1: правила доступу до бази                            ║
 // ╚══════════════════════════════════════════════════════════════╝
 // Правила бази живуть лише в database.rules.json (генерує scripts/build-rules.js,
-// деплой — firebase deploy --only database). Копії для вставки в адмінці більше немає.
+// їдуть разом із деплоєм сайту). Копії для вставки в адмінці більше немає.
 
 // ╔══════════════════════════════════════════════════════════════╗
 // ║  ФІЧА 2: Provably Fair — SHA-256 для Dice та Plinko        ║
@@ -7555,6 +7496,15 @@ function checkBetRateLimit(gameKey) {
 // заглушка — реальні push не активуються, доки хтось не вставить справжній
 // ключ сюди.
 const FCM_VAPID_KEY = 'REPLACE_WITH_YOUR_VAPID_KEY';
+// Проєкт Firebase — лише для доставки push (публічні ідентифікатори, не секрет).
+const firebaseConfig = {
+  apiKey:            "AIzaSyBQelUmnWpgdjV_Y22GBjjZZPxUb85PUuI",
+  authDomain:        "nye-slotok.firebaseapp.com",
+  projectId:         "nye-slotok",
+  storageBucket:     "nye-slotok.firebasestorage.app",
+  messagingSenderId: "436174740835",
+  appId:             "1:436174740835:web:b70e8467396e9f983ac756",
+};
 
 async function requestPushPermission() {
   if(!('Notification' in window)) return notify('Браузер не підтримує сповіщення', 'error');
@@ -7592,10 +7542,10 @@ async function registerFcmToken() {
   if(!currentUser || !('serviceWorker' in navigator) || FCM_VAPID_KEY === 'REPLACE_WITH_YOUR_VAPID_KEY') return;
   try {
     const reg = await navigator.serviceWorker.register('/sw.js');
-    if(typeof firebase === 'undefined') return;
-    // SDK повідомлень (~100 КБ) вантажимо лише тут, а не на кожному відкритті сторінки.
-    if(!firebase.messaging) await loadScriptOnce('https://www.gstatic.com/firebasejs/8.10.1/firebase-messaging.js');
-    if(!firebase.messaging) return;
+    // Firebase лишився тільки для push, тож SDK вантажимо лише тут, а не на кожному відкритті сторінки.
+    await loadScriptOnce('https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js');
+    await loadScriptOnce('https://www.gstatic.com/firebasejs/8.10.1/firebase-messaging.js');
+    if(!firebase.apps.length) firebase.initializeApp(firebaseConfig);
     const messaging = firebase.messaging();
     const token = await messaging.getToken({ vapidKey: FCM_VAPID_KEY, serviceWorkerRegistration: reg });
     if(token) db.ref('users/'+currentUser+'/fcmTokens/'+token).set(true);
@@ -7710,7 +7660,7 @@ async function rollDiceFair(dir) {
   const mult = parseFloat((0.97 / chance).toFixed(2));
   const winAmt = Math.floor(bet * mult);
 
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(win ? winAmt - bet : -bet));
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(win ? winAmt - bet : -bet));
   addWager(bet);
   trackLbStat('wager', bet); trackLbStat('games', 1);
   publishLiveBet('Dice ⚖️', '🎲', bet, win ? mult : 0);
@@ -7747,7 +7697,7 @@ async function dropPlinkoFair() {
   try { srv = await serverPlay('plinko', bet, { risk }); } finally { plinkoBusy = false; }
   if(srv.mode === 'error') return;
   if(srv.mode === 'server') return animatePlinkoServerRound(bet, risk, srv.r);
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-bet));
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
   addWager(bet); trackQuest('totalGames',1);
   publishLiveBet('Plinko ⚖️', '🔻', bet, '');
   playSound('click');
@@ -7760,7 +7710,7 @@ async function dropPlinkoFair() {
   setTimeout(() => {
     const mult = PLINKO_TABLE[risk].mults[bucketIndex];
     const win = Math.floor(bet * mult);
-    if(mult > 0) db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(win));
+    if(mult > 0) db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(win));
     if(win > bet) { playSound('win'); notify(`🔻 +${win}₴ (×${mult}) `, 'success'); addToHistory('Plinko: +'+win); }
     else { notify(`🔻 ×${mult} — ${win}₴`, mult > 0 ? 'info' : 'error'); addToHistory('Plinko: '+win); }
     updateStreak(win >= bet); recordBalanceHistory();
@@ -7991,7 +7941,7 @@ function refundCryptoSimulator() {
   Object.keys(CRYPTO_REFUND_BASE).forEach(s => { const q = Number(pf[s]); if(q > 0 && isFinite(q)) value += q * CRYPTO_REFUND_BASE[s]; });
   value = Math.min(CRYPTO_REFUND_MAX, Math.round(value));
   if(value <= 0) return;
-  db.ref('users/' + currentUser + '/balance').set(firebase.database.ServerValue.increment(value));
+  db.ref('users/' + currentUser + '/balance').set(SlotDB.inc(value));
   addToHistory('Крипто-симулятор закрито: повернуто +' + value + '₴');
   notify('Крипто-симулятор закрито — вкладене повернуто на баланс: +' + formatNumber(value) + ' ₴', 'info');
 }
@@ -8025,7 +7975,7 @@ setTimeout(function() { try { initTelegramMiniApp(); } catch(e) { console.warn(e
 var _isDemoMode = false;
 
 // ── Локальна «база» для демо ──────────────────────────────────
-// У демо гравець не входить у Firebase, тож ігри йдуть локальним шляхом,
+// У демо гравець не має сесії, тож ігри йдуть локальним шляхом,
 // який пише баланс, статистику й квести через db.ref(...). Поки триває демо,
 // db підміняється на demoDb: усе під users/<демо-нік> живе лише в userData
 // (у пам'яті вкладки), а запис у будь-яке інше місце (стрічка виграшів,
@@ -8184,7 +8134,7 @@ function _demoLocalRef(segs) {
   return r;
 }
 
-// Порожнє місце бази, коли самої бази немає (Firebase не завантажився).
+// Порожнє місце бази, коли самої бази немає (db-client.js не завантажився).
 function _demoEmptyRef(segs) {
   var r = _demoLocalRef([]);
   var empty = _demoSnap(segs, null);
@@ -8240,6 +8190,7 @@ var demoDb = {
   ref: function (path) { return _demoRef(path); },
   goOnline: function () {},
   goOffline: function () {},
+  onRevive: function () {},
 };
 
 function _demoUseLocalDb() {
@@ -8306,7 +8257,7 @@ function followPlayer(nick) {
         from: currentUser, to: nick, // від свого імені: службовий from гравцям пишуть лише адмін і сервер
         text: '👥 @' + currentUser + ' підписався на вас!', ts: Date.now()
       });
-      db.ref('users/' + nick + '/pmUnread').set(firebase.database.ServerValue.increment(1));
+      db.ref('users/' + nick + '/pmUnread').set(SlotDB.inc(1));
       notify('✅ Ви підписались на ' + nick, 'success');
     }
   });
@@ -8381,7 +8332,7 @@ function initShakeBonus() {
       _lastShakeBonus = Date.now();
       var bonus = Math.floor(Math.random() * 200) + 50;
       if (db && currentUser) {
-        db.ref('users/' + currentUser + '/balance').set(firebase.database.ServerValue.increment(bonus));
+        db.ref('users/' + currentUser + '/balance').set(SlotDB.inc(bonus));
         notify('📳 Потряс телефон — бонус +' + bonus + '₴! 🎉', 'success');
         if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
       }
@@ -8474,8 +8425,8 @@ function sendClanChatMsg(clanId) {
 function depositToClanBank(clanId, amount) {
   if (!amount || amount < 100) return notify('Мін. 100₴', 'error');
   if (!userData.balance || userData.balance < amount) return notify('Недостатньо балансу', 'error');
-  db.ref('users/' + currentUser + '/balance').set(firebase.database.ServerValue.increment(-amount));
-  db.ref('clans/' + clanId + '/bank').set(firebase.database.ServerValue.increment(amount));
+  db.ref('users/' + currentUser + '/balance').set(SlotDB.inc(-amount));
+  db.ref('clans/' + clanId + '/bank').set(SlotDB.inc(amount));
   db.ref('clans/' + clanId + '/bankLog').push({ user: currentUser, amount: amount, ts: Date.now(), type: 'deposit' });
   notify('🏦 Внесено в клановий банк: ₴' + formatNumber(amount), 'success');
   const inp = document.getElementById('clanBankDepositInput');
@@ -8594,7 +8545,7 @@ function antiCheatFlag(type, details, severity) {
     text: `${icon} Підозріла активність @${currentUser}\nТип: ${type}\n${details}${severity === 'high' ? '\n⛔ Акаунт автоматично призупинено до перевірки' : ''}`,
     ts: Date.now()
   });
-  db.ref('users/'+ADMIN_OWNER+'/pmUnread').set(firebase.database.ServerValue.increment(1));
+  db.ref('users/'+ADMIN_OWNER+'/pmUnread').set(SlotDB.inc(1));
 }
 
 // Список позначених акаунтів для адмін-панелі
@@ -8715,7 +8666,7 @@ function grantAdmin() {
       from: '👑 SlotOK', to: nick,
       text: 'Тобі видано права адміністратора. Доступні розділи видно в адмін-панелі.', ts: Date.now()
     });
-    db.ref('users/' + nick + '/pmUnread').set(firebase.database.ServerValue.increment(1));
+    db.ref('users/' + nick + '/pmUnread').set(SlotDB.inc(1));
     logAdminAction('admin_grant', `@${nick} — базові права`);
     notify('👑 ' + nick + ' тепер адмін', 'success');
     const inp = document.getElementById('newAdminNick');
@@ -8733,7 +8684,7 @@ function revokeAdmin(nick) {
   db.ref('pm/' + nick + '/' + db.ref().push().key).set({
     from: '👑 SlotOK', to: nick, text: 'Права адміністратора знято.', ts: Date.now()
   });
-  db.ref('users/' + nick + '/pmUnread').set(firebase.database.ServerValue.increment(1));
+  db.ref('users/' + nick + '/pmUnread').set(SlotDB.inc(1));
   logAdminAction('admin_revoke', `@${nick}`);
   notify('Права знято з ' + nick, 'success');
   loadAdminsList();
@@ -8864,7 +8815,7 @@ function saveUserIP() {
     const oldHash = (typeof getPrivateProfile === 'function' && getPrivateProfile('lastIpHash')) || null;
     const upd = { ['users/' + me + '/lastIP']: null, ['user_private/' + me + '/lastIpHash']: ipHash };
     if(oldHash && oldHash !== ipHash) upd['ip_index/' + oldHash + '/' + me] = null;
-    if(ipHash) upd['ip_index/' + ipHash + '/' + me] = firebase.database.ServerValue.TIMESTAMP;
+    if(ipHash) upd['ip_index/' + ipHash + '/' + me] = SlotDB.NOW;
     await db.ref().update(upd);
     logSecurityEvent('login', 'IP: ' + maskIp(ip));
     if(ipHash) antiCheatCheckMultiAccount(ipHash);
@@ -8923,7 +8874,7 @@ function finishGiveaway(g) {
     return;
   }
   var winner = parts[Math.floor(Math.random() * parts.length)];
-  db.ref('users/' + winner + '/balance').set(firebase.database.ServerValue.increment(g.amount));
+  db.ref('users/' + winner + '/balance').set(SlotDB.inc(g.amount));
   db.ref('global_chat').push({
     user: '🎰 SlotOK',
     text: '🏆 Переможець розіграшу: @' + winner + ' виграв ' + formatNumber(g.amount) + '₴! 🎉',
@@ -8954,7 +8905,7 @@ function giftVip(toNick, days) {
   if (!userData.balance || userData.balance < cost) return notify('Потрібно ₴' + formatNumber(cost), 'error');
   db.ref('users/' + toNick).once('value').then(function(snap) {
     if (!snap.exists()) return notify('Гравця не знайдено', 'error');
-    db.ref('users/' + currentUser + '/balance').set(firebase.database.ServerValue.increment(-cost));
+    db.ref('users/' + currentUser + '/balance').set(SlotDB.inc(-cost));
     var vipUntil = Date.now() + days * 86400000;
     db.ref('users/' + toNick + '/vipGiftUntil').set(vipUntil);
     db.ref('pm/' + toNick + '/' + db.ref().push().key).set({
@@ -8962,7 +8913,7 @@ function giftVip(toNick, days) {
       text: '🎁 @' + currentUser + ' подарував тобі VIP на ' + days + ' днів! Насолоджуйся!',
       ts: Date.now()
     });
-    db.ref('users/' + toNick + '/pmUnread').set(firebase.database.ServerValue.increment(1));
+    db.ref('users/' + toNick + '/pmUnread').set(SlotDB.inc(1));
     notify('🎁 VIP подарований @' + toNick + ' на ' + days + ' днів!', 'success');
   });
 }
@@ -9251,10 +9202,10 @@ function adminManualDeposit() {
   var note = (document.getElementById('adminDepNote').value||'Ручне нарахування').trim();
   if(!user||!amt) return notify('Введіть нік і суму','error');
   logAdminBalance('manual_deposit', user, amt, note);
-  db.ref('users/'+user+'/balance').set(firebase.database.ServerValue.increment(amt));
+  db.ref('users/'+user+'/balance').set(SlotDB.inc(amt));
   db.ref('users/'+user+'/history').push({text:(amt>0?'✅ ':'❌ ')+note+': '+(amt>0?'+':'')+amt+'₴', date:Date.now()});
   db.ref('pm/'+user+'/'+db.ref().push().key).set({from:'🏦 Admin',to:user,text:(amt>0?'✅ Нараховано +'+amt+'₴':'⚠️ Списано '+Math.abs(amt)+'₴')+'. '+note,ts:Date.now()});
-  db.ref('users/'+user+'/pmUnread').set(firebase.database.ServerValue.increment(1));
+  db.ref('users/'+user+'/pmUnread').set(SlotDB.inc(1));
   notify((amt>0?'✅':'⚠️')+' '+user+' '+(amt>0?'+':'')+amt+'₴','success');
 }
 function adminSetJackpot() {
@@ -9299,7 +9250,7 @@ function adminForceJackpot() {
     var winner = prompt('Нік переможця:');
     if(!winner) return;
     logAdminBalance('force_jackpot', winner, amt, 'Джекпот призначено вручну');
-    db.ref('users/'+winner+'/balance').set(firebase.database.ServerValue.increment(amt));
+    db.ref('users/'+winner+'/balance').set(SlotDB.inc(amt));
     db.ref('jackpot/amount').set(0);
     db.ref('pm/'+winner+'/'+db.ref().push().key).set({from:'🎰 Jackpot',to:winner,text:'🎰 ДЖЕКПОТ! Вам нараховано ₴'+formatNumber(amt)+'!',ts:Date.now()});
     notifyBot('player-ping', null, { to: winner, kind: 'jackpot', ref: { amount: amt } });
@@ -9323,7 +9274,7 @@ function adminStartLottery() {
     if(!tickets.length) return notify('Немає квитків','error');
     var winner = tickets[Math.floor(Math.random()*tickets.length)][1].user;
     var prize = data.pool||0;
-    db.ref('users/'+winner+'/balance').set(firebase.database.ServerValue.increment(prize));
+    db.ref('users/'+winner+'/balance').set(SlotDB.inc(prize));
     db.ref('lottery_history').push({winner:winner,prize:prize,ts:Date.now()});
     db.ref('lottery/'+weekKey+'/drawn').set(true);
     db.ref('pm/'+winner+'/'+db.ref().push().key).set({from:'🎟️ Лотерея',to:winner,text:'🎟️ ВИГРАШ! ₴'+formatNumber(prize)+'!',ts:Date.now()});
@@ -9377,7 +9328,7 @@ function sendMassPm() {
     Object.keys(users).forEach(u=>{
       if(u===currentUser) return;
       batch['pm/'+u+'/'+db.ref().push().key] = {from:'🔔 SlotOK Admin', to:u, text:msg, ts:Date.now()};
-      batch['users/'+u+'/pmUnread'] = firebase.database.ServerValue.increment(1);
+      batch['users/'+u+'/pmUnread'] = SlotDB.inc(1);
     });
     db.ref().update(batch).then(()=>{
       notify('📨 Розіслано '+Object.keys(users).length+' гравцям!','success');
@@ -9721,7 +9672,7 @@ function sendAdminSupportReply() {
   if(!txt || !admSupportUser) return;
   inp.value = '';
   db.ref('support_chats/'+admSupportUser).push({text:txt, sender:'admin', time:Date.now()});
-  db.ref('users/'+admSupportUser+'/supportUnread').set(firebase.database.ServerValue.increment(1));
+  db.ref('users/'+admSupportUser+'/supportUnread').set(SlotDB.inc(1));
 }
 
 // ── ADMIN PANEL INIT (called once per open) ──
@@ -9924,14 +9875,14 @@ function approveDeposit(id, user) {
   db.ref('deposit_requests/'+id).update({status:'done', approvedAt:Date.now(), approvedBy:currentUser});
   db.ref('users/'+user).update({supporter:true, supporterAt:Date.now()});
   db.ref('pm/'+user+'/'+db.ref().push().key).set({from:'🏦 SlotOK', to:user, text:'Дякуємо за підтримку SlotOK! У вашому профілі з\'явився значок «Підтримав проєкт». Донат не змінює ігровий баланс.', ts:Date.now()});
-  db.ref('users/'+user+'/pmUnread').set(firebase.database.ServerValue.increment(1));
+  db.ref('users/'+user+'/pmUnread').set(SlotDB.inc(1));
   notify('Донат підтверджено, гравцю '+user+' видано значок підтримки', 'success');
 }
 
 function rejectDeposit(id, user) {
   db.ref('deposit_requests/'+id).update({status:'rejected', rejectedAt:Date.now()});
   if(user) db.ref('pm/'+user+'/'+db.ref().push().key).set({from:'🏦 SlotOK', to:user, text:'❌ Вашу заявку про донат не підтверджено. Зверніться до підтримки.', ts:Date.now()});
-  if(user) db.ref('users/'+user+'/pmUnread').set(firebase.database.ServerValue.increment(1));
+  if(user) db.ref('users/'+user+'/pmUnread').set(SlotDB.inc(1));
   notify('Депозит відхилено', 'info');
 }
 
@@ -9963,7 +9914,7 @@ function createClan() {
   if(!name || !tag || tag.length < 2) return notify('Введіть назву і тег (2-4 літери)', 'error');
   if(userData.balance < 500) return notify('Потрібно 500₴ для створення клану', 'error');
   const clanId = currentUser + '_clan_' + Date.now();
-  db.ref('users/' + currentUser).update({ balance: firebase.database.ServerValue.increment(-500), clanId });
+  db.ref('users/' + currentUser).update({ balance: SlotDB.inc(-500), clanId });
   db.ref('clans/' + clanId).set({
     name, tag, desc, leader: currentUser,
     bank: 0, privacy: 'open',
@@ -10162,11 +10113,11 @@ function claimClanTask(clanId, taskId) {
 
     const share = Math.floor(def.reward / members.length);
     const updates = {
-      ['bank']: firebase.database.ServerValue.increment(-def.reward),
+      ['bank']: SlotDB.inc(-def.reward),
       ['weekly/' + week + '/paid/' + taskId]: true
     };
     db.ref('clans/' + clanId).update(updates);
-    members.forEach(uid => db.ref('users/' + uid + '/balance').set(firebase.database.ServerValue.increment(share)));
+    members.forEach(uid => db.ref('users/' + uid + '/balance').set(SlotDB.inc(share)));
     notify('🎁 Нагороду виплачено: +' + share + '₴ кожному учаснику', 'success');
     recalcClanScore(clanId);
     loadMyClan(clanId);
@@ -10420,7 +10371,7 @@ function startMonopoly() {
   if(bet < 100) return notify('Мінімальна ставка 100₴', 'error');
   if(userData.balance < bet) return notify('Недостатньо коштів', 'error');
 
-  db.ref('users/' + currentUser).update({ balance: firebase.database.ServerValue.increment(-bet) });
+  db.ref('users/' + currentUser).update({ balance: SlotDB.inc(-bet) });
   addWager(bet);
   trackQuest('totalGames', 1);
   trackQuest('weekWager', bet);
@@ -10745,7 +10696,7 @@ function monoGameOver(winner) {
   const isWin = winner === 'player';
   const prize = Math.floor(monoState.bet * 1.9);
   if(isWin) {
-    db.ref('users/' + currentUser + '/balance').set(firebase.database.ServerValue.increment(prize));
+    db.ref('users/' + currentUser + '/balance').set(SlotDB.inc(prize));
     monoLog('🏆 ВИ ПЕРЕМОГЛИ! +' + prize + '₴', 'good');
     addToHistory('Магнат: +' + prize + '₴');
     playSound('win');
@@ -10800,14 +10751,14 @@ function setCashbackEnabled(val) {
 function addWager(amount) {
   if(!userData.isBot) antiCheatRecordBet(amount);
   // Progressive jackpot: 0.05% of wager
-  try { db.ref('jackpot/amount').set(firebase.database.ServerValue.increment(Math.ceil(amount*0.0005))); } catch(e) { console.warn(e); }
+  try { db.ref('jackpot/amount').set(SlotDB.inc(Math.ceil(amount*0.0005))); } catch(e) { console.warn(e); }
   // Частину, яку вже врахував сервер (серверні ігри), не пишемо вдруге.
   if(Date.now() - _serverWagerCreditAt > 15000) _serverWagerCredit = 0;
   const covered = Math.min(_serverWagerCredit, amount);
   _serverWagerCredit -= covered;
   amount -= covered;
   if(amount <= 0) return;
-  const inc = firebase.database.ServerValue.increment;
+  const inc = SlotDB.inc;
   const wagered = (userData.totalWagered || 0) + amount;
   const vip = getVipLevel(wagered);
   const prevVip = getVipLevel(userData.totalWagered || 0);
@@ -10857,7 +10808,7 @@ async function claimCashback() {
   if(srv.mode === 'error') return;
   if(srv.mode === 'server') pending = srv.r.amount;
   else db.ref('users/'+currentUser).update({
-    balance: firebase.database.ServerValue.increment(pending),
+    balance: SlotDB.inc(pending),
     cashbackPending: 0,
     cashbackTotalClaimed: (userData.cashbackTotalClaimed||0) + pending
   });
@@ -11228,7 +11179,7 @@ function openLootbox(type) {
       playCaseOpen3D(cfg.color, reveal, type);
 
       // Нараховуємо виграш (не чекає на візуальну анімацію)
-      db.ref('users/' + currentUser + '/balance').set(firebase.database.ServerValue.increment(win));
+      db.ref('users/' + currentUser + '/balance').set(SlotDB.inc(win));
       db.ref('users/' + currentUser + '/lootboxHistory').push({ type, win, price: cfg.price, time: Date.now() });
       addToHistory(`LootBox ${cfg.name}: +${win} ₴`);
       loadLootboxHistory();
@@ -11489,7 +11440,7 @@ function loadQuests() {
 
 function claimQuest(questId, pathSuffix, reward) {
   db.ref(`users/${currentUser}/quests/${pathSuffix}/claimed_${questId}`).set(true);
-  db.ref('users/' + currentUser + '/balance').set(firebase.database.ServerValue.increment(reward));
+  db.ref('users/' + currentUser + '/balance').set(SlotDB.inc(reward));
   addToHistory(`Quest "${questId}": +${reward}₴`);
   playSound('win');
   notify(`📋 Завдання виконано! +${reward} ₴`, 'success');
@@ -12272,7 +12223,7 @@ window.createMpRoom = function() {
   if(bet < 100) return notify('Мінімальна ставка 100₴', 'error');
   if((userData.balance || 0) < bet) return notify('Недостатньо коштів', 'error');
 
-  db.ref('users/' + currentUser + '/balance').set(firebase.database.ServerValue.increment(-bet));
+  db.ref('users/' + currentUser + '/balance').set(SlotDB.inc(-bet));
 
   const roomId = 'mp_' + currentUser + '_' + Date.now();
   mpRoomId = roomId;
@@ -12294,7 +12245,7 @@ window.createMpRoom = function() {
   // Якщо хост закриє вкладку поки кімната ще чекає на гравців — кімната не
   // має зависнути в лобі назавжди: скасовуємо її і повертаємо ставку хосту.
   db.ref('mp_rooms/' + roomId).onDisconnect().update({ status: 'cancelled' });
-  db.ref('users/' + currentUser + '/balance').onDisconnect().set(firebase.database.ServerValue.increment(bet));
+  db.ref('users/' + currentUser + '/balance').onDisconnect().set(SlotDB.inc(bet));
 
   showMpWaitScreen2(roomId, bet, mpSelectedSize);
   listenMpRoom2(roomId);
@@ -12383,7 +12334,7 @@ function joinMpRoom2(roomId, bet) {
     const r = snap.val();
     if(!r || !r.players || !r.players[currentUser]) { notify('Кімната недоступна', 'error'); return; }
 
-    db.ref('users/' + currentUser + '/balance').set(firebase.database.ServerValue.increment(-bet));
+    db.ref('users/' + currentUser + '/balance').set(SlotDB.inc(-bet));
     mpRoomId = roomId; mpIsHost = false;
 
     // Якщо гравець зникне ще до старту гри — звільняємо його місце й
@@ -12394,7 +12345,7 @@ function joinMpRoom2(roomId, bet) {
       db.ref('mp_rooms/' + roomId + '/players/' + currentUser + '/bankrupt').onDisconnect().set(true);
     } else {
       db.ref('mp_rooms/' + roomId + '/players/' + currentUser).onDisconnect().remove();
-      db.ref('users/' + currentUser + '/balance').onDisconnect().set(firebase.database.ServerValue.increment(bet));
+      db.ref('users/' + currentUser + '/balance').onDisconnect().set(SlotDB.inc(bet));
     }
 
     listenMpRoom2(roomId);
@@ -12413,7 +12364,7 @@ function listenMpRoom2(roomId) {
         mpRefunded = true;
         db.ref('mp_rooms/' + roomId + '/players/' + currentUser).onDisconnect().cancel();
         db.ref('users/' + currentUser + '/balance').onDisconnect().cancel();
-        db.ref('users/' + currentUser + '/balance').set(firebase.database.ServerValue.increment(r.bet));
+        db.ref('users/' + currentUser + '/balance').set(SlotDB.inc(r.bet));
       }
       notify('Кімнату скасовано, ставку повернено', 'error');
       if(mpListener) { db.ref('mp_rooms/' + roomId).off('value', mpListener); mpListener = null; }
@@ -12690,7 +12641,7 @@ function mpDoPass2(r) { mpNextTurn2(r, JSON.parse(JSON.stringify(r.players)), r.
 function finishMpGame2(winnerName, bet, turnOrder) {
   const prize = Math.floor(bet * (turnOrder ? turnOrder.length : 2) * 0.9);
   db.ref('mp_rooms/' + mpRoomId).update({ status: 'finished', winner: winnerName, prize });
-  db.ref('users/' + winnerName + '/balance').set(firebase.database.ServerValue.increment(prize));
+  db.ref('users/' + winnerName + '/balance').set(SlotDB.inc(prize));
 }
 
 function handleMpFinished2(r) {
@@ -12707,7 +12658,7 @@ window.cancelMpRoom = function() {
   if(!mpRoomId) return;
   db.ref('mp_rooms/' + mpRoomId).once('value', snap => {
     const r = snap.val(); if(!r) return;
-    db.ref('users/' + currentUser + '/balance').set(firebase.database.ServerValue.increment(r.bet));
+    db.ref('users/' + currentUser + '/balance').set(SlotDB.inc(r.bet));
     db.ref('mp_rooms/' + mpRoomId).update({ status: 'cancelled' });
   });
   if(mpListener) { db.ref('mp_rooms/' + mpRoomId).off('value', mpListener); mpListener = null; }
@@ -12786,7 +12737,7 @@ function startCardGame(mode) {
   // нова гра проти AI помилково трактувалась би як онлайн (cgRoomId лишався б старим).
   cgRoomId = null; cgIsHost = null; cgOpponentName = null;
 
-  db.ref('users/' + currentUser + '/balance').set(firebase.database.ServerValue.increment(-bet));
+  db.ref('users/' + currentUser + '/balance').set(SlotDB.inc(-bet));
   addWager(bet);
 
   const deck = makeCardDeck();
@@ -13015,7 +12966,7 @@ function cgCheckWin() {
     cgState.gameOver = true;
     if(cgRoomId) { cgResolvePvpGame(currentUser); return; }
     const prize = Math.floor(cgState.bet * 1.85);
-    db.ref('users/' + currentUser + '/balance').set(firebase.database.ServerValue.increment(prize));
+    db.ref('users/' + currentUser + '/balance').set(SlotDB.inc(prize));
     playSound('win');
     notify('🃏 Ви перемогли! +' + prize + '₴', 'success');
     cgLog('🏆 ВИ ВИГРАЛИ! +' + prize + '₴');
@@ -13110,7 +13061,7 @@ function cgResolvePvpGame(winnerUsername) {
     db.ref('card_rooms/' + cgRoomId).once('value').then(snap => {
       const r = snap.val(); if(!r) return;
       const prize = Math.floor(r.bet * 1.85);
-      db.ref('users/' + winnerUsername + '/balance').set(firebase.database.ServerValue.increment(prize));
+      db.ref('users/' + winnerUsername + '/balance').set(SlotDB.inc(prize));
       db.ref('card_rooms/' + cgRoomId).update({ status: 'finished', winner: winnerUsername });
     });
   });
@@ -13127,7 +13078,7 @@ function createCardRoom() {
   const bet = parseInt(document.getElementById('cgBet').value) || 200;
   if(bet < 10) return notify('Мінімум 10₴', 'error');
   if((userData.balance||0) < bet) return notify('Недостатньо коштів: потрібно ' + bet + '₴', 'error');
-  db.ref('users/' + currentUser + '/balance').set(firebase.database.ServerValue.increment(-bet));
+  db.ref('users/' + currentUser + '/balance').set(SlotDB.inc(-bet));
   addWager(bet);
   const roomId = 'cg_' + currentUser + '_' + Date.now();
   cgRoomId = roomId;
@@ -13146,7 +13097,7 @@ function createCardRoom() {
     notify('🃏 Кімнату створено! Код: ' + roomId.slice(-6), 'success');
     // Якщо хост зникне поки кімната ще чекає суперника — не має зависнути.
     db.ref('card_rooms/' + roomId).onDisconnect().update({ status: 'cancelled' });
-    db.ref('users/' + currentUser + '/balance').onDisconnect().set(firebase.database.ServerValue.increment(bet));
+    db.ref('users/' + currentUser + '/balance').onDisconnect().set(SlotDB.inc(bet));
     // Show waiting screen in online lobby
     const roomsList = document.getElementById('cgRoomsList');
     if(roomsList) roomsList.innerHTML = '<div style="background:linear-gradient(135deg,var(--surface-2),var(--surface-1));border:1px solid var(--green);border-radius:var(--r-md);padding:15px;text-align:center;">' +
@@ -13163,7 +13114,7 @@ function cancelCardRoom(roomId, bet) {
   db.ref('card_rooms/' + roomId).onDisconnect().cancel();
   db.ref('users/' + currentUser + '/balance').onDisconnect().cancel();
   db.ref('card_rooms/' + roomId).update({ status: 'cancelled' });
-  db.ref('users/' + currentUser + '/balance').set(firebase.database.ServerValue.increment(bet));
+  db.ref('users/' + currentUser + '/balance').set(SlotDB.inc(bet));
   if(cgListener) { try { db.ref('card_rooms/'+roomId).off('value', cgListener); } catch(e) { console.warn(e); } cgListener = null; }
   cgRoomId = null;
   notify('❌ Кімнату скасовано, ставку повернено', 'info');
@@ -13195,7 +13146,7 @@ function joinCardRoom(roomId, bet) {
     return;
   }, (err, committed) => {
     if(!committed) { notify('Кімнату вже зайнято', 'error'); loadCardRooms(); return; }
-    db.ref('users/' + currentUser + '/balance').set(firebase.database.ServerValue.increment(-bet));
+    db.ref('users/' + currentUser + '/balance').set(SlotDB.inc(-bet));
     cgRoomId = roomId;
     db.ref('card_rooms/' + roomId).update({ guest: currentUser, status: 'playing' });
     // Якщо я зникну під час гри — суперник (єдиний, хто лишиться онлайн)
@@ -13242,8 +13193,8 @@ function listenCardRoom(roomId) {
     if(r.status === 'abandoned') {
       db.ref('card_rooms/' + roomId + '/status').transaction(cur => cur === 'abandoned' ? 'finished' : undefined, (err, committed) => {
         if(err || !committed) return;
-        db.ref('users/' + currentUser + '/balance').set(firebase.database.ServerValue.increment(r.bet));
-        if(r.abandonedBy && r.abandonedBy !== currentUser) db.ref('users/' + r.abandonedBy + '/balance').set(firebase.database.ServerValue.increment(r.bet));
+        db.ref('users/' + currentUser + '/balance').set(SlotDB.inc(r.bet));
+        if(r.abandonedBy && r.abandonedBy !== currentUser) db.ref('users/' + r.abandonedBy + '/balance').set(SlotDB.inc(r.bet));
         notify('Суперник відключився. Ставку повернено.', 'info');
         cgLog('🔌 Суперник вийшов з гри — ставки повернено.');
       });
@@ -13829,7 +13780,7 @@ async function startTower() {
   let srv;
   try { srv = await serverRound('start', 'tower', { bet, params: { diff } }); } finally { towerBusy = false; }
   if(srv.mode === 'error') return;
-  if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-bet));
+  if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
   addWager(bet);
   playSound('click');
   const cols = 4;
@@ -13960,7 +13911,7 @@ async function towerCashout() {
   towerState.active = false;
   const mult = getTowerMult(Math.max(0, towerState.level-1));
   const win = Math.floor(towerState.bet * mult);
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(win));
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(win));
   towerFinishUI(win, mult);
 }
 // Спільний фінал кешауту (баланс уже змінено — сервером або вище в towerCashout).
@@ -14001,7 +13952,7 @@ async function startHilo() {
     // Колода лежить на сервері; тут лише поточна карта.
     hiloState = { bet, server: true, deck: [], streak: 0, multiplier: 1.0, currentCard: srv.r.view.current };
   } else {
-    db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-bet));
+    db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
     const deck = [];
     for(const r of RANKS) for(const s of SUITS) deck.push({rank:r, suit:s});
     deck.sort(()=>Math.random()-0.5);
@@ -14116,7 +14067,7 @@ async function hiloCashout() {
     hiloState.multiplier = srv.r.mult;
   } else {
     win = Math.floor(hiloState.bet * hiloState.multiplier);
-    db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(win));
+    db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(win));
   }
   playSound('bonus');
   notify('💰 Кешаут! +' + formatNumber(win) + '₴', 'success');
@@ -14172,7 +14123,7 @@ async function rollDiceClassic(dir) {
     const chance = dir==='over' ? (99-target)/99 : (target-1)/99;
     mult = parseFloat((0.97/chance).toFixed(2));
     winAmt = Math.floor(bet * mult);
-    db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-bet));
+    db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
   }
   addWager(bet);
   trackLbStat('wager', bet); trackLbStat('games', 1);
@@ -14186,7 +14137,7 @@ async function rollDiceClassic(dir) {
 
   setTimeout(() => {
     if(win) {
-      if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(winAmt));
+      if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(winAmt));
       playSound('win');
       resEl.innerHTML = `<span style="color:var(--green);font-weight:900;">🎲 ${result} — ВИГРАШ! +${formatNumber(winAmt)} ₴</span>`;
       notify('🎲 ' + result + ' → +' + formatNumber(winAmt) + '₴', 'success');
@@ -14220,7 +14171,7 @@ async function betDouble(color) {
   doubleSpinning = true;
   const srv = await serverPlay('double', bet, { color });
   if(srv.mode === 'error') { doubleSpinning = false; return; }
-  if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-bet));
+  if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
   addWager(bet);
   playSound('spin');
 
@@ -14246,7 +14197,7 @@ async function betDouble(color) {
 
     if(win) {
       const winAmt = srv.mode === 'server' ? srv.r.payout : Math.floor(bet * mult);
-      if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(winAmt));
+      if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(winAmt));
       playSound(mult>=14 ? 'bonus' : 'win');
       resultEl.innerHTML = `<span style="color:${resColor}">${emoji} ${result.toUpperCase()} — +${formatNumber(winAmt)} ₴ (x${mult})</span>`;
       notify(emoji + ' ' + result + ' → +' + formatNumber(winAmt) + '₴', 'success');
@@ -14301,7 +14252,7 @@ function refundOpenSportBets() {
         if(!committed) return 0;
         db.ref('sport_bets/' + id + '/refundedAt').set(Date.now()).catch(() => {});
         if(amount <= 0) return 0;
-        return db.ref('users/' + me + '/balance').set(firebase.database.ServerValue.increment(amount)).then(() => amount);
+        return db.ref('users/' + me + '/balance').set(SlotDB.inc(amount)).then(() => amount);
       });
     }));
   }).then(list => {
@@ -14354,7 +14305,7 @@ function createCfRoom() {
   const bet = parseInt(document.getElementById('cfBetInput').value);
   if(!bet || bet < 10) return notify('Мінімум ₴10', 'error');
   if((userData.balance||0) < bet) return notify('Недостатньо коштів', 'error');
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-bet));
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
   const room = { creator: currentUser, bet, side: cfSelectedSide, status: 'waiting', createdAt: Date.now() };
   db.ref('pvp_coinflip').push(room).then(ref => {
     cfCurrentRoom = ref.key;
@@ -14362,7 +14313,7 @@ function createCfRoom() {
     // Хост зникне до того, як хтось приєднається — кімната не має висіти
     // в лобі вічно, а ставка не має пропасти.
     db.ref('pvp_coinflip/' + ref.key).onDisconnect().update({ status: 'cancelled' });
-    db.ref('users/' + currentUser + '/balance').onDisconnect().set(firebase.database.ServerValue.increment(bet));
+    db.ref('users/' + currentUser + '/balance').onDisconnect().set(SlotDB.inc(bet));
     switchCfTab('join');
     listenCfRoom(ref.key, bet);
   });
@@ -14399,14 +14350,14 @@ function joinCfRoom(roomId, bet, creator, creatorSide) {
     return; // хтось вже забрав цю кімнату
   }, (err, committed) => {
     if(!committed) { notify('Цю кімнату вже зайняв інший гравець', 'error'); loadCfRooms(); return; }
-    db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-bet));
+    db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
     const result = Math.random() < 0.5 ? 'heads' : 'tails';
     const creatorWon = creatorSide === result;
     const winnerUser = creatorWon ? creator : currentUser;
     const payout = Math.floor(bet * 2 * 0.95); // 5% комісія
     db.ref('pvp_coinflip/'+roomId).update({ status:'finished', joiner: currentUser, result, winner: winnerUser, payout, finishedAt: Date.now() });
     // Виплата
-    db.ref('users/'+winnerUser+'/balance').set(firebase.database.ServerValue.increment(payout));
+    db.ref('users/'+winnerUser+'/balance').set(SlotDB.inc(payout));
     const myWon = winnerUser === currentUser;
     showCfResult(myWon, result, creatorSide, bet, payout, creator);
     if(myWon) addToWinFeed('Coinflip', payout, 2);
@@ -14463,7 +14414,7 @@ function createRpsRoom() {
   const bet = parseInt(document.getElementById('rpsBetInput').value);
   if(!bet || bet < 10) return notify('Мінімум ₴10', 'error');
   if((userData.balance||0) < bet) return notify('Недостатньо коштів', 'error');
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-bet));
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
   const room = { creator: currentUser, bet, status:'waiting', createdAt: Date.now() };
   db.ref('pvp_rps').push(room).then(ref => {
     rpsCurrentRoom = ref.key; rpsRole = 'creator';
@@ -14474,7 +14425,7 @@ function createRpsRoom() {
     // Хост зникне до того, як хтось приєднається — кімната не має висіти
     // в лобі вічно, а ставка не має пропасти.
     db.ref('pvp_rps/' + ref.key).onDisconnect().update({ status: 'cancelled' });
-    db.ref('users/' + currentUser + '/balance').onDisconnect().set(firebase.database.ServerValue.increment(bet));
+    db.ref('users/' + currentUser + '/balance').onDisconnect().set(SlotDB.inc(bet));
     listenRpsRoom(ref.key, bet, 'creator');
   });
 }
@@ -14505,7 +14456,7 @@ function joinRpsRoom(roomId, bet, creator) {
     return;
   }, (err, committed) => {
     if(!committed) { notify('Кімната вже зайнята', 'error'); loadRpsRooms(); return; }
-    db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-bet));
+    db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
     db.ref('pvp_rps/'+roomId).update({ joiner: currentUser, status:'active' });
     rpsCurrentRoom = roomId; rpsRole = 'joiner';
     document.getElementById('rps-panel-join').classList.add('hidden');
@@ -14542,8 +14493,8 @@ function listenRpsRoom(roomId, bet, role) {
     if(r.status === 'abandoned') {
       db.ref('pvp_rps/'+roomId+'/status').transaction(cur => cur === 'abandoned' ? 'finished' : undefined, (err, committed) => {
         if(err || !committed) return;
-        db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(bet));
-        if(r.abandonedBy && r.abandonedBy !== currentUser) db.ref('users/'+r.abandonedBy+'/balance').set(firebase.database.ServerValue.increment(bet));
+        db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(bet));
+        if(r.abandonedBy && r.abandonedBy !== currentUser) db.ref('users/'+r.abandonedBy+'/balance').set(SlotDB.inc(bet));
         notify('Суперник відключився. Ставку повернено.', 'info');
       });
       db.ref('pvp_rps/'+roomId).off();
@@ -14565,10 +14516,10 @@ function listenRpsRoom(roomId, bet, role) {
         else winner = r.joiner;
         const payout = Math.floor(bet * 2 * 0.95);
         db.ref('pvp_rps/'+roomId).update({ status:'finished', winner, payout });
-        if(winner !== 'draw') db.ref('users/'+winner+'/balance').set(firebase.database.ServerValue.increment(payout));
+        if(winner !== 'draw') db.ref('users/'+winner+'/balance').set(SlotDB.inc(payout));
         else {
-          db.ref('users/'+r.creator+'/balance').set(firebase.database.ServerValue.increment(bet));
-          db.ref('users/'+r.joiner+'/balance').set(firebase.database.ServerValue.increment(bet));
+          db.ref('users/'+r.creator+'/balance').set(SlotDB.inc(bet));
+          db.ref('users/'+r.joiner+'/balance').set(SlotDB.inc(bet));
         }
       });
     } else if(r.status === 'finished' && r.winner !== undefined) {
@@ -14633,7 +14584,7 @@ function createPdRoom() {
   if(!bet || bet < 10) return notify('Мінімум ₴10', 'error');
   if(!guess || guess<1 || guess>100) return notify('Число від 1 до 100', 'error');
   if((userData.balance||0) < bet) return notify('Недостатньо коштів', 'error');
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-bet));
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
   const secret = 1 + Math.floor(Math.random() * 100); // Секретне число
   db.ref('pvp_predict').push({ creator:currentUser, bet, creatorGuess:guess, secret, status:'waiting', createdAt:Date.now() }).then(ref => {
     pdCurrentRoom = ref.key; pdRole = 'creator';
@@ -14641,7 +14592,7 @@ function createPdRoom() {
     // Хост зникне до того, як хтось приєднається — кімната не має висіти
     // в лобі вічно, а ставка не має пропасти.
     db.ref('pvp_predict/' + ref.key).onDisconnect().update({ status: 'cancelled' });
-    db.ref('users/' + currentUser + '/balance').onDisconnect().set(firebase.database.ServerValue.increment(bet));
+    db.ref('users/' + currentUser + '/balance').onDisconnect().set(SlotDB.inc(bet));
     switchPdTab('join');
     listenPdRoom(ref.key, bet, guess, 'creator');
   });
@@ -14673,7 +14624,7 @@ function joinPdRoom(roomId, bet, creator) {
     return;
   }, (err, committed) => {
     if(!committed) { notify('Зайнята', 'error'); loadPdRooms(); return; }
-    db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-bet));
+    db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
     db.ref('pvp_predict/'+roomId).update({ joiner:currentUser, status:'active' });
     pdCurrentRoom = roomId; pdRole = 'joiner';
     document.getElementById('pd-panel-join').classList.add('hidden');
@@ -14706,8 +14657,8 @@ function listenPdRoom(roomId, bet, myGuessIfCreator, role) {
     if(r.status === 'abandoned') {
       db.ref('pvp_predict/'+roomId+'/status').transaction(cur => cur === 'abandoned' ? 'finished' : undefined, (err, committed) => {
         if(err || !committed) return;
-        db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(bet));
-        if(r.abandonedBy && r.abandonedBy !== currentUser) db.ref('users/'+r.abandonedBy+'/balance').set(firebase.database.ServerValue.increment(bet));
+        db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(bet));
+        if(r.abandonedBy && r.abandonedBy !== currentUser) db.ref('users/'+r.abandonedBy+'/balance').set(SlotDB.inc(bet));
         notify('Суперник відключився. Ставку повернено.', 'info');
       });
       db.ref('pvp_predict/'+roomId).off();
@@ -14729,10 +14680,10 @@ function listenPdRoom(roomId, bet, myGuessIfCreator, role) {
         else                   winner = 'draw';
         const payout = Math.floor(bet * 2 * 0.95);
         db.ref('pvp_predict/'+roomId).update({ status:'finished', winner, payout, secret });
-        if(winner !== 'draw') db.ref('users/'+winner+'/balance').set(firebase.database.ServerValue.increment(payout));
+        if(winner !== 'draw') db.ref('users/'+winner+'/balance').set(SlotDB.inc(payout));
         else {
-          db.ref('users/'+r.creator+'/balance').set(firebase.database.ServerValue.increment(bet));
-          db.ref('users/'+r.joiner+'/balance').set(firebase.database.ServerValue.increment(bet));
+          db.ref('users/'+r.creator+'/balance').set(SlotDB.inc(bet));
+          db.ref('users/'+r.joiner+'/balance').set(SlotDB.inc(bet));
         }
       });
     } else if(r.status === 'finished' && r.winner !== undefined) {
@@ -15066,12 +15017,12 @@ function trackLbStat(type, amount) {
   const weekKey   = getLbPeriodKey('week');
   const monthKey  = getLbPeriodKey('month');
   [periodKey, weekKey, monthKey].forEach(key => {
-    db.ref(`leaderboards/${key}/${currentUser}/${type}`).set(firebase.database.ServerValue.increment(amount));
+    db.ref(`leaderboards/${key}/${currentUser}/${type}`).set(SlotDB.inc(amount));
   });
   // Профіт додатково пишемо в постійний запис гравця — інакше "Профіт"
   // за весь час немає з чого рахувати (all-time рейтинг читає саме звідси)
   if(type === 'profit') {
-    db.ref(`users/${currentUser}/totalProfit`).set(firebase.database.ServerValue.increment(amount));
+    db.ref(`users/${currentUser}/totalProfit`).set(SlotDB.inc(amount));
   }
 }
 
@@ -15124,7 +15075,7 @@ async function playLimbo() {
 
   const srv = await serverPlay('limbo', bet, { target });
   if(srv.mode === 'error') { limboRunning = false; if(btn) btn.disabled = false; return; }
-  if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-bet));
+  if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
   addWager(bet); trackQuest('totalGames',1); trackQuest('weekWager',bet);
   trackLbStat('wager',bet); trackLbStat('games',1);
   publishLiveBet('Limbo','🌀', bet, '×'+target);
@@ -15161,7 +15112,7 @@ async function playLimbo() {
           resEl.style.textShadow = win ? 'none' : 'none';
         }
         if(win) {
-          if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(payout));
+          if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(payout));
           playSound('win');
           if(msgEl) msgEl.innerHTML = `<span style="color:var(--green);font-weight:700;">✅ ВИГРАШ! +₴${formatNumber(payout - bet)} (ціль ×${target} ✓)</span>`;
           notify(`🌀 +₴${formatNumber(payout - bet)}`,'success');
@@ -15781,7 +15732,7 @@ async function aiSupportReply(userMsg) {
       text: `Гравець @${currentUser} задав питання у чаті підтримки: "${userMsg}" — AI не зміг відповісти впевнено.`,
       ts: Date.now()
     });
-    db.ref('users/theivankoo/pmUnread').set(firebase.database.ServerValue.increment(1));
+    db.ref('users/theivankoo/pmUnread').set(SlotDB.inc(1));
   }
 }
 
@@ -16044,7 +15995,7 @@ async function buySlotiky(n) {
   if(srv.mode === 'legacy') {
     const tx = await db.ref('users/' + currentUser + '/balance').transaction(b => (b == null || b < pack.price) ? undefined : b - pack.price);
     if(!tx.committed) return notify('Недостатньо коштів', 'error');
-    await db.ref('users/' + currentUser + '/slotiky').set(firebase.database.ServerValue.increment(n));
+    await db.ref('users/' + currentUser + '/slotiky').set(SlotDB.inc(n));
     addToHistory('Куплено ' + n + ' ' + slotikyWord(n) + ': -' + formatNumber(pack.price) + '₴');
   }
   userData.slotiky = srv.mode === 'server' ? srv.r.slotiky : (userData.slotiky || 0) + n;
@@ -16160,7 +16111,7 @@ async function buyShopItem(itemId) {
       ? { boughtAt: now, expires: Math.max((items[itemId] || {}).expires || 0, now) + it.days * 86400000 }
       : { boughtAt: now };
     await db.ref('users/' + currentUser + '/slotikyItems/' + itemId).set(rec);
-    if(it.counter) await db.ref('users/' + currentUser + '/' + it.counter).set(firebase.database.ServerValue.increment(it.qty));
+    if(it.counter) await db.ref('users/' + currentUser + '/' + it.counter).set(SlotDB.inc(it.qty));
     items[itemId] = rec;
     userData.slotiky = have - it.price;
   } else {
@@ -16209,7 +16160,7 @@ async function openShopBox(tier) {
       let r = Math.random() * total, prize = box.prizes[box.prizes.length - 1];
       for(const p of box.prizes) { if(r < p.weight) { prize = p; break; } r -= p.weight; }
       win = Math.floor(box.value * prize.mult);
-      await db.ref('users/' + currentUser + '/balance').set(firebase.database.ServerValue.increment(win));
+      await db.ref('users/' + currentUser + '/balance').set(SlotDB.inc(win));
       addToHistory(box.name + ': +' + formatNumber(win) + '₴');
     }
     playSound(win >= box.value ? 'win' : 'click');
@@ -16351,7 +16302,7 @@ function addTournamentPoints(gameId, winAmount, multiplier) {
         const tGame = TOURNEY_GAMES.find(g=>g.game===gameId);
         const pts = tGame ? Math.floor((winAmount || 0) * tGame.pointMult / 100) : Math.floor((winAmount||0)/100);
         if(pts > 0) {
-          db.ref('tournament_scores/'+tid+'/'+currentUser).set(firebase.database.ServerValue.increment(pts));
+          db.ref('tournament_scores/'+tid+'/'+currentUser).set(SlotDB.inc(pts));
           // Brief notification
           const t = document.createElement('div');
           t.className = 'toast success';
@@ -16822,7 +16773,7 @@ async function claimBpBonus() {
     setTimeout(initBattlePass, 400);
     return;
   }
-  const inc = firebase.database.ServerValue.increment;
+  const inc = SlotDB.inc;
   const updates = { bpBonusClaimed: bp.bonusClaimed + 1, 'lootboxInv/bp': inc(1) };
   if(bp.isVip) updates.slotiky = inc(2);
   db.ref('users/'+currentUser).update(updates).then(() => {
@@ -16860,7 +16811,7 @@ async function claimBpReward(lv, track) {
 
   // Apply reward. Атомарні increment: раніше баланс перезаписувався числом з
   // локальної копії, і ставка, що встигла пройти між читанням і записом, губилась.
-  const inc = firebase.database.ServerValue.increment;
+  const inc = SlotDB.inc;
   if(reward.type === 'balance')       updates.balance   = inc(reward.val);
   if(reward.type === 'slotiky')       updates.slotiky   = inc(reward.val);
   if(reward.type === 'freeSlots')     updates.freeSlots = inc(reward.val);
@@ -16898,7 +16849,7 @@ function addBpXP(amount) {
   const newLevel = bpLevelFromXp(newXP);
   // increment, а не перезапис: XP від серверних ігор, що ще не дійшов до
   // локальної копії, інакше губився б.
-  const updates  = { bpXP: bp.stale ? newXP : firebase.database.ServerValue.increment(earnedXP) };
+  const updates  = { bpXP: bp.stale ? newXP : SlotDB.inc(earnedXP) };
 
   // Roll into the new season: bp.xp/level/claimed/isVip already read as 0/empty/false
   // above when stale, so this just persists that reset instead of leaving last
@@ -17283,7 +17234,7 @@ function triggerWinEffect(amount) {
 function triggerWinReaction(amount, gameName) {
   if(amount < 500) return;
   triggerWinEffect(amount);
-  if(amount > 0) db.ref('jackpot/amount').set(firebase.database.ServerValue.increment(Math.floor(amount*0.001)));
+  if(amount > 0) db.ref('jackpot/amount').set(SlotDB.inc(Math.floor(amount*0.001)));
   if(amount >= 5000) {
     setTimeout(()=>{
       const shareBtn = document.createElement('button');
@@ -17383,7 +17334,7 @@ function playBaccarat(bet) {
   }
 
   const balChange = won ? net : -betAmt;
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(balChange));
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(balChange));
   if(won) addToWinFeed('Бакара', payout, multipliers[bet]);
   addToHistory(won ? `Бакара: +${net}₴` : `Бакара: -${betAmt}₴`);
 
@@ -17435,7 +17386,7 @@ function vpDeal() {
   const bet = parseInt(document.getElementById('vpBet')?.value||0);
   if(!bet || bet < 10) return notify('Мінімальна ставка 10₴', 'error');
   if(bet > (userData.balance||0)) return notify('Недостатньо коштів', 'error');
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-bet));
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
   const deck = vpBuildDeck();
   vpHand = deck.splice(0,5);
   vpHeld = [false,false,false,false,false];
@@ -17464,7 +17415,7 @@ function vpDraw() {
   if(win) {
     el.textContent = `✅ ${result}! +${formatNumber(win)}₴`;
     el.style.color = 'var(--green)';
-    db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(win));
+    db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(win));
     triggerWinReaction(win, 'Відео Покер');
     addToWinFeed('Відео Покер', win, mult);
   } else {
@@ -17658,8 +17609,8 @@ function pmSend() {
     const msg = { from:currentUser, to, text, ts:Date.now() };
     db.ref('pm/'+currentUser).push(msg);
     const toRef = db.ref('pm/'+to).push(msg);
-    db.ref('users/'+to+'/pmUnread').set(firebase.database.ServerValue.increment(1));
-    db.ref('users/'+currentUser+'/pmSent').set(firebase.database.ServerValue.increment(1));
+    db.ref('users/'+to+'/pmUnread').set(SlotDB.inc(1));
+    db.ref('users/'+currentUser+'/pmSent').set(SlotDB.inc(1));
     // Передаємо id повідомлення (не сам текст!) — сервер сам підтягне текст із
     // Firebase за цим id, щоб у Telegram-боті одразу було видно зміст ПП.
     notifyBot('player-ping', null, { to, kind: 'pm', ref: { id: toRef.key } });
@@ -17836,8 +17787,8 @@ async function pmReply(to) {
   db.ref('pm/'+currentUser).push(msg);
   const toRef = db.ref('pm/'+to).push(msg);
   notifyBot('player-ping', null, { to, kind: 'pm', ref: { id: toRef.key } });
-  db.ref('users/'+to+'/pmUnread').set(firebase.database.ServerValue.increment(1));
-  db.ref('users/'+currentUser+'/pmSent').set(firebase.database.ServerValue.increment(1));
+  db.ref('users/'+to+'/pmUnread').set(SlotDB.inc(1));
+  db.ref('users/'+currentUser+'/pmSent').set(SlotDB.inc(1));
   const inp = document.getElementById('pmReplyInput');
   if(inp) inp.value = '';
   clearPmImg();
@@ -17871,7 +17822,7 @@ function renderThemeGrid() {
 function checkStreakBonus(streak) {
   if(streak === 7) {
     notify('🔥 7 днів поспіль! Бонус x2 збільшено!', 'success');
-    db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(500));
+    db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(500));
   }
   if(streak === 30) {
     notify('🌟 30 днів поспіль! Скін картки "Titanium" застосовано!', 'success');
@@ -18184,7 +18135,7 @@ async function startDragonTower() {
   // ставка раніше НЕ списувалась з балансу тут — гравець міг натиснути
   // "Старт", одразу забрати (mult=1, рівень=0) і отримати гроші нізвідки,
   // навіть не вибравши жодного яйця. Списуємо баланс так само, як інші ігри.
-  if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-bet));
+  if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
   dragonState = { active:true, level:0, bet, dragons:dragonState.dragons, cols:dragonState.cols, mult:1, server: srv.mode === 'server' };
   addWager(bet);
   document.getElementById('dragonSetup').classList.add('hidden');
@@ -18269,7 +18220,7 @@ async function cashoutDragon() {
     return dragonFinishUI(srv.r.payout);
   }
   const payout = Math.floor(dragonState.bet * dragonState.mult);
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(payout));
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(payout));
   userData.balance = (userData.balance||0) + payout;
   updateUI();
   dragonFinishUI(payout);
@@ -18305,7 +18256,7 @@ async function rollSicBo() {
   const srv = await serverPlay('sicbo', bet, sbParams);
   if(srv.mode === 'error') { btn.disabled = false; return; }
   if(srv.mode !== 'server') {
-    db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-bet));
+    db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
     userData.balance = (userData.balance||0) - bet; updateUI();
   }
   addWager(bet);
@@ -18338,7 +18289,7 @@ async function rollSicBo() {
     document.getElementById('sicboResult').style.color = win?'var(--pos)':'var(--neg)';
     if(win) {
       if(srv.mode !== 'server') {
-        db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(payout));
+        db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(payout));
         userData.balance=(userData.balance||0)+payout; updateUI();
       }
       triggerWinReaction(payout,'Sic Bo');
@@ -18365,7 +18316,7 @@ async function playCardWar() {
   const srv = await serverPlay('cardwar', bet, {});
   if(srv.mode === 'error') { btn.disabled = false; return; }
   if(srv.mode !== 'server') {
-    db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-bet));
+    db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
     userData.balance = (userData.balance||0) - bet; updateUI();
   }
   addWager(bet);
@@ -18387,7 +18338,7 @@ async function playCardWar() {
     document.getElementById('cwResult').style.color=p.rank>d.rank?'var(--pos)':p.rank<d.rank?'var(--neg)':'var(--accent)';
     if(payout>0) {
       if(srv.mode !== 'server') {
-        db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(payout));
+        db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(payout));
         userData.balance=(userData.balance||0)+payout; updateUI();
       }
       if(p.rank>d.rank) triggerWinReaction(payout,'Card War');
@@ -18437,8 +18388,8 @@ function buyLotteryTickets() {
     const tid=db.ref().push().key;
     updates[`lottery/${weekKey}/tickets/${tid}`]={user:currentUser,ts:Date.now()};
   }
-  updates[`lottery/${weekKey}/pool`]=firebase.database.ServerValue.increment(cost*0.8); // 80% to pool
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-cost));
+  updates[`lottery/${weekKey}/pool`]=SlotDB.inc(cost*0.8); // 80% to pool
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-cost));
   userData.balance-=cost; updateUI();
   db.ref().update(updates).then(()=>{
     notify(`🎟️ Куплено ${count} квитків за ₴${formatNumber(cost)}!`,'success');
@@ -18464,10 +18415,10 @@ function investInPool() {
   const amt=parseInt(document.getElementById('investAmount').value)||0;
   if(!validateBet(amt)) return;
   const updates={};
-  updates['investPool/total']=firebase.database.ServerValue.increment(amt);
-  updates['investPool/investors/'+currentUser+'/amount']=firebase.database.ServerValue.increment(amt);
+  updates['investPool/total']=SlotDB.inc(amt);
+  updates['investPool/investors/'+currentUser+'/amount']=SlotDB.inc(amt);
   updates['investPool/investors/'+currentUser+'/ts']=Date.now();
-  updates['users/'+currentUser+'/balance']=firebase.database.ServerValue.increment(-amt);
+  updates['users/'+currentUser+'/balance']=SlotDB.inc(-amt);
   userData.balance-=amt; updateUI();
   db.ref().update(updates).then(()=>{notify('📈 Вкладено в пул!','success');loadInvestPool();});
 }
@@ -18477,9 +18428,9 @@ function withdrawFromPool() {
     const myAmt=snap.val()||0;
     if(amt>myAmt) return notify('Недостатньо коштів у пулі','error');
     const upd={};
-    upd['investPool/total']=firebase.database.ServerValue.increment(-amt);
-    upd['investPool/investors/'+currentUser+'/amount']=firebase.database.ServerValue.increment(-amt);
-    upd['users/'+currentUser+'/balance']=firebase.database.ServerValue.increment(amt);
+    upd['investPool/total']=SlotDB.inc(-amt);
+    upd['investPool/investors/'+currentUser+'/amount']=SlotDB.inc(-amt);
+    upd['users/'+currentUser+'/balance']=SlotDB.inc(amt);
     userData.balance+=amt; updateUI();
     db.ref().update(upd).then(()=>{notify('💸 Виведено з пулу!','success');loadInvestPool();});
   });
@@ -18542,7 +18493,7 @@ async function doSpinDaily() {
       document.getElementById('dailySpinResult').style.color='var(--accent)';
       document.getElementById('dailySpinStatus').textContent='Приходь завтра!';
       if(!server) {
-        db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(prize));
+        db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(prize));
         db.ref('users/'+currentUser+'/dailySpinDate').set(today);
         userData.balance+=prize; userData.dailySpinDate=today; updateUI();
       }
@@ -18642,7 +18593,7 @@ const _origAddWager=window.addWager;
 if(typeof addWager==='function') {
   window.addWager=function(amt){
     _origAddWager && _origAddWager(amt);
-    db.ref('jackpot/amount').set(firebase.database.ServerValue.increment(Math.floor(amt*0.001)));
+    db.ref('jackpot/amount').set(SlotDB.inc(Math.floor(amt*0.001)));
   };
 }
 
@@ -19773,8 +19724,8 @@ function moveBetweenCards(fromId, toId, amount) {
   // вузол, update() залишив би там лише другий приріст і сума подвоїлась би.
   if(pFrom === pTo) { notify('Не вдалося визначити картки', 'error'); return false; }
   var updates = {};
-  updates[pFrom] = firebase.database.ServerValue.increment(-amount);
-  updates[pTo]   = firebase.database.ServerValue.increment(amount);
+  updates[pFrom] = SlotDB.inc(-amount);
+  updates[pTo]   = SlotDB.inc(amount);
   db.ref('users/' + currentUser).update(updates);
   // локально теж — щоб панель не блимала старими числами до відповіді Firebase
   _applyLocalCardDelta(fromId, -amount);
@@ -20568,7 +20519,7 @@ function logAdminBalance(action, target, amount, reason) {
   db.ref('admin_action_log').push({
     admin: currentUser, action: action, target: String(target || ''), amount: amt, reason: why,
     details: '@' + target + ': ' + (amt > 0 ? '+' : '') + amt + '₴' + (why ? ' · ' + why : ''),
-    ts: firebase.database.ServerValue.TIMESTAMP
+    ts: SlotDB.NOW
   });
 }
 
@@ -21188,7 +21139,7 @@ function startChessVsAi(difficulty) {
   const betInput = document.getElementById('chessBetAmount');
   const bet = validateBet(betInput ? betInput.value : 0);
   if(!bet) return;
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-bet));
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
   addWager(bet); trackQuest('totalGames',1); trackLbStat('wager',bet); trackLbStat('games',1);
   publishLiveBet('Шахи ♟️','♟️', bet, difficulty);
 
@@ -21339,11 +21290,11 @@ function chessHandleGameEnd(status) {
 
   if(chessGame.mode === 'ai') {
     if(isDraw) {
-      db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(chessGame.bet));
+      db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(chessGame.bet));
     } else if(playerWon) {
       const mult = CHESS_AI_PAYOUT[chessGame.aiDifficulty] || 2;
       const payout = Math.floor(chessGame.bet * mult);
-      db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(payout));
+      db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(payout));
       trackLbStat('wins', payout); trackLbStat('profit', payout - chessGame.bet);
       if(payout - chessGame.bet >= 500) addToWinFeed('Шахи', payout - chessGame.bet, mult);
       updateStreak(true);
@@ -21468,7 +21419,7 @@ function createChessRoom() {
   const betInput = document.getElementById('chessBetAmount');
   const bet = validateBet(betInput ? betInput.value : 0);
   if(!bet) return;
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-bet));
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
   addWager(bet);
   const roomRef = db.ref('pvp_chess').push();
   roomRef.set({
@@ -21481,7 +21432,7 @@ function createChessRoom() {
   // Хост зникне до того, як хтось приєднається — кімната не має висіти
   // в лобі вічно, а ставка не має пропасти.
   roomRef.onDisconnect().update({ status: 'cancelled' });
-  db.ref('users/'+currentUser+'/balance').onDisconnect().set(firebase.database.ServerValue.increment(bet));
+  db.ref('users/'+currentUser+'/balance').onDisconnect().set(SlotDB.inc(bet));
   chessListenOwnRoom(roomRef.key, bet);
 }
 
@@ -21535,7 +21486,7 @@ function joinChessRoom(roomId, bet) {
     return;
   }, (err, committed) => {
     if(!committed) { notify('Кімнату вже зайнято', 'error'); loadChessRooms(); return; }
-    db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-bet));
+    db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
     addWager(bet);
     db.ref('pvp_chess/'+roomId).update({ joiner: currentUser, status: 'active' });
     chessGame = {
@@ -21570,8 +21521,8 @@ function chessListenRoomMoves(roomId) {
     if(r.status === 'abandoned') {
       db.ref('pvp_chess/'+roomId+'/status').transaction(cur => cur === 'abandoned' ? 'finished' : undefined, (err, committed) => {
         if(err || !committed) return;
-        db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(r.bet));
-        if(r.abandonedBy && r.abandonedBy !== currentUser) db.ref('users/'+r.abandonedBy+'/balance').set(firebase.database.ServerValue.increment(r.bet));
+        db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(r.bet));
+        if(r.abandonedBy && r.abandonedBy !== currentUser) db.ref('users/'+r.abandonedBy+'/balance').set(SlotDB.inc(r.bet));
         notify('Суперник відключився. Ставку повернено.', 'info');
         chessUpdateStatusLine('🔌 Суперник вийшов з гри — ставку повернено.');
       });
@@ -21615,12 +21566,12 @@ function chessResolvePvpGame(status, loserColor) {
       const totalPot = r.bet * 2;
       const payout = Math.floor(totalPot * 0.95); // 5% комісія
       if(status === 'stalemate') {
-        db.ref('users/'+r.creator+'/balance').set(firebase.database.ServerValue.increment(r.bet));
-        db.ref('users/'+r.joiner+'/balance').set(firebase.database.ServerValue.increment(r.bet));
+        db.ref('users/'+r.creator+'/balance').set(SlotDB.inc(r.bet));
+        db.ref('users/'+r.joiner+'/balance').set(SlotDB.inc(r.bet));
       } else {
         const winnerColor = loserColor === 'w' ? 'b' : 'w';
         const winnerUser = winnerColor === 'w' ? r.creator : r.joiner;
-        db.ref('users/'+winnerUser+'/balance').set(firebase.database.ServerValue.increment(payout));
+        db.ref('users/'+winnerUser+'/balance').set(SlotDB.inc(payout));
         trackLbStat('wins', payout);
         if(winnerUser === currentUser) addToWinFeed('Шахи PvP', payout - chessGame.bet, 1.9);
       }
@@ -21786,7 +21737,7 @@ async function claimWelcomeBackBonus(bonus) {
   const srv = await serverReward('welcomeBack');
   if(srv.mode === 'error') { closeModal('welcomeBack'); return; }
   if(srv.mode === 'server') bonus = srv.r.amount;
-  else db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(bonus));
+  else db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(bonus));
   pushCardTx(currentUser, {dir:'in', amount:bonus, title:'Бонус повернення', subtitle:'Ми скучили!', icon:'🥺'}, getActiveCardId());
   notify('🎁 +₴'+formatNumber(bonus)+' — з поверненням!', 'success');
   spawnWinCoins(bonus);
@@ -21908,10 +21859,10 @@ function openMysteryBox() {
 
   db.ref('users/'+currentUser+'/mysteryBoxClaimed').set(true);
   if(chosen.type === 'cash') {
-    db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(chosen.amount));
+    db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(chosen.amount));
     pushCardTx(currentUser, {dir:'in', amount:chosen.amount, title:'Mystery Box', subtitle:'Нагорода новачка', icon:'🎁'}, getActiveCardId());
   } else if(chosen.type === 'spins') {
-    db.ref('users/'+currentUser+'/freeSlots').set(firebase.database.ServerValue.increment(chosen.amount));
+    db.ref('users/'+currentUser+'/freeSlots').set(SlotDB.inc(chosen.amount));
   } else if(chosen.type === 'vip') {
     db.ref('users/'+currentUser+'/vipGiftUntil').set(Date.now() + chosen.amount * 86400000);
   }
@@ -25378,7 +25329,7 @@ function saveFeedbackAdmin(id) {
         from: 'Підтримка SlotOK', to: f.uid, ts: Date.now(),
         text: 'Відповідь на звернення «' + (f.subject || '') + '»:\n' + reply,
       });
-      db.ref('users/' + f.uid + '/pmUnread').set(firebase.database.ServerValue.increment(1));
+      db.ref('users/' + f.uid + '/pmUnread').set(SlotDB.inc(1));
     }
     try { logAdminAction('feedback', `${id} → ${status}${replyChanged ? ' + відповідь' : ''}`); } catch(e) {}
     notify('Збережено', 'success');
@@ -25631,7 +25582,7 @@ function grantSupport() {
     db.ref('users/' + nick + '/role').set('support').then(() => {
       db.ref('pm/' + nick).push({ from: '👑 SlotOK', to: nick, ts: Date.now(),
         text: 'Тобі видано роль підтримки: в адмін-панелі з’явилась вкладка «Звернення».' });
-      db.ref('users/' + nick + '/pmUnread').set(firebase.database.ServerValue.increment(1));
+      db.ref('users/' + nick + '/pmUnread').set(SlotDB.inc(1));
       logAdminAction('support_grant', '@' + nick);
       notify(nick + ' тепер у підтримці', 'success');
       if(inp) inp.value = '';
@@ -25836,7 +25787,7 @@ var LEGAL_DOCS = {
         'Заявка на донат: нік, сума, спосіб, час. Реквізити твоєї картки ми не отримуємо й не зберігаємо.',
       ]},
       { title: 'Де і ким обробляються дані', items: [
-        'База даних, вхід і push — Google Firebase (Google LLC). Хостинг і серверні функції — Vercel. Шрифти завантажуються з Google Fonts, анімації/зображення — з Giphy. IP визначає ipify. Ці сервіси можуть обробляти дані за межами України та ЄС.',
+        'База даних — Supabase (сервери в Німеччині, Франкфурт). Хостинг і серверні функції — Vercel. Push-сповіщення — Google Firebase Cloud Messaging. Шрифти завантажуються з Google Fonts, анімації/зображення — з Giphy. IP визначає ipify. Ці сервіси можуть обробляти дані за межами України та ЄС.',
         'Ми не продаємо персональні дані й не використовуємо їх для реклами. Ми передаємо їх третім особам лише технічним постачальникам вище, а також якщо цього вимагає закон.',
         'Публічні дані: нік, аватар, рівень, значки, публічна статистика та повідомлення в загальних чатах бачать інші гравці.',
       ]},
@@ -25970,7 +25921,7 @@ function legalAskPassword() {
 
 // ── Право на видалення: «Видалити акаунт» ─────────────────────────
 // Видаляє сервер (api/reward.js → lib/account.js): профіль, секрети входу,
-// ПП, друзів, прив’язку Telegram, запис Firebase Auth. Для підтвердження
+// ПП, друзів, прив’язку Telegram, сесії. Для підтвердження
 // потрібен пароль. Якщо серверний режим вимкнений — створюється заявка
 // в підтримку, і гравцю прямо сказано, що акаунт ще НЕ видалено.
 async function deleteAccount() {
@@ -25988,7 +25939,8 @@ async function deleteAccount() {
     notify('Акаунт видалено. Дякуємо, що грав(ла) у SlotOK.', 'success');
     setTimeout(function() {
       try { localStorage.clear(); } catch(e) {}
-      try { firebase.auth().signOut(); } catch(e) {}
+      _loggingOut = true;
+      SlotAuth.signOut();
       location.reload();
     }, 800);
     return;
@@ -26060,9 +26012,7 @@ function friendsStart() {
   if (FR.started || !db || !currentUser) return;
   FR.started = true;
   friendsSubscribe();
-  // Підписку скасовано (токен прострочився, поки телефон спав, мережа зникла) —
-  // щойно Auth знову дійсний або вкладка повернулась на екран, підписуємось заново.
-  try { firebase.auth().onIdTokenChanged((u) => { if (FR.dead && u && u.uid === currentUser) friendsSubscribe(); }); } catch (e) { /* без Auth */ }
+  // Підписку скасовано — підписуємось заново, щойно вкладка повернулась на екран.
   document.addEventListener('visibilitychange', () => { if (!document.hidden && FR.dead) friendsSubscribe(); });
   setInterval(() => { friendsRender(); friendsInvitePopups(); }, 15000);
   setTimeout(friendsOpenRoomLink, 1200);
@@ -26082,13 +26032,13 @@ function friendsSubscribe() {
   watch('room_invites', 'invites', () => { friendsRender(); friendsInvitePopups(); });
 }
 
-// Повтор, поки підписка мертва (кожні 5 с, лише з дійсною Auth-сесією).
+// Повтор, поки підписка мертва (кожні 5 с, лише з дійсною сесією).
 function friendsRetrySoon() {
   if (FR.retryT) return;
   FR.retryT = setTimeout(() => {
     FR.retryT = null;
     if (!FR.dead) return;
-    const u = (typeof firebase !== 'undefined' && firebase.auth) ? firebase.auth().currentUser : null;
+    const u = SlotAuth.user();
     if (u && u.uid === currentUser) friendsSubscribe(); else friendsRetrySoon();
   }, 5000);
 }

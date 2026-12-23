@@ -1,8 +1,31 @@
 # SlotOK Casino — notes for Claude
 
-Vanilla-JS app: `index.html` + `style.css` + `app.js`, using the Firebase
-Realtime Database from the client, plus Vercel functions in `api/` (server
-games, login, rewards). Deployed on Vercel from the `main` branch.
+Vanilla-JS app: `index.html` + `style.css` + `app.js`, plus Vercel functions in
+`api/` (database gateway, server games, login, rewards) and a Supabase Postgres.
+Deployed on Vercel from the `main` branch.
+
+## Database: a JSON tree in Supabase (since December 2026)
+
+The app still thinks in Firebase terms (`db.ref('users/ann/balance').set(…)`),
+but there is no Firebase database any more:
+
+- **Browser:** `db-client.js` — `SlotDB` (`db` in app code; `on/once/set/update/
+  push/transaction/onDisconnect`, `orderBy*` queries) and `SlotAuth` (session).
+  Increments are `SlotDB.inc(n)`, server time is `SlotDB.NOW`.
+- **Gateway:** `api/db.js` takes batches of reads/writes and checks
+  `database.rules.json` with `lib/rules.js`.
+- **Server code:** `lib/db.js` — `dbGet/dbSet/dbUpdate/dbPush/dbTransaction/…`.
+- **Storage:** `supabase/migrations/0001_rt_store.sql` — table `rt.nodes`
+  (path → leaf) and SQL functions. Change notifications carry only paths (Supabase
+  Realtime broadcast); values are re-read through the gateway.
+- **Path/ordering rules shared by all of it:** `shared/tree.js`.
+- **Top-level nodes that are listened to as a whole** are listed in
+  `TREE.ROOTS` and `rt.is_root`; server-only journals in `rt.is_quiet`.
+- **Tests:** `scripts/_memdb.js` is an in-memory twin of the SQL.
+  `selfcheck-sql.js` compares them on random steps (needs
+  `TEST_DATABASE_URL`, runs in CI), `selfcheck-db-client.js` runs several fake
+  browsers over a bad network. Changing SQL means changing the twin too, and
+  applying the migration to the real project.
 
 ## `app.js` is generated — edit `src/app/*.js`
 
@@ -63,7 +86,7 @@ a game rebalance, a UI change) — add an entry to `BUILTIN_CHANGELOG` in
 in-app "Оновлення" list under Home → Новини → Оновлення (`loadChangelog()`).
 
 - Bump `CURRENT_VERSION` (right above the array) to match the new entry's
-  `version`, so the "NEW" badge and Firebase auto-seed (`seedChangelogIfAdmin`)
+  `version`, so the "NEW" badge and database auto-seed (`seedChangelogIfAdmin`)
   stay correct.
 - Add the new entry as the **first** element of the array, with a real fixed
   date (`Date.UTC(year, monthIndex, day)` — `monthIndex` is 0-based) rather
@@ -84,17 +107,17 @@ merged into `BUILTIN_CHANGELOG`. Don't recreate a second changelog surface —
 ## Security model (since the October 2026 audit — see SECURITY.md)
 
 - **Login** goes through `api/auth.js` (server checks the password, returns a
-  Firebase custom token, uid = nick). There is no in-browser fallback any
-  more (it read password hashes from the DB): without
-  `FIREBASE_SERVICE_ACCOUNT_KEY` the API answers 503 and login is unavailable.
+  signed session token, `lib/session.js`; 2 h life, silently refreshed for 30
+  days, revoked by a password change). Without `SUPABASE_SECRET_KEY` the API
+  answers 503 and login is unavailable. The owner nick can only be registered
+  with the password from `OWNER_PASSWORD`.
 - **Password hashes** live only in `user_secrets/<nick>` (server-only, no
   browser access even for admins) via `lib/secrets.js`; the rules forbid
   writing `pass`/`securityAnswerHash` into `users/`. Anything password-related
   (login, register, reset, admin reset, nick check) goes through `api/auth.js`.
-  Legacy copies in `users/` are moved by `scripts/migrate-secrets.js`
-  (dry-run by default, `--apply` to write — only the owner runs it).
 - **Database rules** are generated: edit `scripts/build-rules.js`, run
-  `npm run build:rules`, and `npm test` (includes an emulator test). There is
+  `npm run build:rules`, and `npm test`. They ship with the deploy, nothing to
+  publish separately. There is
   ONE rules file, `database.rules.json`, closed by default: anonymous users
   read only `win_feed`/`casino_stats`; never add `.read: true` or an
   unauthenticated `.write`. A new top-level DB node must be added there, or it
@@ -114,28 +137,26 @@ in `src/app/44-rooms.js` (`roomApi`, `roomLobby`, `roomWatch`, `ROOM_HOOKS`).
 Mass games (Bingo, Quiz battle, Battle royale) set `lobbyMs`/`minPlayers`
 and are joined with action `quick` (same bet → same table).
 Tests: `scripts/selfcheck-room-api.js`. New DB nodes need
-`scripts/build-rules.js` and the owner must republish the rules.
+`scripts/build-rules.js`.
 
 ## Shared scheduled games — `api/live.js`
 
 Wheels on a fixed schedule (`w5/w10/w15/w30`, roulette `r60`) and the live
 Crash live in `lib/live.js`. Round results are `HMAC(secret, "<game>:<n>")`
-(secret derived from the service-account key), the hash is shown before and
+(secret derived from `SUPABASE_SECRET_KEY`), the hash is shown before and
 the seed after. Settlement is lazy: every `api/live` call first pays the
 caller's finished rounds (`live_open` → `live_paid`), so nothing needs a cron.
 Tests: `scripts/selfcheck-live-api.js`.
 
-## Local stack for online games (`npm run dev`)
+## Local stack (`npm run dev`)
 
-`scripts/dev-stack.js` starts the Firebase emulators (Auth :9099, Realtime
-Database :9000 with `database.rules.json`) and serves the site plus `api/*.js`
-on http://localhost:8123. The page connects to the emulators by itself
-(`window.SLOTOK_EMULATOR`, injected only by the dev server), and the server
-side switches to them via `lib/emulator.js` (env
-`FIREBASE_DATABASE_EMULATOR_HOST`, ignored on Vercel). Sign-up/login work
-through `api/auth.js` as in prod. Use it to test multiplayer with several
-Playwright contexts; the admin REST shortcut is `?access_token=owner`.
-Needs Java and `npx firebase-tools` (first run downloads it).
+`scripts/dev-stack.js` serves the site and `api/*.js` on http://localhost:8123
+with the in-memory database and a tiny Realtime websocket — plain Node, nothing
+to install, the real database is never touched. The page finds it through
+`window.SLOTOK_DB` (injected only by the dev server). Owner login:
+`theivankoo` / `owner-dev-pass` (register it once per run). For tests and manual
+edits: `GET/PUT /__db/<path>`. `DEV_DB=file.json` keeps the data between runs.
+Use it to test multiplayer with several Playwright contexts.
 
 ## Push notifications (FCM) — two manual steps left to fully activate
 

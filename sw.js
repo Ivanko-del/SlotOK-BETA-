@@ -1,5 +1,5 @@
 // No offline caching / fetch interception on purpose — the app is fully
-// dynamic (Firebase-backed), so an offline cache would just serve stale
+// dynamic (live database), so an offline cache would just serve stale
 // data. This worker exists only to receive and display push notifications
 // while the app isn't open (see requestPushPermission() in app.js for token
 // registration, and lib/fcm.js for the server-side send).

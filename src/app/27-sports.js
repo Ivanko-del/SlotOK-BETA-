@@ -25,7 +25,7 @@ function refundOpenSportBets() {
         if(!committed) return 0;
         db.ref('sport_bets/' + id + '/refundedAt').set(Date.now()).catch(() => {});
         if(amount <= 0) return 0;
-        return db.ref('users/' + me + '/balance').set(firebase.database.ServerValue.increment(amount)).then(() => amount);
+        return db.ref('users/' + me + '/balance').set(SlotDB.inc(amount)).then(() => amount);
       });
     }));
   }).then(list => {

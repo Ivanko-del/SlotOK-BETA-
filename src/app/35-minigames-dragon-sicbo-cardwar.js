@@ -40,7 +40,7 @@ async function startDragonTower() {
   // ставка раніше НЕ списувалась з балансу тут — гравець міг натиснути
   // "Старт", одразу забрати (mult=1, рівень=0) і отримати гроші нізвідки,
   // навіть не вибравши жодного яйця. Списуємо баланс так само, як інші ігри.
-  if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-bet));
+  if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
   dragonState = { active:true, level:0, bet, dragons:dragonState.dragons, cols:dragonState.cols, mult:1, server: srv.mode === 'server' };
   addWager(bet);
   document.getElementById('dragonSetup').classList.add('hidden');
@@ -125,7 +125,7 @@ async function cashoutDragon() {
     return dragonFinishUI(srv.r.payout);
   }
   const payout = Math.floor(dragonState.bet * dragonState.mult);
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(payout));
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(payout));
   userData.balance = (userData.balance||0) + payout;
   updateUI();
   dragonFinishUI(payout);
@@ -161,7 +161,7 @@ async function rollSicBo() {
   const srv = await serverPlay('sicbo', bet, sbParams);
   if(srv.mode === 'error') { btn.disabled = false; return; }
   if(srv.mode !== 'server') {
-    db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-bet));
+    db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
     userData.balance = (userData.balance||0) - bet; updateUI();
   }
   addWager(bet);
@@ -194,7 +194,7 @@ async function rollSicBo() {
     document.getElementById('sicboResult').style.color = win?'var(--pos)':'var(--neg)';
     if(win) {
       if(srv.mode !== 'server') {
-        db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(payout));
+        db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(payout));
         userData.balance=(userData.balance||0)+payout; updateUI();
       }
       triggerWinReaction(payout,'Sic Bo');
@@ -221,7 +221,7 @@ async function playCardWar() {
   const srv = await serverPlay('cardwar', bet, {});
   if(srv.mode === 'error') { btn.disabled = false; return; }
   if(srv.mode !== 'server') {
-    db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-bet));
+    db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
     userData.balance = (userData.balance||0) - bet; updateUI();
   }
   addWager(bet);
@@ -243,7 +243,7 @@ async function playCardWar() {
     document.getElementById('cwResult').style.color=p.rank>d.rank?'var(--pos)':p.rank<d.rank?'var(--neg)':'var(--accent)';
     if(payout>0) {
       if(srv.mode !== 'server') {
-        db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(payout));
+        db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(payout));
         userData.balance=(userData.balance||0)+payout; updateUI();
       }
       if(p.rank>d.rank) triggerWinReaction(payout,'Card War');

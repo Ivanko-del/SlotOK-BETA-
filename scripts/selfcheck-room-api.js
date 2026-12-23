@@ -326,7 +326,7 @@ const rng = { int: (a, b) => crypto.randomInt(a, b) };
       const st = x.state, I = RG.ROOM_GAMES.durak._internal;
       const open = st.table.findIndex((p) => !p.d);
       if (st.defender === seat && open >= 0) { const c = st.hands[seat].find((c) => I.beats(st.table[open].a, c, st.trump)); return c ? { a: "defend", i: open, card: c } : { a: "take" }; }
-      if (st.attacker === seat && !st.table.length) return { a: "attack", card: st.hands[seat][0] };
+      if (st.attacker === seat && !st.table.length) return { a: "attack", card: st.hands[seat][Math.floor(Math.random() * st.hands[seat].length)] }; // навмання: інакше боти можуть ходити по колу
       if (st.defender !== seat && !st.out[seat] && st.table.length && open < 0 && !st.passed.includes(seat)) return { a: "pass" };
       return null;
     },
@@ -360,7 +360,8 @@ const rng = { int: (a, b) => crypto.randomInt(a, b) };
     const ft = full(tid);
     assert.strictEqual(ft.status, "finished", game + " дограно");
     const paidT = Object.values(ft.result.payouts).reduce((a, b) => a + b, 0);
-    assert.ok(paidT <= 1140 && paidT >= 1138, game + ": банк 1200 мінус 5%: " + paidT);
+    if (ft.result.draw) assert.strictEqual(paidT, 1200, game + ": нічия — ставки назад без комісії");
+    else assert.ok(paidT <= 1140 && paidT >= 1138, game + ": банк 1200 мінус 5%: " + paidT);
     assert.strictEqual(["ann", "ben", "cid"].reduce((a, n) => a + bal(n), 0), t0 + paidT);
   }
 

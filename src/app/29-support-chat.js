@@ -577,7 +577,7 @@ async function aiSupportReply(userMsg) {
       text: `Гравець @${currentUser} задав питання у чаті підтримки: "${userMsg}" — AI не зміг відповісти впевнено.`,
       ts: Date.now()
     });
-    db.ref('users/theivankoo/pmUnread').set(firebase.database.ServerValue.increment(1));
+    db.ref('users/theivankoo/pmUnread').set(SlotDB.inc(1));
   }
 }
 

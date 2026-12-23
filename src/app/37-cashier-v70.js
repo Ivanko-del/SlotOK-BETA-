@@ -872,8 +872,8 @@ function moveBetweenCards(fromId, toId, amount) {
   // вузол, update() залишив би там лише другий приріст і сума подвоїлась би.
   if(pFrom === pTo) { notify('Не вдалося визначити картки', 'error'); return false; }
   var updates = {};
-  updates[pFrom] = firebase.database.ServerValue.increment(-amount);
-  updates[pTo]   = firebase.database.ServerValue.increment(amount);
+  updates[pFrom] = SlotDB.inc(-amount);
+  updates[pTo]   = SlotDB.inc(amount);
   db.ref('users/' + currentUser).update(updates);
   // локально теж — щоб панель не блимала старими числами до відповіді Firebase
   _applyLocalCardDelta(fromId, -amount);

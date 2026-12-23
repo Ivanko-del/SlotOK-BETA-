@@ -184,7 +184,7 @@ function startHorseRace() {
   const b = validateBet(document.getElementById('betAmountHR').value);
   if(!b) return;
   hrBet = b; hrRacing = true;
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-b));
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-b));
   addWager(b); trackQuest('totalGames',1); trackLbStat('wager',b); trackLbStat('games',1);
   document.getElementById('hrStartBtn').disabled = true;
   document.getElementById('hrStatus').textContent = '🏇 Гонка почалась!';
@@ -219,7 +219,7 @@ function startHorseRace() {
         // Cap max payout at 8x to prevent abuse on low-odds horses
         const rawWin = Math.floor(hrBet * HORSES[winner].odds);
         const winAmt = Math.min(rawWin, hrBet * 8);
-        db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(winAmt));
+        db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(winAmt));
         trackLbStat('wins', winAmt);
         notify('🏆 '+HORSES[winner].emoji+' переміг! +'+formatNumber(winAmt)+'₴ (×'+HORSES[winner].odds+')', 'success');
         addToHistory('Гонки: +'+winAmt+' (×'+HORSES[winner].odds+')');
@@ -260,7 +260,7 @@ function spinColorWheel() {
   colorBetAmt = b;
   document.getElementById('colorSpinBtn').disabled = true;
   document.getElementById('colorSpinBtn').textContent = '🎡 Крутимо...';
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-b));
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-b));
   addWager(b); trackQuest('totalGames',1); trackLbStat('wager',b); trackLbStat('games',1);
   // Result: 47% red, 47% green, 6% white
   const r = Math.random();
@@ -287,7 +287,7 @@ function spinColorWheel() {
       const won = result === colorChoice;
       if(won) {
         const w = Math.floor(b*mult);
-        db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(w));
+        db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(w));
         notify('🎨 +'+formatNumber(w)+'₴ (×'+mult+')', 'success');
         addToHistory('ColorBet: +'+w+' ('+result+')');
         trackLbStat('wins',w); updateStreak(true);

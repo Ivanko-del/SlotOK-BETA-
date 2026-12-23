@@ -154,7 +154,7 @@ async function claimWelcomeBackBonus(bonus) {
   const srv = await serverReward('welcomeBack');
   if(srv.mode === 'error') { closeModal('welcomeBack'); return; }
   if(srv.mode === 'server') bonus = srv.r.amount;
-  else db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(bonus));
+  else db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(bonus));
   pushCardTx(currentUser, {dir:'in', amount:bonus, title:'Бонус повернення', subtitle:'Ми скучили!', icon:'🥺'}, getActiveCardId());
   notify('🎁 +₴'+formatNumber(bonus)+' — з поверненням!', 'success');
   spawnWinCoins(bonus);
@@ -276,10 +276,10 @@ function openMysteryBox() {
 
   db.ref('users/'+currentUser+'/mysteryBoxClaimed').set(true);
   if(chosen.type === 'cash') {
-    db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(chosen.amount));
+    db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(chosen.amount));
     pushCardTx(currentUser, {dir:'in', amount:chosen.amount, title:'Mystery Box', subtitle:'Нагорода новачка', icon:'🎁'}, getActiveCardId());
   } else if(chosen.type === 'spins') {
-    db.ref('users/'+currentUser+'/freeSlots').set(firebase.database.ServerValue.increment(chosen.amount));
+    db.ref('users/'+currentUser+'/freeSlots').set(SlotDB.inc(chosen.amount));
   } else if(chosen.type === 'vip') {
     db.ref('users/'+currentUser+'/vipGiftUntil').set(Date.now() + chosen.amount * 86400000);
   }

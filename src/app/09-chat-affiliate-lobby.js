@@ -189,7 +189,7 @@ function claimAffiliateEarnings(earnedTotal) {
   const pending = Math.floor(earnedTotal - claimed);
   if(pending <= 0) return notify('Немає нарахувань для отримання', 'info');
   db.ref('users/'+currentUser).update({
-    balance: firebase.database.ServerValue.increment(pending),
+    balance: SlotDB.inc(pending),
     affClaimed: earnedTotal
   });
   playSound('win');

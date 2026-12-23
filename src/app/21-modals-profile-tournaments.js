@@ -251,10 +251,10 @@ function adminManualDeposit() {
   var note = (document.getElementById('adminDepNote').value||'Ручне нарахування').trim();
   if(!user||!amt) return notify('Введіть нік і суму','error');
   logAdminBalance('manual_deposit', user, amt, note);
-  db.ref('users/'+user+'/balance').set(firebase.database.ServerValue.increment(amt));
+  db.ref('users/'+user+'/balance').set(SlotDB.inc(amt));
   db.ref('users/'+user+'/history').push({text:(amt>0?'✅ ':'❌ ')+note+': '+(amt>0?'+':'')+amt+'₴', date:Date.now()});
   db.ref('pm/'+user+'/'+db.ref().push().key).set({from:'🏦 Admin',to:user,text:(amt>0?'✅ Нараховано +'+amt+'₴':'⚠️ Списано '+Math.abs(amt)+'₴')+'. '+note,ts:Date.now()});
-  db.ref('users/'+user+'/pmUnread').set(firebase.database.ServerValue.increment(1));
+  db.ref('users/'+user+'/pmUnread').set(SlotDB.inc(1));
   notify((amt>0?'✅':'⚠️')+' '+user+' '+(amt>0?'+':'')+amt+'₴','success');
 }
 function adminSetJackpot() {
@@ -299,7 +299,7 @@ function adminForceJackpot() {
     var winner = prompt('Нік переможця:');
     if(!winner) return;
     logAdminBalance('force_jackpot', winner, amt, 'Джекпот призначено вручну');
-    db.ref('users/'+winner+'/balance').set(firebase.database.ServerValue.increment(amt));
+    db.ref('users/'+winner+'/balance').set(SlotDB.inc(amt));
     db.ref('jackpot/amount').set(0);
     db.ref('pm/'+winner+'/'+db.ref().push().key).set({from:'🎰 Jackpot',to:winner,text:'🎰 ДЖЕКПОТ! Вам нараховано ₴'+formatNumber(amt)+'!',ts:Date.now()});
     notifyBot('player-ping', null, { to: winner, kind: 'jackpot', ref: { amount: amt } });
@@ -323,7 +323,7 @@ function adminStartLottery() {
     if(!tickets.length) return notify('Немає квитків','error');
     var winner = tickets[Math.floor(Math.random()*tickets.length)][1].user;
     var prize = data.pool||0;
-    db.ref('users/'+winner+'/balance').set(firebase.database.ServerValue.increment(prize));
+    db.ref('users/'+winner+'/balance').set(SlotDB.inc(prize));
     db.ref('lottery_history').push({winner:winner,prize:prize,ts:Date.now()});
     db.ref('lottery/'+weekKey+'/drawn').set(true);
     db.ref('pm/'+winner+'/'+db.ref().push().key).set({from:'🎟️ Лотерея',to:winner,text:'🎟️ ВИГРАШ! ₴'+formatNumber(prize)+'!',ts:Date.now()});
@@ -377,7 +377,7 @@ function sendMassPm() {
     Object.keys(users).forEach(u=>{
       if(u===currentUser) return;
       batch['pm/'+u+'/'+db.ref().push().key] = {from:'🔔 SlotOK Admin', to:u, text:msg, ts:Date.now()};
-      batch['users/'+u+'/pmUnread'] = firebase.database.ServerValue.increment(1);
+      batch['users/'+u+'/pmUnread'] = SlotDB.inc(1);
     });
     db.ref().update(batch).then(()=>{
       notify('📨 Розіслано '+Object.keys(users).length+' гравцям!','success');
@@ -721,7 +721,7 @@ function sendAdminSupportReply() {
   if(!txt || !admSupportUser) return;
   inp.value = '';
   db.ref('support_chats/'+admSupportUser).push({text:txt, sender:'admin', time:Date.now()});
-  db.ref('users/'+admSupportUser+'/supportUnread').set(firebase.database.ServerValue.increment(1));
+  db.ref('users/'+admSupportUser+'/supportUnread').set(SlotDB.inc(1));
 }
 
 // ── ADMIN PANEL INIT (called once per open) ──
@@ -924,14 +924,14 @@ function approveDeposit(id, user) {
   db.ref('deposit_requests/'+id).update({status:'done', approvedAt:Date.now(), approvedBy:currentUser});
   db.ref('users/'+user).update({supporter:true, supporterAt:Date.now()});
   db.ref('pm/'+user+'/'+db.ref().push().key).set({from:'🏦 SlotOK', to:user, text:'Дякуємо за підтримку SlotOK! У вашому профілі з\'явився значок «Підтримав проєкт». Донат не змінює ігровий баланс.', ts:Date.now()});
-  db.ref('users/'+user+'/pmUnread').set(firebase.database.ServerValue.increment(1));
+  db.ref('users/'+user+'/pmUnread').set(SlotDB.inc(1));
   notify('Донат підтверджено, гравцю '+user+' видано значок підтримки', 'success');
 }
 
 function rejectDeposit(id, user) {
   db.ref('deposit_requests/'+id).update({status:'rejected', rejectedAt:Date.now()});
   if(user) db.ref('pm/'+user+'/'+db.ref().push().key).set({from:'🏦 SlotOK', to:user, text:'❌ Вашу заявку про донат не підтверджено. Зверніться до підтримки.', ts:Date.now()});
-  if(user) db.ref('users/'+user+'/pmUnread').set(firebase.database.ServerValue.increment(1));
+  if(user) db.ref('users/'+user+'/pmUnread').set(SlotDB.inc(1));
   notify('Депозит відхилено', 'info');
 }
 

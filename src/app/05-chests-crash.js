@@ -7,7 +7,7 @@ async function startChests(){
     if(!b) return; 
     // Із сервером ставка списується при відкритті скрині (api/play «chests»).
     const serverMode = await serverAuthEnabled();
-    if(!serverMode) db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-b));
+    if(!serverMode) db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-b));
     const g = document.getElementById('chestsGrid'); 
     g.innerHTML = ""; 
     for(let i=0; i<3; i++){ 
@@ -31,7 +31,7 @@ async function startChests(){
             // 40% × 2.4 = 96% (було × 2.5 = рівно 100%, без переваги закладу)
             w = Math.random() > 0.6 ? Math.floor(b*2.4) : 0; 
             d.textContent = w ? "💰" : "💨"; 
-            if(w){ db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(w)); playSound('win'); notify(`+${w} ₴`, "success"); addToHistory(`Chests: +${w}`); } 
+            if(w){ db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(w)); playSound('win'); notify(`+${w} ₴`, "success"); addToHistory(`Chests: +${w}`); } 
             else { playSound('click'); }
             Array.from(g.children).forEach(c => c.onclick = null);
         }; 
@@ -149,7 +149,7 @@ function startCrashLegacy() {
     if(!b) return;
     if(crashInt) { clearInterval(crashInt); crashInt = null; }
     crashActiveBet = b;  // зберігаємо ставку — не читаємо input під час гри
-    db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-b));
+    db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-b));
     addWager(b);
     trackQuest('totalGames', 1);
     trackQuest('weekWager', b);
@@ -212,7 +212,7 @@ async function cashoutCrash() {
     const mult = parseFloat(document.getElementById('crashDisplay').textContent);
     const w = Math.floor(b * mult); 
     // ServerValue.increment — безпечно від race condition
-    db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(w));
+    db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(w));
     trackQuest('crashCashouts', 1);
     trackLbStat('wins', w); trackLbStat('profit', w - b);
     notify(`🚀 Виведено: +${w} ₴`, "success"); 

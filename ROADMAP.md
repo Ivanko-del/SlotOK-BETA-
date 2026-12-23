@@ -32,9 +32,9 @@
 
 **Стан:** уся ігрова логіка, RNG, бонуси, VIP і Battle Pass рахуються в
 `app.js` і пишуть `users/<нік>/balance` прямо з браузера. Після аудиту
-(SECURITY.md) є серверний вхід (`api/auth.js`, Firebase custom token), правила
-бази (`scripts/build-rules.js` → `database.rules*.json`), адмін-клієнт бази з
-`dbTransaction` (`lib/firebase.js`) — тобто фундамент для серверного гаманця.
+(SECURITY.md) є серверний вхід (`api/auth.js`, `lib/session.js`), правила
+бази (`scripts/build-rules.js` → `database.rules.json`), серверний клієнт бази з
+`dbTransaction` (`lib/db.js`) — тобто фундамент для серверного гаманця.
 
 **Зроблено:** серверний гаманець `api/play.js` + `lib/games.js`; на сервері
 Dice, Limbo (v102), Sic Bo, Card War, Plinko, Keno, Scratch, Penalty, Archery,
@@ -120,7 +120,7 @@ Blackjack (v107). Бонуси, кешбек, нагороди Battle Pass, VIP-
 
 ## 3. Мультиплеєр: полагодити або переписати
 
-**Стан:** `mp_rooms` у Firebase, `loadMpRooms()`, `mpRoomId`/`mpIsHost`
+**Стан:** `mp_rooms` у базі, `loadMpRooms()`, `mpRoomId`/`mpIsHost`
 (`app.js` ~10855–11250). Кімнати монополії.
 
 **Що робити:** спершу з'ясувати, що саме ламається (хост вийшов? гонка при
@@ -186,9 +186,6 @@ selfcheck-ом, бо бот тестується лише ним.
 ---
 
 ## 8. FCM push — лишилось два ключі власника
-
-(`FIREBASE_SERVICE_ACCOUNT_KEY` тепер потрібен ще й для безпеки — серверного
-входу і закритих правил бази; порядок вмикання — DEPLOY.md, розділ 2.)
 
 Код готовий і чекає (`app.js` `registerFcmToken()`, `lib/fcm.js`, `sw.js`).
 Потрібні два значення, які може створити лише власник проєкту:

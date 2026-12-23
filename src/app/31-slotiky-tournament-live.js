@@ -64,7 +64,7 @@ async function buySlotiky(n) {
   if(srv.mode === 'legacy') {
     const tx = await db.ref('users/' + currentUser + '/balance').transaction(b => (b == null || b < pack.price) ? undefined : b - pack.price);
     if(!tx.committed) return notify('Недостатньо коштів', 'error');
-    await db.ref('users/' + currentUser + '/slotiky').set(firebase.database.ServerValue.increment(n));
+    await db.ref('users/' + currentUser + '/slotiky').set(SlotDB.inc(n));
     addToHistory('Куплено ' + n + ' ' + slotikyWord(n) + ': -' + formatNumber(pack.price) + '₴');
   }
   userData.slotiky = srv.mode === 'server' ? srv.r.slotiky : (userData.slotiky || 0) + n;
@@ -180,7 +180,7 @@ async function buyShopItem(itemId) {
       ? { boughtAt: now, expires: Math.max((items[itemId] || {}).expires || 0, now) + it.days * 86400000 }
       : { boughtAt: now };
     await db.ref('users/' + currentUser + '/slotikyItems/' + itemId).set(rec);
-    if(it.counter) await db.ref('users/' + currentUser + '/' + it.counter).set(firebase.database.ServerValue.increment(it.qty));
+    if(it.counter) await db.ref('users/' + currentUser + '/' + it.counter).set(SlotDB.inc(it.qty));
     items[itemId] = rec;
     userData.slotiky = have - it.price;
   } else {
@@ -229,7 +229,7 @@ async function openShopBox(tier) {
       let r = Math.random() * total, prize = box.prizes[box.prizes.length - 1];
       for(const p of box.prizes) { if(r < p.weight) { prize = p; break; } r -= p.weight; }
       win = Math.floor(box.value * prize.mult);
-      await db.ref('users/' + currentUser + '/balance').set(firebase.database.ServerValue.increment(win));
+      await db.ref('users/' + currentUser + '/balance').set(SlotDB.inc(win));
       addToHistory(box.name + ': +' + formatNumber(win) + '₴');
     }
     playSound(win >= box.value ? 'win' : 'click');
@@ -371,7 +371,7 @@ function addTournamentPoints(gameId, winAmount, multiplier) {
         const tGame = TOURNEY_GAMES.find(g=>g.game===gameId);
         const pts = tGame ? Math.floor((winAmount || 0) * tGame.pointMult / 100) : Math.floor((winAmount||0)/100);
         if(pts > 0) {
-          db.ref('tournament_scores/'+tid+'/'+currentUser).set(firebase.database.ServerValue.increment(pts));
+          db.ref('tournament_scores/'+tid+'/'+currentUser).set(SlotDB.inc(pts));
           // Brief notification
           const t = document.createElement('div');
           t.className = 'toast success';
