@@ -209,11 +209,15 @@ function build() {
     promo_redemptions: { ".read": false, ".write": false },
     // Хто володіє Telegram-чатом, вирішує сервер; клієнт може лише відв'язати свій.
     telegram_links: { ".read": false, $chat: { ".write": "auth != null && !newData.exists() && data.val() === auth.uid" } },
+    // Чий це Google-акаунт (lib/social-login.js) — лише сервер.
+    google_links: { ".read": false, ".write": false },
+    // Звідки приходять гравці (lib/sources.js): пише сервер, дивиться адмін.
+    stats_src: { ".read": isAdmin, ".write": false },
     telegram_link_tokens: {
       ".read": false,
       $t: {
         ".write": "auth != null && !data.exists() && newData.exists()",
-        ".validate": "newData.child('nick').val() === auth.uid",
+        ".validate": "newData.child('nick').val() === auth.uid && $t.length >= 8",
         nick: v(safe(64)),
         createdAt: v("newData.isNumber()"),
       },

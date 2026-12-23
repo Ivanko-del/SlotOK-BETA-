@@ -80,7 +80,7 @@ function rpsServerWatch(id) {
     const oppEl = document.getElementById('rpsOpponentMove');
     if (oppEl) oppEl.textContent = RPS_EMOJI[opp] || '❓';
     showRpsResult(pvpWon(u), !!u.result.draw, my, opp, u.meta.bet, pvpPay(u));
-    roomAnnounce(u.result, u.meta.bet, 'RPS');
+    roomAnnounce(u.result, u.meta.bet, 'RPS', 'rps');
     rpsCurrentRoom = null; rpsRole = null;
   });
 }

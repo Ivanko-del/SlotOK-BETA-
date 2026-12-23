@@ -340,7 +340,8 @@ function openTelegramBot() {
 }
 
 function linkTelegram() {
-  const token = String(Math.floor(100000 + Math.random() * 900000));
+  // Код впускає в акаунт з Telegram, тож він довгий і справді випадковий.
+  const token = Array.from(crypto.getRandomValues(new Uint8Array(10)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
   db.ref('telegram_link_tokens/' + token).set({ nick: currentUser, createdAt: Date.now() });
   document.getElementById('tgLinkCode').textContent = token;
   document.getElementById('tgLinkOpenBtn').onclick = () => {
@@ -349,7 +350,9 @@ function linkTelegram() {
   document.getElementById('tgLinkModal').classList.remove('hidden');
 }
 
-function unlinkTelegram() {
+async function unlinkTelegram() {
+  const st = await socialStatus();
+  if(st && !st.password && !st.google) return notify('Спершу задай пароль — інакше в акаунт буде не зайти', 'error');
   db.ref('user_private/' + currentUser + '/telegramChatId').once('value', snap => {
     const chatId = snap.val();
     db.ref('user_private/' + currentUser + '/telegramChatId').remove();

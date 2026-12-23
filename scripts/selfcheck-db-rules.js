@@ -150,8 +150,11 @@ async function strict() {
 
   assert.strictEqual(await bob.get("support_chats/alice"), NO, "чужа підтримка");
   assert.strictEqual(await alice.get("support_chats/alice"), OK);
-  assert.strictEqual(await bob.put("telegram_link_tokens/t9", { nick: "alice", createdAt: 1 }), NO, "токен прив'язки на чужий нік");
-  assert.strictEqual(await alice.put("telegram_link_tokens/t9", { nick: "alice", createdAt: 1 }), OK);
+  assert.strictEqual(await bob.put("telegram_link_tokens/t9aaaaaa", { nick: "alice", createdAt: 1 }), NO, "токен прив'язки на чужий нік");
+  assert.strictEqual(await alice.put("telegram_link_tokens/t9aaaaaa", { nick: "alice", createdAt: 1 }), OK);
+  assert.strictEqual(await alice.put("telegram_link_tokens/123456", { nick: "alice", createdAt: 1 }), NO, "короткий код прив'язки можна перебрати");
+  assert.strictEqual(await alice.put("google_links/1", "alice"), NO, "прив'язка Google — лише сервер");
+  assert.strictEqual(await alice.put("stats_src/2026-12-23/x/v", 5), NO, "лічильник джерел — лише сервер");
   const say = (who, key, sender) => who.patch("", { [`lobby_chat/${key}`]: { sender, text: "hi" }, [`chat_rate/${sender}`]: { ".sv": "timestamp" } });
   assert.strictEqual(await say(bob, "m1", "bob"), OK, "повідомлення з міткою часу");
   assert.strictEqual(await say(bob, "m2", "bob"), NO, "друге повідомлення одразу — антиспам");
@@ -251,7 +254,7 @@ async function closedByDefault(ns) {
     "clans/z": { name: "x" }, "online/alice": true, "investPool/total": 1, "p2p_loans/z": { a: 1 }, "global_roulette/z": { a: 1 },
     "casino_stats/totalWagered": 0, "casino_events/x": { a: 1 }, "win_feed/z": { user: "eve", amount: 1 }, "chat_meta/lastClear": 1,
     "chat_rate/eve": { ".sv": "timestamp" }, "leaderboard_weekly/eve": { rank: 1 }, "lottery_history/z": { winner: "eve" },
-    "telegram_link_tokens/z": { nick: "alice", createdAt: 1 }, "minesweeper_records/easy/alice": { t: 1 },
+    "telegram_link_tokens/zzzzzzzz": { nick: "alice", createdAt: 1 }, "minesweeper_records/easy/alice": { t: 1 },
   };
   for (const [p, val] of Object.entries(anonWrites)) assert.strictEqual(await anon.put(p, val), NO, `анонім не пише в /${p}`);
   assert.strictEqual(await anon.del("telegram_links/111"), NO, "анонім не відв'язує чужий Telegram");

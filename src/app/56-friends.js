@@ -152,9 +152,8 @@ function friendsProfileButton(name) {
 }
 
 // ── Запрошення за стіл: вікно вибору друга ──
-function friendsRoomLink(game, id) { return location.origin + '/?room=' + game + ':' + id; }
 async function friendsCopyLink(game, id) {
-  const link = friendsRoomLink(game, id);
+  const link = inviteLink(game, id, inTelegram());
   try { await navigator.clipboard.writeText(link); notify('Посилання скопійовано', 'success'); }
   catch (e) { window.prompt('Скопіюй посилання:', link); }
 }
@@ -168,6 +167,10 @@ function friendsInviteOpen(game, id) {
   wrap.innerHTML = `<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="frInvT">
     <h2 class="dialog-title" id="frInvT">Запросити за стіл</h2>
     <p class="dialog-text">${escapeHtml(frGameName(game))}. Друг сам вирішить, чи заходити: ставку списують лише після його згоди.</p>
+    <div class="fr-invite-share">
+      <button type="button" class="btn btn-primary" onclick="inviteTelegram(${jsArg(game)},${jsArg(id)})"><span class="ic i-send" aria-hidden="true"></span> Telegram</button>
+      <button type="button" class="btn btn-secondary" onclick="inviteShare(${jsArg(game)},${jsArg(id)})"><span class="ic i-share" aria-hidden="true"></span> Надіслати посилання</button>
+    </div>
     <div class="list fr-invite-list">${fr.length ? fr.map((n) => `
       <div class="list-row">
         <span class="list-row-main"><span class="list-row-title">${escapeHtml(n)}${friendsIsOnline(n) ? ' <span class="badge is-pos">онлайн</span>' : ''}</span></span>

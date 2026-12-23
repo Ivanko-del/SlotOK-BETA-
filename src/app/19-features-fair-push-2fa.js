@@ -282,7 +282,6 @@ async function rollDiceFair(dir) {
   db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(win ? winAmt - bet : -bet));
   addWager(bet);
   trackLbStat('wager', bet); trackLbStat('games', 1);
-  publishLiveBet('Dice ⚖️', '🎲', bet, win ? mult : 0);
   playSound(win ? 'win' : 'loss');
   typeof dice3dRoll === 'function' && dice3dRoll(result, win);
 
@@ -318,7 +317,6 @@ async function dropPlinkoFair() {
   if(srv.mode === 'server') return animatePlinkoServerRound(bet, risk, srv.r);
   db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
   addWager(bet); trackQuest('totalGames',1);
-  publishLiveBet('Plinko ⚖️', '🔻', bet, '');
   playSound('click');
   const ball = document.getElementById('plinkoBall');
   if(ball) ball.style.display = 'block';
@@ -342,7 +340,6 @@ async function dropPlinkoFair() {
 // Раунд Plinko, який уже зіграв сервер: лише анімація й статистика.
 function animatePlinkoServerRound(bet, risk, r) {
   addWager(bet); trackQuest('totalGames',1);
-  publishLiveBet('Plinko', '🔻', bet, '');
   playSound('click');
   const ball = document.getElementById('plinkoBall');
   if(ball) {
@@ -365,7 +362,7 @@ window.rollDice = rollDiceFair;
 window.dropPlinko = dropPlinkoFair;
 
 // ╔══════════════════════════════════════════════════════════════╗
-// ║  ФІЧА 7: Автоочищення live_bets та старих чат-повідомлень  ║
+// ║  ФІЧА 7: Автоочищення старих чат-повідомлень               ║
 // ╚══════════════════════════════════════════════════════════════╝
 function startAutoCleanup() {
   // Run every 10 minutes
@@ -375,21 +372,8 @@ function startAutoCleanup() {
 }
 
 async function runCleanup() {
-  const cutoff = Date.now() - 30 * 60 * 1000; // keep last 30 minutes
   const chatCutoff = Date.now() - 6 * 60 * 60 * 1000; // keep last 6 hours of chat
   let cleaned = 0;
-
-  // Clean live_bets older than 30 min
-  db.ref('live_bets').orderByChild('ts').endAt(cutoff).once('value', snap => {
-    const data = snap.val();
-    if(!data) return;
-    const keys = Object.keys(data);
-    if(keys.length < 50) return; // keep at least 50 entries
-    const toDelete = keys.slice(0, keys.length - 50);
-    const updates = {};
-    toDelete.forEach(k => { updates['live_bets/' + k] = null; cleaned++; });
-    if(Object.keys(updates).length) db.ref().update(updates);
-  });
 
   // Чати чистить лише адмін: раніше кожен гравець раз на 10 хв качав увесь
   // global_chat і lobby_chat, а строгі правила й не дадуть гравцю видаляти чуже.

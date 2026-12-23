@@ -113,7 +113,6 @@ async function startCrashServer(b) {
     trackQuest('totalGames', 1);
     trackQuest('weekWager', b);
     trackLbStat('wager', b); trackLbStat('games', 1);
-    publishLiveBet('Краш','🚀', b, '');
     document.getElementById('crashBtn').classList.add('hidden');
     document.getElementById('crashCashoutBtn').classList.remove('hidden');
     if(autoCashoutTarget > 1) document.getElementById('crashAutoLabel').textContent = autoCashoutTarget+'x';
@@ -154,7 +153,6 @@ function startCrashLegacy() {
     trackQuest('totalGames', 1);
     trackQuest('weekWager', b);
     trackLbStat('wager', b); trackLbStat('games', 1);
-    publishLiveBet('Краш','🚀', b, '');
     document.getElementById('crashBtn').classList.add('hidden'); 
     document.getElementById('crashCashoutBtn').classList.remove('hidden'); 
     let m = 1.00; 

@@ -17,6 +17,7 @@
             : /^de/.test(l) ? 'de' : 'en';
           ls.setItem('slotok_lang', want);
         }
+        if (want !== here) try { sessionStorage.setItem('slotok_ref', document.referrer); } catch (e) {} // звідки прийшов — до переходу
         if (want !== here) location.replace((want === 'uk' ? '/' : '/' + want + '/') + location.search + location.hash);
       } catch (e) {}
     })();
@@ -1575,7 +1576,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="M2 10h20"/></svg>
           <span>Karte</span>
         </button>
-        <button class="ks-seg-btn" id="ctb-deposit" onclick="switchCashierTab('deposit',this)">
+        <button class="ks-seg-btn no-tg" id="ctb-deposit" onclick="switchCashierTab('deposit',this)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
           <span>Spende</span>
         </button>
@@ -2073,7 +2074,7 @@
       </section>
 
       <div class="ks-btn-row" style="margin-bottom:14px;">
-        <button class="ks-btn is-primary" onclick="switchTab('cashier')">
+        <button class="ks-btn is-primary no-tg" onclick="switchTab('cashier')">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="M2 10h20"/></svg>
           Spende
         </button>
@@ -2169,8 +2170,8 @@
           <button type="button" class="list-row menu-item" onclick="switchTab('lottery')"><span class="menu-ic">🎟️</span><span class="list-row-main"><span class="list-row-title">Lotterie</span></span><span class="ic i-chevron-right list-row-end" aria-hidden="true"></span></button>
           <button type="button" class="list-row menu-item" onclick="switchTab('investpool')"><span class="menu-ic">📈</span><span class="list-row-main"><span class="list-row-title">Investment-Pool</span></span><span class="ic i-chevron-right list-row-end" aria-hidden="true"></span></button>
       </nav>
-      <div class="section-header"><span>Projekt unterstützen</span></div>
-      <a class="btn btn-secondary" href="https://send.monobank.ua/jar/3iLuXEs9Uz" target="_blank" rel="noopener">💜 Für SlotOK-Updates spenden</a>
+      <div class="section-header no-tg"><span>Projekt unterstützen</span></div>
+      <a class="btn btn-secondary no-tg" href="https://send.monobank.ua/jar/3iLuXEs9Uz" target="_blank" rel="noopener">💜 Für SlotOK-Updates spenden</a>
     </div>
 
     <!-- ===== КЛАНИ ===== -->
@@ -2639,6 +2640,12 @@
           <span class="settings-text"><span class="settings-label">Telegram</span><span class="settings-sub" id="tgLinkStatus">Nicht verknüpft</span></span>
           <button type="button" class="btn btn-secondary btn-sm btn-inline" id="tgLinkBtn" onclick="linkTelegram()">Verknüpfen</button>
         </div>
+        <div class="settings-row hidden" id="googleLinkRow">
+          <span class="settings-icon"><span class="ic i-key" aria-hidden="true"></span></span>
+          <span class="settings-text"><span class="settings-label">Google</span><span class="settings-sub" id="googleLinkStatus"></span></span>
+          <span id="googleLinkBox"></span>
+          <button type="button" class="btn btn-secondary btn-sm btn-inline hidden" id="googleUnlinkBtn" onclick="googleUnlink()">Trennen</button>
+        </div>
         <button type="button" class="settings-row is-link" onclick="openChangePasswordModal()">
           <span class="settings-icon">🔑</span>
           <span class="settings-text"><span class="settings-label">Passwort ändern</span></span>
@@ -3041,6 +3048,8 @@
             </div>
           </div>
         </div>
+        <h3 class="panel-title">Звідки приходять гравці · 30 днів</h3>
+        <div id="adminSources"></div>
         <!-- Casino stats grid -->
         <div class="admin-stat-grid" id="casinoStats">
           <div class="admin-stat"><div class="admin-stat-val" id="statTotalUsers">—</div><div class="admin-stat-label">Spieler</div></div>
@@ -3237,7 +3246,7 @@
         <!-- Auto cleanup -->
         <div style="background:rgb(var(--special-rgb) / 0.06);border:1px solid rgb(var(--special-rgb) / 0.2);border-radius:var(--r-lg);padding:12px;margin-bottom:10px;">
           <div style="font-size:13px;font-weight:800;color:var(--special);margin-bottom:6px;">🧹 Автоочищення</div>
-          <div style="font-size:11px;color:var(--fg-3);margin-bottom:8px;">live_bets: зберігаємо 50+ за 30хв<br>global_chat: зберігаємо 200 повідомлень<br>lobby_chat: зберігаємо 100 повідомлень</div>
+          <div style="font-size:11px;color:var(--fg-3);margin-bottom:8px;">global_chat: зберігаємо 200 повідомлень<br>lobby_chat: зберігаємо 100 повідомлень</div>
           <button onclick="runCleanup();notify('🧹 Очищення запущено','success')" class="btn-outline" style="border-color:var(--special);color:var(--special);font-size:12px;padding:8px;">🧹 Запустити зараз</button>
         </div>
 
@@ -3826,11 +3835,14 @@
           <button type="button" class="seg-item auth-tab-btn active" id="authTabLogin" role="tab" onclick="switchAuthTab('login')"><span class="seg-label">Anmelden</span></button>
           <button type="button" class="seg-item auth-tab-btn" id="authTabReg" role="tab" onclick="switchAuthTab('reg')"><span class="seg-label">Registrieren</span></button>
         </div>
+        <div class="note auth-invite hidden" id="authInvite" role="status"></div>
+        <div class="note hidden" id="socBusy" role="status"></div>
         <div class="auth-error note is-neg" id="authError" role="alert"></div>
 
         <!-- ВХІД -->
         <form id="loginForm" class="auth-form" onsubmit="event.preventDefault();authLogin();" novalidate>
           <h2 class="auth-title">Willkommen zurück</h2>
+          <p class="auth-sub hidden" id="socHint"></p>
           <label class="field">
             <span class="field-label">Nickname</span>
             <input class="auth-input" id="loginName" autocomplete="username" autocapitalize="off" spellcheck="false" required
@@ -3927,8 +3939,36 @@
           <div class="auth-links"><span>Schon ein Konto? <button type="button" class="link-btn" onclick="switchAuthTab('login')">Anmelden</button></span></div>
         </form>
 
-        <div class="auth-or"><span>oder</span></div>
-        <button type="button" class="btn btn-ghost auth-demo" onclick="startDemoMode()"><span class="ic i-play" aria-hidden="true"></span> Ohne Registrierung ausprobieren</button>
+        <!-- ПЕРШИЙ ВХІД ЧЕРЕЗ TELEGRAM / GOOGLE -->
+        <form id="socForm" class="auth-form hidden" onsubmit="event.preventDefault();socRegister();" novalidate>
+          <h2 class="auth-title">Noch ein Schritt, dann geht’s los</h2>
+          <p class="auth-sub" id="socWho"></p>
+          <label class="field">
+            <span class="field-label">Nickname</span>
+            <input class="auth-input" id="socName" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="20" required aria-describedby="socNameHint">
+            <span class="field-hint" id="socNameHint">3–20 Zeichen, ohne Leerzeichen — so sehen dich die anderen am Tisch</span>
+          </label>
+          <label class="field">
+            <span class="field-label">Geburtsdatum</span>
+            <input class="auth-input" id="socBirth" type="date" autocomplete="bday" required min="1900-01-01" onchange="socConsentText()" aria-describedby="socBirthHint">
+            <span class="field-hint" id="socBirthHint">SlotOK ist verfügbar ab <span data-min-age>13</span> Jahren, das Casino — ab 18. Das Datum sieht nur der Server, andere Spieler nicht.</span>
+          </label>
+          <label class="auth-consent" for="socConsent">
+            <input type="checkbox" id="socConsent" required>
+            <span id="socConsentText"></span>
+          </label>
+          <button type="submit" class="btn btn-primary btn-lg auth-btn-main" id="socBtn">Konto erstellen</button>
+          <div class="auth-links"><button type="button" class="link-btn" onclick="socHaveAccount()">Ich habe schon ein Konto</button></div>
+        </form>
+
+        <div id="authAlt">
+          <div class="auth-or"><span>oder</span></div>
+          <div class="auth-soc">
+            <div id="socGoogle"></div>
+            <button type="button" class="btn btn-secondary hidden" id="socTelegram" onclick="socTelegramClick()"><span class="ic i-send" aria-hidden="true"></span> In Telegram spielen</button>
+          </div>
+          <button type="button" class="btn btn-ghost auth-demo" onclick="startDemoMode()"><span class="ic i-play" aria-hidden="true"></span> Ohne Registrierung ausprobieren</button>
+        </div>
       </section>
 
 <nav class="auth-legal-links" aria-label="Rechtliche Informationen">

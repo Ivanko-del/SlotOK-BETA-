@@ -90,7 +90,7 @@ function frUpdate(u) {
   frRender(pub, seat);
   if (FOUR.online.lastKey !== prev && prev !== null) playSound && playSound('click');
   frHud(u);
-  if (meta.status === 'finished' && !FOUR.online.announced) { FOUR.online.announced = true; roomAnnounce(u.result, meta.bet, 'Чотири в ряд'); }
+  if (meta.status === 'finished' && !FOUR.online.announced) { FOUR.online.announced = true; roomAnnounce(u.result, meta.bet, 'Чотири в ряд', 'fourrow'); }
 }
 function frHud(u) {
   const { meta, pub, seat, players } = u;

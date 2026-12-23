@@ -17,9 +17,10 @@
 |---|---|---|---|
 | `SUPABASE_SECRET_KEY` | Supabase → проєкт `slotok` → Project Settings → API Keys → **Secret keys** (`sb_secret_…`) | **так** | сайт відкривається, але вхід, реєстрація й база не працюють (`api/*` відповідає 503) |
 | `OWNER_PASSWORD` | придумати довгий пароль | **так (перед першим входом власника)** | нік `theivankoo` ніхто не може зареєструвати |
-| `BOT_TOKEN` | @BotFather | так (бот) | бот мовчить |
+| `BOT_TOKEN` | @BotFather | так (бот) | бот мовчить, гра в Telegram не відкривається й не впускає без пароля |
 | `WEBHOOK_SECRET` | будь-який довгий випадковий рядок; той самий передати в `setWebhook` як `secret_token` | так (бот) | вебхук відповідає 401 |
 | `ADMIN_SETUP_CODE` | будь-який довгий випадковий рядок | так (бот) | `/setadmin` не спрацює |
+| `GOOGLE_CLIENT_ID` | Google Cloud Console → Google Auth Platform → Clients → **Web application**; Authorized JavaScript origins: `https://slot-ok-beta.vercel.app` (не секрет) | ні | немає кнопки «Увійти через Google» |
 | `FIREBASE_SERVICE_ACCOUNT_KEY` | Firebase Console → Project Settings → Service Accounts → **Generate new private key** → весь JSON одним значенням | ні | лише push-сповіщення не працюють |
 
 > ⚠️ Секрети — тільки у Vercel env. Ніколи не вставляйте їх у чат, код чи issue.
@@ -44,7 +45,7 @@
 
 Перший запуск:
 1. Додати `SUPABASE_SECRET_KEY` і `OWNER_PASSWORD`, зробити Redeploy.
-2. `curl https://slot-ok-beta.vercel.app/api/auth` → `{"serverAuth":true}`.
+2. `curl https://slot-ok-beta.vercel.app/api/auth` → `"serverAuth":true`.
 3. Зареєструвати нік `theivankoo` з паролем із `OWNER_PASSWORD`.
 4. Перевірити гравцем і адміном: вхід, ставка в 2–3 іграх, чат, ПМ, клан,
    онлайн-кімната з двох пристроїв, заявка на донат, адмінка.
@@ -56,6 +57,16 @@
 - [ ] Node.js version ≥ 20 (є в `package.json` → `engines`).
 - [ ] Перевірити, що `vercel.json` застосувався: `curl -sI https://slot-ok-beta.vercel.app/ | grep -i -E "strict-transport|content-security|x-content-type"`.
 - [ ] Через тиждень подивитись у консолі браузера порушення `Content-Security-Policy-Report-Only`; коли їх немає — перенести потрібні директиви в enforced-заголовок.
+
+## 3а. Гра в Telegram (одноразово)
+
+1. `BOT_TOKEN` і `WEBHOOK_SECRET` стоять у Vercel, вебхук бота вказує на
+   `https://slot-ok-beta.vercel.app/api/telegram-webhook`.
+2. Написати боту `/menu` — він сам поставить кнопку «Грати» біля поля вводу.
+3. @BotFather → `/mybots` → бот → Bot Settings → Configure Mini App → увімкнути
+   й дати адресу `https://slot-ok-beta.vercel.app/?utm_source=telegram`. Без
+   цього не працюють посилання `t.me/<бот>?startapp=…` (запрошення за стіл), і
+   сайт сам дає замість них звичайні. Стан видно в `/api/auth`: `"app":true`.
 
 ## 4. Після деплою
 

@@ -18,7 +18,7 @@
 // ============================================================
 
 const { dbGet, dbSet, dbUpdate, dbPush, dbIncrement, dbTransaction } = require("../lib/db");
-const { sendMessage, editMessageText, answerCallbackQuery, setMyCommands, esc } = require("../lib/telegram");
+const { sendMessage, editMessageText, answerCallbackQuery, setMyCommands, setGameMenuButton, esc } = require("../lib/telegram");
 const { completeLink, unlink, resolveNick } = require("../lib/telegram-linking");
 const { startDeposit, startWithdraw, handleMoneyFlowReply, getState, clearState } = require("../lib/telegram-money-flow");
 const { approveResetRequest, tempPasswordText } = require("../lib/password-reset");
@@ -44,6 +44,7 @@ const BUTTON_COMMANDS = {
 };
 
 const PLAYER_COMMANDS = [
+  { command: "play", description: "Грати просто в Telegram" },
   { command: "balance", description: "Баланс акаунту" },
   { command: "history", description: "Останні операції" },
   { command: "me", description: "Інфо про акаунт" },
@@ -87,6 +88,18 @@ function vipLevelFor(wagered) {
 }
 
 const SITE_URL = "https://slot-ok-beta.vercel.app";
+
+// Гра як Telegram Mini App: вхід без пароля — за підписом Telegram (api/auth.js, "social").
+const GAME_URL = SITE_URL + "/?utm_source=telegram";
+function sendPlayButton(chatId, text) {
+  return sendMessage(chatId, text || "🎮 Грай просто тут — без пароля й завантажень", {
+    reply_markup: { inline_keyboard: [[{ text: "🎮 Грати", web_app: { url: GAME_URL } }]] },
+  });
+}
+async function setUpBot() {
+  await setMyCommands(PLAYER_COMMANDS);
+  await setGameMenuButton(GAME_URL);
+}
 
 function sendQuickMenu(chatId) {
   return sendMessage(chatId, "Меню швидких дій 👇", QUICK_KEYBOARD);
@@ -138,9 +151,11 @@ async function handleMessage(msg) {
   if (text.startsWith("/start")) return handleStart(chatId, text, fromUser, adminChatId);
 
   if (text === "/menu") {
-    await setMyCommands(PLAYER_COMMANDS); // cheap + idempotent, keeps the native "/" list in sync with PLAYER_COMMANDS
+    await setUpBot(); // cheap + idempotent, keeps the native "/" list in sync with PLAYER_COMMANDS
     return sendQuickMenu(chatId);
   }
+
+  if (text === "/play") return sendPlayButton(chatId);
 
   if (text.startsWith("/link")) {
     const token = text.slice("/link".length).trim();
@@ -157,6 +172,7 @@ async function handleMessage(msg) {
   if (text === "/unlink") {
     const nick = await unlink(chatId);
     if (!nick) return sendMessage(chatId, "Акаунт не був прив'язаний.");
+    if (nick.locked) return sendMessage(chatId, `Акаунт «${esc(nick.locked)}» ще без пароля, тож без Telegram у нього не зайти. Спершу задай пароль у грі: Налаштування → Змінити пароль.`);
     return sendMessage(chatId, `✅ Акаунт «${esc(nick)}» відв'язано.`, { reply_markup: { remove_keyboard: true } });
   }
 
@@ -215,7 +231,7 @@ async function handleSetAdmin(chatId, text) {
     return;
   }
   await dbSet("bot_config/adminChatId", chatId);
-  await setMyCommands(PLAYER_COMMANDS);
+  await setUpBot();
   await sendMessage(
     chatId,
     "✅ Тебе призначено адміністратором бота SlotOK.\n\nСюди приходитимуть заявки з кнопками підтвердження і повідомлення з чату підтримки (відповідай на них через Reply в Telegram — піде прямо гравцю). Команди: /help"
@@ -260,6 +276,8 @@ async function handleStart(chatId, text, fromUser, adminChatId) {
       "👋 Привіт! Це бот SlotOK. Скористайся кнопкою «Поповнити» чи «Забули пароль?» у застосунку — вона відкриє мене з потрібними деталями.",
       QUICK_KEYBOARD
     );
+    await setUpBot();
+    await sendPlayButton(chatId);
   }
 }
 
@@ -473,7 +491,7 @@ async function cmdPlayerTop(chatId) {
 function cmdPlayerHelp(chatId) {
   return sendMessage(
     chatId,
-    "🤖 <b>Команди:</b>\n💰 /balance — баланс\n📊 /history — останні операції\n🔗 /me — інфо про акаунт\n👑 /vip — мій VIP рівень\n🤝 /ref — реферальне посилання\n🏆 /top — топ гравців\n🎟️ /promo &lt;код&gt; — активувати промокод\n📥 /deposit — підтримати проєкт донатом\n/cancel — скасувати поточну дію\n/unlink — відв'язати акаунт\n/menu — показати меню"
+    "🤖 <b>Команди:</b>\n🎮 /play — грати просто в Telegram\n💰 /balance — баланс\n📊 /history — останні операції\n🔗 /me — інфо про акаунт\n👑 /vip — мій VIP рівень\n🤝 /ref — реферальне посилання\n🏆 /top — топ гравців\n🎟️ /promo &lt;код&gt; — активувати промокод\n📥 /deposit — підтримати проєкт донатом\n/cancel — скасувати поточну дію\n/unlink — відв'язати акаунт\n/menu — показати меню"
   );
 }
 

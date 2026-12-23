@@ -850,6 +850,7 @@ window.formatNumber = function(num) {
 // ===== CASHIER SUB-TABS =====
 // ============================================================
 function switchCashierTab(tab, el) {
+  if(tab === 'deposit' && inTelegram()) tab = 'card', el = null; // у Mini App донатів немає (правила Telegram: лише Stars)
   const rail = document.getElementById('cashierTabsRail');
   const btns = rail ? Array.from(rail.querySelectorAll('.ks-seg-btn')) : [];
   btns.forEach(b => b.classList.remove('is-active'));

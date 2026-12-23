@@ -134,7 +134,6 @@ async function bjDeal() {
     bjActive = true;
     addWager(b); trackQuest('totalGames', 1); trackQuest('weekWager', b);
     trackLbStat('wager', b); trackLbStat('games', 1);
-    publishLiveBet('Blackjack','🃏', b, '');
     document.getElementById('bjDealArea').classList.add('hidden');
     document.getElementById('bjActions').classList.remove('hidden');
     document.getElementById('bjResult').textContent = '';
@@ -146,7 +145,6 @@ async function bjDeal() {
   db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-b));
   addWager(b); trackQuest('totalGames', 1); trackQuest('weekWager', b);
   trackLbStat('wager', b); trackLbStat('games', 1);
-  publishLiveBet('Blackjack','🃏', b, '');
   const deck = bjCreateDeck();
   bjPlayerHand = [deck[0], deck[2]];
   bjDealerHand = [deck[1], deck[3]];

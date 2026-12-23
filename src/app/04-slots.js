@@ -45,7 +45,7 @@ async function spinSlots() {
       if(srv.r.freeSlots !== undefined) { userData.freeSlots = srv.r.freeSlots; setTimeout(updateFreeSlotsUI, 50); }
       if(srv.r.shopSpins !== undefined) { userData.shopSpins = srv.r.shopSpins; renderGameItems('slots'); }
       if(mode === 'free') notify('🎟️ Використано 1 безкоштовний спін! Залишилось: ' + (srv.r.freeSlots || 0), 'info');
-      if(mode === 'paid') { addWager(b); trackLbStat('wager', b); trackLbStat('games', 1); publishLiveBet('Slots','🎰', b, ''); if(userData.clanId) trackClanWager(b); }
+      if(mode === 'paid') { addWager(b); trackLbStat('wager', b); trackLbStat('games', 1); if(userData.clanId) trackClanWager(b); }
     } else if(mode === 'free') {
       // Fix: update locally immediately so next spin reads correct value
       userData.freeSlots = freeSp - 1;
@@ -56,7 +56,6 @@ async function spinSlots() {
       db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-b));
       addWager(b);
       trackLbStat('wager', b); trackLbStat('games', 1);
-      publishLiveBet('Slots','🎰', b, '');
       if(userData.clanId) trackClanWager(b);
     }
     trackQuest('slotsPlayed', 1);
@@ -249,7 +248,6 @@ async function spinDiamondSlots() {
     if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-b));
     addWager(b);
     trackLbStat('wager', b); trackLbStat('games', 1);
-    publishLiveBet('Diamond Rush','💎', b, '');
     if(userData.clanId) trackClanWager(b);
     trackQuest('slotsPlayed', 1);
     trackQuest('totalGames', 1);

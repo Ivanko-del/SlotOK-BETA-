@@ -225,7 +225,6 @@ function startHorseRace() {
         addToHistory('Гонки: +'+winAmt+' (×'+HORSES[winner].odds+')');
         document.getElementById('hrStatus').textContent = '🏆 '+HORSES[winner].name+' переміг! +'+formatNumber(winAmt)+'₴';
         updateStreak(true); recordBalanceHistory();
-        publishLiveBet('Скачки 🏇','🏇', hrBet, HORSES[winner].odds);
       } else {
         notify('❌ '+HORSES[winner].emoji+' '+HORSES[winner].name+' переміг. Твій кінь програв.', 'error');
         addToHistory('Гонки: -'+hrBet);

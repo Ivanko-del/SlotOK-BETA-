@@ -187,3 +187,11 @@
 
 /* Стрічка виграшів без даних (ще не завантажилась) — не показуємо порожню лінію */
 .auth-win-ticker:has(.auth-win-ticker-inner:empty) { display: none; }
+
+/* Вхід через Google і Telegram */
+.auth-soc { display: grid; gap: var(--sp-2); justify-items: center; margin-bottom: var(--sp-2); }
+.auth-soc:not(:has(> :not(.hidden):not(:empty))) { display: none; }
+.auth-soc .btn { margin: 0; }
+.auth-invite { margin-bottom: var(--sp-3); }
+/* У Mini App донатів немає: правила Telegram дозволяють там лише Stars */
+html[data-tg] .no-tg { display: none !important; }

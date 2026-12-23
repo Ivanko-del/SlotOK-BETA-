@@ -271,7 +271,6 @@ async function spinFortune(mode) {
   if(mode === 'paid') {
     addWager(b);
     trackLbStat('wager', b); trackLbStat('games', 1);
-    publishLiveBet('Колесо','🎡', b, '');
   } else {
     const key = mode === 'free' ? 'freeFortune' : 'shopFortune';
     if(srv.r[key] !== undefined) userData[key] = srv.r[key];

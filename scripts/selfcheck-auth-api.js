@@ -30,12 +30,12 @@ function call(method, body, headers = {}) {
 (async () => {
   // --- без ключа ---
   delete process.env.SUPABASE_SECRET_KEY;
-  assert.deepStrictEqual((await call("GET")).data, { serverAuth: false });
+  assert.deepStrictEqual((await call("GET")).data, { serverAuth: false, telegram: null, google: null });
   assert.strictEqual((await call("POST", { action: "login", nick: "a", password: "b" })).status, 503);
 
   // --- з ключем ---
   process.env.SUPABASE_SECRET_KEY = KEY;
-  assert.deepStrictEqual((await call("GET")).data, { serverAuth: true });
+  assert.deepStrictEqual((await call("GET")).data, { serverAuth: true, telegram: null, google: null });
   assert.strictEqual((await call("PUT")).status, 405);
   assert.strictEqual((await call("POST", { action: "nope" })).status, 400);
   for (const a of ["constructor", "__proto__", "toString"]) assert.strictEqual((await call("POST", { action: a })).status, 400, "action " + a);

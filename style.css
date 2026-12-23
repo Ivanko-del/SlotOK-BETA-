@@ -4619,6 +4619,14 @@ button.settings-row:active:not(:disabled) { transform: none; background: rgb(var
 
 /* Стрічка виграшів без даних (ще не завантажилась) — не показуємо порожню лінію */
 .auth-win-ticker:has(.auth-win-ticker-inner:empty) { display: none; }
+
+/* Вхід через Google і Telegram */
+.auth-soc { display: grid; gap: var(--sp-2); justify-items: center; margin-bottom: var(--sp-2); }
+.auth-soc:not(:has(> :not(.hidden):not(:empty))) { display: none; }
+.auth-soc .btn { margin: 0; }
+.auth-invite { margin-bottom: var(--sp-3); }
+/* У Mini App донатів немає: правила Telegram дозволяють там лише Stars */
+html[data-tg] .no-tg { display: none !important; }
 /* ─── src/css/65-games.css ─── */
 /* ═══════════════════════════════════════════════════════════════════
    ІГРИ — спільний каркас усіх ігрових екранів.
@@ -5825,6 +5833,14 @@ html[data-minor] .adult-only, html[data-minor] [data-adult] { display: none !imp
 .fr-popup-sub { color: var(--fg-3); font-size: var(--fs-sm); }
 .fr-popup-actions { display: flex; gap: var(--sp-2); }
 .fr-popup-actions .btn { flex: 1; margin: 0; }
+
+/* Поділитись: посилання на стіл і картка перемоги */
+.fr-invite-share { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); margin-bottom: var(--sp-3); }
+.fr-invite-share .btn { margin: 0; }
+.share-card { display: block; width: 100%; max-width: 320px; margin: 0 auto var(--sp-3); border-radius: var(--r-lg); }
+.src-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); margin: var(--sp-2) 0 var(--sp-4); }
+.src-table th, .src-table td { padding: var(--sp-2); border-bottom: 1px solid var(--line); text-align: right; }
+.src-table th:first-child, .src-table td:first-child { text-align: left; }
 /* ─── src/css/78-missions.css ─── */
 /* ═══ Щоденні місії з серією (картка на Головній) ═══════════════════
    JS — src/app/57-missions.js, логіка й нагороди — lib/missions.js.   */

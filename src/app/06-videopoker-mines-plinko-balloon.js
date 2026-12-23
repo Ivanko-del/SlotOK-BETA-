@@ -72,7 +72,6 @@ function dealPoker() {
     db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-b));
     addWager(b);
   trackLbStat('wager', b); trackLbStat('games', 1);
-  publishLiveBet('Відеопокер','🎴', b, '');
     trackQuest('totalGames', 1);
     trackQuest('weekWager', b);
 
@@ -214,7 +213,6 @@ async function startMines() {
     if(!minesServer) db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
     addWager(bet); trackQuest('totalGames', 1); trackQuest('weekWager', bet);
     trackLbStat('wager', bet); trackLbStat('games', 1);
-    publishLiveBet('Mines','💣', bet, minesCount+'мін');
     isMinesPlaying = true; currentMinesProfit = 0; movesMade = 0;
     document.getElementById('minesSetupArea').classList.add('hidden');
     document.getElementById('minesCashoutBtn').classList.remove('hidden');
@@ -417,7 +415,7 @@ function dropPlinko() {
   if(!bet) return;
   db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
   addWager(bet); trackQuest('totalGames',1); trackQuest('weekWager',bet);
-  trackLbStat('wager',bet); trackLbStat('games',1); publishLiveBet('Plinko','🔻',bet,'');
+  trackLbStat('wager',bet); trackLbStat('games',1);
   playSound('click');
   const ball = document.getElementById('plinkoBall');
   ball.style.display = 'block';

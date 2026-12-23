@@ -360,7 +360,6 @@ async function rollDiceClassic(dir) {
   }
   addWager(bet);
   trackLbStat('wager', bet); trackLbStat('games', 1);
-  publishLiveBet('Dice','🎲', bet, '');
   playSound('spin');
 
   const resEl = document.getElementById('diceResult');

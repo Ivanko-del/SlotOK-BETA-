@@ -284,7 +284,7 @@ function msDuelUpdate(u) {
   msDuelHud(u);
   if (meta.status === 'finished' && !MS.duel.announced) {
     MS.duel.announced = true;
-    roomAnnounce(u.result, meta.bet, 'Сапер-дуель');
+    roomAnnounce(u.result, meta.bet, 'Сапер-дуель', 'minesweeper');
   }
 }
 function msDuelHud(u) {

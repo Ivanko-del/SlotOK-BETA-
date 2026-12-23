@@ -91,7 +91,7 @@ function tableUpdate(game, u) {
   }
   document.getElementById(game + 'Again')?.classList.toggle('hidden', meta.status !== 'finished');
   document.getElementById(game + 'Leave')?.classList.toggle('hidden', meta.status !== 'playing');
-  if (meta.status === 'finished' && !t.announced) { t.announced = true; roomAnnounce(u.result, meta.bet, TBL_CFG[game].name); }
+  if (meta.status === 'finished' && !t.announced) { t.announced = true; roomAnnounce(u.result, meta.bet, TBL_CFG[game].name, game); }
   if (t.spectate && typeof spectateDecorate === 'function') spectateDecorate(game, u);
 }
 function tableTimer(game, u) {

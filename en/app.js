@@ -14,7 +14,7 @@
 // приходить із сервера чи з бази (помилки, історія, питання вікторини).
 // У збірці для en/de замість null нижче стоїть { d: {укр: переклад}, p: [[regex, переклад]], s: […] },
 // де s — лише повідомлення, загорнуті в ukOnly().
-const I18N_RT = { d: {"Введіть нікнейм і пароль":"Enter your nickname and password","Забагато спроб входу. Зачекай 10 хвилин":"Too many sign-in attempts. Wait 10 minutes","Невірний пароль":"Wrong password","Сайт тимчасово на технічному обслуговуванні. Спробуй пізніше":"The site is under maintenance. Try again later","Сесія застаріла — увійди ще раз":"Your session has expired — sign in again","Нікнейм: 3–20 символів, лише літери, цифри, \"_\" та \"-\"":"Nickname: 3–20 characters, only letters, digits, “_” and “-”","Пароль мінімум 6 символів":"Password must be at least 6 characters","Оберіть або напишіть контрольне питання":"Choose or write a security question","Вкажи справжню дату народження":"Enter your real date of birth","Потрібно прийняти Умови користування та Політику конфіденційності":"You need to accept the Terms of Use and the Privacy Policy","До 18 років потрібен дозвіл батьків або опікунів":"Under 18 you need your parents’ or guardians’ permission","Невірний email":"Wrong email","Забагато реєстрацій з цієї мережі. Спробуй пізніше":"Too many sign-ups from this network. Try again later","Цей нікнейм зарезервовано за власником сайту":"This nickname is reserved for the site owner","Новачок 🌱":"Newcomer 🌱","Введіть відповідь":"Enter the answer","Забагато спроб. Зачекай 10 хвилин":"Too many attempts. Wait 10 minutes","Для цього акаунту немає контрольного питання":"This account has no security question","Невірна відповідь":"Wrong answer","Введіть поточний пароль":"Enter your current password","Мінімум 6 символів":"At least 6 characters","Поточний пароль невірний":"The current password is wrong","Введіть нікнейм":"Enter a nickname","Забагато перевірок. Зачекай кілька хвилин":"Too many checks. Wait a few minutes","Гравця не знайдено":"Player not found","Заявку вже подано. Спробуй пізніше":"You’ve already submitted a request. Try again later","Лише для адміністратора":"Administrators only","Невідома заявка":"Unknown request","Заявку вже оброблено":"The request has already been handled","Запит з чужого сайту відхилено":"A request from another site was rejected","Серверний вхід ще не налаштований":"Server sign-in isn’t set up yet","Невідома дія":"Unknown action","Помилка сервера. Спробуй ще раз":"Server error. Try again","База ще не налаштована":"The database is not set up yet","Сесія застаріла":"Your session has expired","Занадто багато запитів":"Too many requests","Помилка бази — спробуй ще раз":"Database error — try again","Спільні ігри ще не налаштовані":"Shared games aren’t set up yet","Занадто швидко — зачекай секунду":"Too fast — wait a second","Ставка — від ₴10":"Bets start at ₴10","Невірний раунд":"Wrong round","Раунд ще не скінчився":"The round isn’t over yet","Помилка сервера — спробуй ще раз":"Server error — try again","Підтвердити":"Confirm","Відхилити":"Decline","Куплених фріспінів немає":"No purchased free spins","Безкоштовних прокруток немає":"No free wheel spins left","Куплених прокруток немає":"No purchased wheel spins left","Серверні ігри ще не налаштовані":"Server games aren’t set up yet","Сервер тимчасово недоступний":"The server is temporarily unavailable","Невідома гра або параметри":"Unknown game or parameters","Невірна сума ставки":"Wrong bet amount","Невірний запит":"Wrong request","Ця ставка вже обробляється":"This bet is already being processed","Акаунт заблоковано":"The account is blocked","Акаунт тимчасово призупинено — звернись у підтримку":"Account temporarily suspended — contact support","Діє само-виключення":"Self-exclusion is active","Безкоштовних спінів немає":"No free spins left","Бонус-раунд уже закінчився":"The bonus round is already over","Недостатньо коштів":"Not enough money","Помилка сервера. Перевір баланс і спробуй ще раз":"Server error. Check your balance and try again","Серверні нагороди ще не налаштовані":"Server rewards aren’t set up yet","Онлайн-кімнати ще не налаштовані":"Online rooms aren’t set up yet","Невірна кімната":"Wrong room","Невірні параметри гри":"Wrong game parameters","Раунд уже починається":"The round is already starting","Страховок Крашу немає":"No Crash covers left","Раунд уже завершено — почни новий":"The round is over — start a new one","Такий хід неможливий":"That move isn’t possible","Хід перетнувся з іншим — спробуй ще раз":"Your move collided with another one — try again","Раунд уже завершено":"The round is already over","Спершу зроби хоча б один хід":"Make at least one move first","Підказки є лише в Мінах":"Hints are only available in Mines","Спершу почни раунд":"Start a round first","Безпечних клітинок для підказки не лишилось":"No safe tiles left for a hint","Підказок немає — їх можна купити в магазині Слотіків":"No hints left — you can buy them in the Slotik shop","Невідома гра або дія":"Unknown game or action","Баланс":"Balance","Історія":"History","Поповнити":"Top up","Вивести":"Withdraw","Невірний код":"Wrong code","Скасовано":"Cancelled","ні":"no","так":"yes","Нараховано адміном":"Credited by an admin","Списано адміном":"Deducted by an admin","Історія порожня":"History is empty","Немає прав":"No permission","Дякуємо за підтримку SlotOK! У профілі зʼявився значок «Підтримав проєкт». Донат не змінює ігровий баланс":"Thank you for supporting SlotOK! Your profile now has the “Supported the project” badge. A donation does not change your game balance","Вашу заявку про донат не підтверджено. Зверніться до підтримки":"Your donation request was not confirmed. Please contact support","Введи пароль для підтвердження":"Enter your password to confirm","Пароль невірний":"The password is wrong","Вкажи нік гравця":"Enter a player’s nickname","Не можна додати самого себе":"You can’t add yourself","Забагато запитів — спробуй пізніше":"Too many requests — try again later","Цьому гравцю не можна надіслати запит":"You can’t send this player a request","Ти заблокував цього гравця — спершу розблокуй":"You blocked this player — unblock them first","Ви вже друзі":"You’re already friends","У цього гравця повний список друзів":"This player’s friends list is full","У цього гравця забагато запитів — спробуй пізніше":"This player has too many requests — try again later","Невірний нік":"Wrong nickname","Запиту немає":"No such request","Недоступно":"Unavailable","Запрошувати можна лише друзів":"You can only invite friends","Цьому гравцю не можна надіслати запрошення":"You can’t send this player an invitation","Кімнату не знайдено":"Room not found","Ти не в цій кімнаті":"You’re not in this room","Гра вже почалась":"The game has already started","Місць немає":"No seats left","Друг уже за столом":"Your friend is already at the table","Забагато запрошень — зачекай хвилину":"Too many invitations — wait a minute","У друга забагато запрошень":"Your friend has too many invitations","Нагороди за завершені сезони зараз немає":"There’s no reward for past seasons right now","Невідоме колесо":"Unknown wheel","Невірна ставка":"Wrong bet","Ставки закрито — колесо от-от закрутиться":"Bets are closed — the wheel is about to spin","Раунд уже летить — ставка на наступний":"The round is already flying — bet on the next one","Ставку в цьому раунді вже зроблено":"You’ve already bet in this round","Раунд не летить":"The round isn’t flying","Не встиг — вже впало":"Too late — it has already crashed","Ставки немає або вже забрано":"No bet, or it’s already been taken","Невідома місія":"Unknown mission","Нагороду вже забрано":"Reward already collected","Місію ще не виконано":"The mission isn’t completed yet","Нагороди серії зараз немає — виконай усі три місії":"There’s no streak reward right now — complete all three missions","Система":"System","Ця гра доступна з 18 років":"This game is available from the age of 18","Щоденний бонус уже забрано":"Daily bonus already collected","Ще не час! Зачекай годину":"Not yet! Wait an hour","Немає накопиченого кешбеку":"No cashback collected yet","Вже крутили сьогодні":"Already spun today","Бонус повернення зараз недоступний":"The welcome-back bonus isn’t available right now","Бонус повернення вже забрано":"Welcome-back bonus already collected","Невідома нагорода":"Unknown reward","Потрібен VIP Battle Pass":"You need the VIP Battle Pass","Рівень ще не досягнуто":"You haven’t reached this level yet","Вже отримано":"Already collected","Поки немає бонусних скринь":"No bonus chests yet","VIP Battle Pass уже активний":"VIP Battle Pass is already active","Невідома гра":"Unknown game","Невірні параметри кімнати":"Wrong room settings","У тебе вже 3 відкриті кімнати — заверши їх":"You already have 3 open rooms — finish them first","Ти вже в кімнаті":"You’re already in the room","Ця гра без швидкого входу":"This game has no quick join","Почати може лише господар столу":"Only the table’s host can start","Потрібно більше гравців":"More players are needed","Гра не йде":"The game isn’t running","Невідомий пакет":"Unknown pack","Такого товару немає":"There’s no such item","Вже придбано":"Already purchased","Невідома скриня":"Unknown chest","Таких скринь немає":"You have no such chests","Ярмарок зараз зачинено":"The fair is closed right now","Такого дня немає":"There’s no such day","Цей подарунок ще рано відкривати":"It’s too early to open this gift","Цей подарунок уже відкрито":"This gift is already open","Такого товару в крамниці немає":"There’s no such item in the shop","Це вже твоє":"You already have it","Не вистачає сніжинок":"Not enough snowflakes","Такої прикраси немає":"There’s no such decoration","Такого етапу немає":"There’s no such stage","Ялинку ще не прикрасили до цього етапу":"The tree hasn’t reached this stage yet","Подарунок уже забрано":"Gift already collected","Новорічний подарунок чекає 1 січня":"The New Year gift is waiting for 1 January","Новорічний подарунок уже твій":"You already have the New Year gift","Увесь флот суперника потоплено":"The opponent’s whole fleet is sunk","Суперник тричі пропустив хід":"The opponent missed three turns","Суперник вийшов":"The opponent left","Усі вийшли — ставки повернено":"Everyone left — bets returned","Орел":"Heads","Решка":"Tails","Останні вийшли разом — нічия":"The last ones went out together — a draw","Дурень визначився":"We have a durak","Перший скинув усі карти":"First to get rid of all cards","Чотири в ряд":"Four in a Row","Поле заповнено":"The grid is full","Старша карта":"High card","Пара":"Pair","Дві пари":"Two pair","Сет":"Three of a kind","Стрит":"Straight","Флеш":"Flush","Фул-хаус":"Full house","Каре":"Four of a kind","Стрит-флеш":"Straight flush","Усі фішки в одного":"One player has all the chips","Усі чотири фішки вдома":"All four pieces are home","Суперник підірвався на міні":"The opponent hit a mine","Поле розміновано першим":"First to clear the field","Час вийшов — перемагає той, хто відкрив більше":"Time’s up — whoever opened more wins","Яка столиця України":"What is the capital of Ukraine","Київ":"Kyiv","Харків":"Kharkiv","Львів":"Lviv","Одеса":"Odesa","Яка найдовша річка України":"The longest river in Ukraine","Дніпро":"Dnipro","Дністер":"Dniester","Південний Буг":"Southern Bug","Десна":"Desna","Хто автор «Кобзаря»":"Who is the author of “Kobzar”","Тарас Шевченко":"Taras Shevchenko","Іван Франко":"Ivan Franko","Леся Українка":"Lesya Ukrainka","Пантелеймон Куліш":"Panteleimon Kulish","Хто написав «Лісову пісню»":"Who wrote “The Forest Song”","Ольга Кобилянська":"Olha Kobylianska","Марко Вовчок":"Marko Vovchok","Ліна Костенко":"Lina Kostenko","Хто автор поеми «Енеїда» українською":"Who wrote the poem “Eneida” in Ukrainian","Іван Котляревський":"Ivan Kotliarevsky","Григорій Сковорода":"Hryhorii Skovoroda","Іван Нечуй-Левицький":"Ivan Nechui-Levytsky","Яке море омиває південь України разом з Чорним":"Which sea lies south of Ukraine along with the Black Sea","Азовське":"Sea of Azov","Каспійське":"Caspian Sea","Балтійське":"Baltic Sea","Середземне":"Mediterranean Sea","Найвища гора України":"The highest mountain in Ukraine","Говерла":"Hoverla","Петрос":"Petros","Піп Іван":"Pip Ivan","Бребенескул":"Brebeneskul","Скільки областей в Україні (без АР Крим)":"How many oblasts are in Ukraine (without Crimea)","Яка валюта України":"What is the currency of Ukraine","Гривня":"Hryvnia","Карбованець":"Karbovanets","Злотий":"Zloty","Крона":"Krone","Хімічна формула води":"Chemical formula of water","Яка планета найбільша в Сонячній системі":"Which planet is the biggest in the Solar System","Юпітер":"Jupiter","Сатурн":"Saturn","Нептун":"Neptune","Земля":"Earth","Яка планета найближча до Сонця":"Which planet is closest to the Sun","Меркурій":"Mercury","Венера":"Venus","Марс":"Mars","Яку планету називають «червоною»":"Which planet is called “red”","Скільки планет у Сонячній системі":"How many planets are in the Solar System","Скільки хвилин у годині":"How many minutes are in an hour","Скільки днів у високосному році":"How many days are in a leap year","Скільки сторін у шестикутника":"How many sides does a hexagon have","Скільки буде 7 × 8":"What is 7 × 8","Скільки буде 2 у десятому степені":"What is 2 to the tenth power","Квадратний корінь із 144":"The square root of 144","Скільки градусів у прямому куті":"How many degrees are in a right angle","Сума кутів трикутника":"The sum of a triangle’s angles","Число π приблизно дорівнює":"The number π is approximately","При якій температурі кипить вода на рівні моря":"At what temperature does water boil at sea level","При якій температурі замерзає вода":"At what temperature does water freeze","Який газ рослини поглинають для фотосинтезу":"Which gas do plants absorb for photosynthesis","Вуглекислий газ":"Carbon dioxide","Кисень":"Oxygen","Азот":"Nitrogen","Гелій":"Helium","Який газ найбільше в повітрі Землі":"Which gas is most common in Earth’s air","Аргон":"Argon","Найбільший орган людини":"The largest human organ","Шкіра":"Skin","Печінка":"Liver","Мозок":"Brain","Легені":"Lungs","Скільки камер у серці людини":"How many chambers does the human heart have","Скільки зубів у дорослої людини (з зубами мудрості)":"How many teeth does an adult have (with wisdom teeth)","Яка тварина — найбільший ссавець":"Which animal is the largest mammal","Синій кит":"Blue whale","Слон":"Bishop","Жираф":"Giraffe","Кашалот":"Sperm whale","Найшвидша наземна тварина":"The fastest land animal","Гепард":"Cheetah","Лев":"Lion","Антилопа":"Antelope","Кінь":"Knight","Скільки ніг у павука":"How many legs does a spider have","Скільки ніг у комахи":"How many legs does an insect have","Хто з цих тварин — не ссавець":"Which of these animals is not a mammal","Пінгвін":"Penguin","Дельфін":"Dolphin","Кажан":"Bat","Кит":"Whale","Найбільший океан Землі":"The largest ocean on Earth","Тихий":"Pacific","Атлантичний":"Atlantic","Індійський":"Indian","Північний Льодовитий":"Arctic","Найбільший материк":"The largest continent","Євразія":"Eurasia","Африка":"Africa","Північна Америка":"North America","Антарктида":"Antarctica","Найвища гора світу":"The highest mountain in the world","Еверест":"Everest","К2":"K2","Кіліманджаро":"Kilimanjaro","Монблан":"Mont Blanc","Найбільша за площею країна світу":"The largest country in the world by area","Росія":"Russia","Канада":"Canada","Китай":"China","США":"USA","Столиця Австралії":"The capital of Australia","Канберра":"Canberra","Сідней":"Sydney","Мельбурн":"Melbourne","Перт":"Perth","Столиця Канади":"The capital of Canada","Оттава":"Ottawa","Торонто":"Toronto","Монреаль":"Montreal","Ванкувер":"Vancouver","Столиця Японії":"The capital of Japan","Токіо":"Tokyo","Кіото":"Kyoto","Осака":"Osaka","Сеул":"Seoul","Столиця Польщі":"The capital of Poland","Варшава":"Warsaw","Краків":"Kraków","Гданськ":"Gdańsk","Вроцлав":"Wrocław","Столиця Італії":"The capital of Italy","Рим":"Rome","Мілан":"Milan","Венеція":"Venice","Неаполь":"Naples","Столиця Іспанії":"The capital of Spain","Мадрид":"Madrid","Барселона":"Barcelona","Севілья":"Seville","Валенсія":"Valencia","Столиця Туреччини":"The capital of Turkey","Анкара":"Ankara","Стамбул":"Istanbul","Ізмір":"Izmir","Анталія":"Antalya","На якому материку Єгипет":"On which continent is Egypt","Азія":"Asia","Європа":"Europe","Австралія":"Australia","Через яке місто тече Сена":"Through which city does the Seine flow","Париж":"Paris","Лондон":"London","Берлін":"Berlin","Відень":"Vienna","Який океан між Європою та Америкою":"Which ocean is between Europe and America","Скільки кольорів у веселці (за традицією)":"How many colours are in a rainbow (by tradition)","Змішування синього й жовтого дає":"Mixing blue and yellow gives","Зелений":"Green","Фіолетовий":"Purple","Помаранчевий":"Orange","Коричневий":"Brown","Хто намалював «Мону Лізу»":"Who painted the “Mona Lisa”","Леонардо да Вінчі":"Leonardo da Vinci","Мікеланджело":"Michelangelo","Рафаель":"Raphael","Ван Гог":"Van Gogh","Хто автор «Ромео і Джульєтти»":"Who wrote “Romeo and Juliet”","Вільям Шекспір":"William Shakespeare","Чарльз Діккенс":"Charles Dickens","Віктор Гюго":"Victor Hugo","Джейн Остін":"Jane Austen","Скільки клавіш у класичному фортепіано":"How many keys does a standard piano have","Скільки нот у музичній октаві (без дієзів)":"How many notes are in a musical octave (without sharps)","Скільки гравців однієї команди на полі у футболі":"How many players of one team are on the pitch in football","Скільки гравців однієї команди на майданчику в баскетболі":"How many players of one team are on the court in basketball","Скільки кілець на олімпійському прапорі":"How many rings are on the Olympic flag","У якому виді спорту б'ють по шайбі":"In which sport do you hit a puck","Хокей":"Ice hockey","Гольф":"Golf","Регбі":"Rugby","Крикет":"Cricket","Скільки клітинок на шахівниці":"How many squares are on a chessboard","Яка фігура в шахах ходить буквою «Г»":"Which chess piece moves in an L shape","Тура":"Rook","Ферзь":"Queen","Скільки карт у стандартній колоді без джокерів":"How many cards are in a standard deck without jokers","Скільки граней у кубика для гри":"How many faces does a die have","Сума протилежних граней звичайного кубика":"The sum of opposite faces of an ordinary die","Хто запропонував теорію відносності":"Who proposed the theory of relativity","Альберт Ейнштейн":"Albert Einstein","Ісаак Ньютон":"Isaac Newton","Нікола Тесла":"Nikola Tesla","Галілео Галілей":"Galileo Galilei","Хто сформулював закон всесвітнього тяжіння":"Who formulated the law of universal gravitation","Архімед":"Archimedes","Коперник":"Copernicus","Одиниця сили струму":"The unit of electric current","Ампер":"Ampere","Вольт":"Volt","Ом":"Ohm","Ват":"Watt","Одиниця напруги":"The unit of voltage","Ньютон":"Newton","Джоуль":"Joule","Скільки байтів в одному кілобайті (двійковому)":"How many bytes are in one kilobyte (binary)","Що означає «www» в адресі сайту":"What does “www” mean in a site address","Яка мова розмітки веб-сторінок":"What is the markup language of web pages","Хто заснував Microsoft разом із Полом Алленом":"Who founded Microsoft together with Paul Allen","Білл Гейтс":"Bill Gates","Стів Джобс":"Steve Jobs","Ілон Маск":"Elon Musk","Марк Цукерберг":"Mark Zuckerberg","Скільки годин у добі":"How many hours are in a day","Скільки тижнів у році (повних)":"How many weeks are in a year (full ones)","Який місяць у році найкоротший":"Which month of the year is the shortest","Лютий":"February","Квітень":"April","Червень":"June","Листопад":"November","Скільки місяців мають 31 день":"How many months have 31 days","Скільки нулів у мільйоні":"How many zeros are in a million","Яке число римське «X»":"Which number is the Roman “X”","Яке число римське «L»":"Which number is the Roman “L”","Метал, рідкий за кімнатної температури":"A metal that is liquid at room temperature","Ртуть":"Mercury (metal)","Свинець":"Lead","Олово":"Tin","Алюміній":"Aluminium","Хімічний символ золота":"The chemical symbol for gold","Хімічний символ заліза":"The chemical symbol for iron","Найтвердіший природний матеріал":"The hardest natural material","Алмаз":"Diamond","Граніт":"Granite","Кварц":"Quartz","Сталь":"Steel","Хто першим полетів у космос":"Who was the first to fly into space","Юрій Гагарін":"Yuri Gagarin","Ніл Армстронг":"Neil Armstrong","Леонід Каденюк":"Leonid Kadeniuk","Валентина Терешкова":"Valentina Tereshkova","Перший космонавт незалежної України":"The first astronaut of independent Ukraine","Павло Попович":"Pavlo Popovych","Сергій Корольов":"Serhii Korolov","Хто першим ступив на Місяць":"Who was the first to step on the Moon","Базз Олдрін":"Buzz Aldrin","Майкл Коллінз":"Michael Collins","Яка пустеля найбільша гаряча":"Which hot desert is the largest","Сахара":"Sahara","Гобі":"Gobi","Калахарі":"Kalahari","Атакама":"Atacama","Яке озеро найглибше у світі":"Which lake is the deepest in the world","Байкал":"Baikal","Танганьїка":"Tanganyika","Вікторія":"Victoria","Онтаріо":"Ontario","Яка тварина символ Австралії і носить дитинча в сумці":"Which animal is a symbol of Australia and carries its young in a pouch","Кенгуру":"Kangaroo","Коала":"Koala","Опосум":"Opossum","Вомбат":"Wombat","Як називається дитинча коня":"What is a baby horse called","Лоша":"Foal","Теля":"Calf","Ягня":"Lamb","Цуценя":"Puppy","Хто з птахів не літає":"Which bird can’t fly","Страус":"Ostrich","Ластівка":"Swallow","Чапля":"Heron","Скільки років у столітті":"How many years are in a century","Скільки секунд у хвилині":"How many seconds are in a minute","Ніхто не набрав очок — ставки повернено":"Nobody scored — bets returned","Час на хід вийшов":"Time for the move ran out","Дурень":"Durak","Вісімка":"Crazy Eights","Лудо":"Ludo","Морський бій":"Battleship","Сапер (дуель)":"Minesweeper (duel)","Бронза":"Bronze","Срібло":"Silver","Золото":"Gold","Платина":"Platinum","Діамант":"Diamond","Легенда":"Legend","Зіграй 5 раундів у серверних іграх":"Play 5 rounds in server games","Зіграй 12 раундів у серверних іграх":"Play 12 rounds in server games","Зіграй 25 раундів у серверних іграх":"Play 25 rounds in server games","Зроби ставок на ₴2 000":"Place bets worth ₴2,000","Зроби ставок на ₴10 000":"Place bets worth ₴10,000","Зроби ставок на ₴50 000":"Place bets worth ₴50,000","Виграй 2 рази":"Win 2 times","Виграй 5 разів":"Win 5 times","Виграй 10 разів":"Win 10 times","Зіграй у 3 різні ігри":"Play 3 different games","Зіграй у 5 різних ігор":"Play 5 different games","Зіграй партію в онлайн-кімнаті":"Play a match in an online room","Дійди до множника ×2 у Crash або Limbo":"Reach a ×2 multiplier in Crash or Limbo","Дійди до множника ×5 у Crash або Limbo":"Reach a ×5 multiplier in Crash or Limbo","Тір 3":"Tier 3","Тір 2":"Tier 2","Тір 1":"Tier 1","Без тіру":"No tier","Перший захід":"First Run","Крижаний банк":"Ice Bank","Весняний ап":"Spring Up","Квітневий блеф":"April Bluff","Травневий олл-ін":"May All-In","Літній заплив":"Summer Swim","Спека":"Heatwave","Золотий берег":"Golden Coast","Осінній рейз":"Autumn Raise","Хелловін":"Halloween","Нічна зміна":"Night Shift","Зимове свято":"Winter Holiday","Новий заїзд":"New Run","Крижаний джекпот":"Ice Jackpot","Космічний рейс":"Space Flight","Корона":"Crown","Квітучий джекпот":"Blooming Jackpot","Піратська гавань":"Pirate Harbour","Сафарі":"Safari","Неонове місто":"Neon City","Дикий Захід":"Wild West","Шлях самурая":"Way of the Samurai","Відьмин котел":"Witch’s Cauldron","Кіберпанк":"Cyberpunk","Снігова казка":"Snow Tale","Рік дракона":"Year of the Dragon","Валентинка":"Valentine","Глибокий океан":"Deep Ocean","Скарби фараона":"Pharaoh’s Treasure","Орбітальна станція":"Orbital Station","Тропічний коктейль":"Tropical Cocktail","Олімп":"Olympus","Казкове королівство":"Fairy-Tale Kingdom","Сага вікінгів":"Viking Saga","Ніч привидів":"Ghost Night","Золота лихоманка":"Gold Rush","Північне сяйво":"Northern Lights","Ніч у Монако":"A Night in Monaco","Джунглі":"Jungle","Арена чемпіонів":"Champions’ Arena","1 Слотік":"1 Slotik","2 Спіни":"2 Spins","2 Слотіки":"2 Slotiks","1 Прокрутка":"1 Wheel spin","Краш страх":"Crash cover","5 Спінів":"5 Spins","3 Слотіки":"3 Slotiks","Лут-бокс":"Loot box","4 Слотіки":"4 Slotiks","VIP Буст 3д":"VIP Boost 3d","3 Прокрутки":"3 Wheel spins","5 Слотіків":"5 Slotiks","10 Спінів":"10 Spins","6 Слотіків":"6 Slotiks","3 Підказки":"3 Hints","VIP Буст 7д":"VIP Boost 7d","Ultra Лут":"Ultra Loot","8 Слотіків":"8 Slotiks","15 Спінів":"15 Spins","10 Слотіків":"10 Slotiks","5 Прокрут":"5 Wheel spins","Значок \"Акула\"":"Shark badge","20 Спінів":"20 Spins","15 Слотіків":"15 Slotiks","Legend Лут":"Legend Loot","18 Слотіків":"18 Slotiks","25 Спінів":"25 Spins","20 Слотіків":"20 Slotiks","7 Прокрут":"7 Wheel spins","22 Слотіки":"22 Slotiks","5 Підказок":"5 Hints","Вогняний аватар":"Fire avatar","30 Спінів":"30 Spins","28 Слотіків":"28 Slotiks","5 Лут":"5 Loot boxes","30 Слотіків":"30 Slotiks","10 Прокрут":"10 Wheel spins","35 Слотіків":"35 Slotiks","40 Спінів":"40 Spins","40 Слотіків":"40 Slotiks","10 Підказок":"10 Hints","Значок \"Дракон\"":"Dragon badge","50 Спінів":"50 Spins","55 Слотіків":"55 Slotiks","10 Лут":"10 Loot boxes","60 Слотіків":"60 Slotiks","15 Прокрут":"15 Wheel spins","70 Слотіків":"70 Slotiks","75 Спінів":"75 Spins","80 Слотіків":"80 Slotiks","Рамка \"Supreme\"":"Supreme frame","Рамка «Срібло»":"Silver frame","Стримана срібна окантовка аватара":"A restrained silver edge for your avatar","Рамка «Золото»":"Gold frame","Золота окантовка аватара":"A gold edge for your avatar","Рамка «Жар»":"Ember frame","Тепле світіння, що повільно пульсує":"A warm glow that pulses slowly","Рамка «Платина»":"Platinum frame","Холодний платиновий відблиск":"A cool platinum gleam","Рамка «Обсидіан»":"Obsidian frame","Темне скло з фіолетовим переливом":"Dark glass with a violet shimmer","Нік «Багряний»":"Crimson nickname","Глибокий червоний колір ніку в чатах і профілі":"A deep red nickname in chats and on your profile","Нік «Золотий»":"Golden nickname","Золотий колір ніку в чатах і профілі":"A golden nickname in chats and on your profile","Нік «Перелив»":"Shifting nickname","Повільний градієнт кольору ніку":"A slow colour gradient for your nickname","Табличка «Неон»":"Neon plate","Нік у світній рамці":"Your nickname in a glowing frame","Табличка «Supreme»":"Supreme plate","Найвища відзнака: нік у золотій плашці":"The highest distinction: your nickname on a gold plate","Значок «Акула»":"Shark badge","Для тих, хто полює на великі множники":"For those who hunt big multipliers","Значок «Корона»":"Crown badge","Корона біля ніку":"A crown next to your nickname","Значок «Хайролер»":"High Roller badge","Для великих ставок":"For big bets","Значок «Дракон»":"Dragon badge","Рідкісний значок":"A rare badge","Значок «Сніжинка»":"Snowflake badge","Сніжинка біля ніку":"A snowflake next to your nickname","Значок «Сніговик»":"Snowman badge","Сніговик біля ніку":"A snowman next to your nickname","Рамка «Іній»":"Frost frame","Крижана окантовка аватара":"An icy edge for your avatar","Нік «Крижаний»":"Icy nickname","Холодний блакитний нік":"A cool blue nickname","Табличка «Зимова ніч»":"Winter Night plate","Нік на темній плашці зі снігом":"Your nickname on a dark plate with snow","Нік «Північне сяйво»":"Northern Lights nickname","Зелено-фіолетовий перелив ніку":"A green-violet shimmer for your nickname","Рамка «Північне сяйво»":"Northern Lights frame","Сяйво навколо аватара, що повільно міняє колір":"A glow around your avatar that slowly changes colour","Значок «Подарунок»":"Gift badge","З календаря ярмарку":"From the fair’s calendar","Нік «Хвоя»":"Pine nickname","З календаря ярмарку: темно-зелений нік":"From the fair’s calendar: a dark green nickname","Рамка «Різдвяна зірка»":"Christmas Star frame","З останнього дня календаря":"From the last day of the calendar","Значок «Ялинка»":"Tree badge","Для тих, хто прикрашав спільну ялинку":"For those who decorated the shared tree","Рамка «Гірлянда»":"Garland frame","За останній етап спільної ялинки":"For the last stage of the shared tree","Значок «Новий рік 2027»":"New Year 2027 badge","Для тих, хто був у грі 1 січня":"For everyone who played on 1 January","Прогрес VIP ×2 · 3 дні":"VIP progress ×2 · 3 days","Кожна ставка йде у VIP-рівень подвійно":"Every bet counts double towards your VIP level","Прогрес VIP ×2 · 7 днів":"VIP progress ×2 · 7 days","Кешбек ×2 · 3 дні":"Cashback ×2 · 3 days","Подвійний кешбек і подвійні ліміти кешбеку":"Double cashback and double cashback limits","Кешбек ×3 · 7 днів":"Cashback ×3 · 7 days","Потрійний кешбек і потрійні ліміти кешбеку":"Triple cashback and triple cashback limits","Щоденний бонус ×2 · 7 днів":"Daily bonus ×2 · 7 days","Щоденний бонус удвічі більший":"The daily bonus is twice as big","Щоденний бонус ×3 · 7 днів":"Daily bonus ×3 · 7 days","Щоденний бонус утричі більший":"The daily bonus is three times as big","Досвід Battle Pass ×2 · 3 дні":"Battle Pass XP ×2 · 3 days","Подвійний досвід за ставки":"Double XP for bets","VIP +1 рівень · 7 днів":"VIP +1 level · 7 days","Бонуси й кешбек як на наступному VIP-рівні":"Bonuses and cashback as on the next VIP level","Місячний пропуск · 30 днів":"Monthly pass · 30 days","VIP-прогрес, кешбек, щоденний бонус і досвід — усе ×2":"VIP progress, cashback, daily bonus and XP — everything ×2","10 фріспінів по 100 000 ₴":"10 free spins of ₴100,000","Слоти «777»: спін на 100 000 ₴ без списання ставки":"“777” slots: a ₴100,000 spin without paying the bet","50 фріспінів по 100 000 ₴":"50 free spins of ₴100,000","10 прокруток Колеса по 100 000 ₴":"10 Wheel spins of ₴100,000","Колесо фортуни без списання ставки":"Wheel of Fortune without paying the bet","3 підказки в Мінах":"3 hints in Mines","Підсвічує одну безпечну клітинку в поточному раунді":"Highlights one safe tile in the current round","3 страховки Крашу":"3 Crash covers","Якщо застрахований раунд вибухне до ×1.20 — ставка повертається":"If an insured round crashes before ×1.20, you get your bet back","Скриня «Бронза»":"Bronze chest","Виграш до ×10 від ціни скрині (1 млн ₴)":"Wins up to ×10 of the chest’s price (₴1M)","Скриня «Срібло»":"Silver chest","Виграш до ×12 від ціни скрині (3 млн ₴)":"Wins up to ×12 of the chest’s price (₴3M)","Скриня «Золото»":"Gold chest","Виграш до ×15 від ціни скрині (8 млн ₴)":"Wins up to ×15 of the chest’s price (₴8M)","Скриня Battle Pass":"Battle Pass chest","Поганий запит":"Bad request","Кулька":"Bauble","Гірлянда":"Garland","Зірка":"Star","Перші кульки":"First baubles","Гірлянда засвітилась":"The garland lights up","Подарунки під ялинкою":"Gifts under the tree","Зірка на верхівці":"A star on top","Ялинка сяє":"The tree is shining","Щоденний бонус":"Daily bonus","Краш":"Crash","Відеопокер":"Video poker","мін":"mines","Скачки 🏇":"Horse racing 🏇","Реферальний дохід":"Referral income","Колесо":"Wheel","0 (безкоштовна прокрутка)":"0 (free spin)","Кешбек нараховано":"Cashback added","Карти":"Cards","Дурень PvP":"Durak PvP","Бакара":"Baccarat","Відео Покер":"Video Poker","Шахи ♟":"Chess ♟","Шахи":"Chess","нічия":"draw","Шахи PvP":"Chess PvP","Бонус повернення":"Welcome-back bonus","Ми скучили":"We missed you","Нагорода новачка":"Newcomer’s reward","Тобі видано права адміністратора. Доступні розділи видно в адмін-панелі":"You’ve been given administrator rights. The sections you can use are in the admin panel","Права адміністратора знято":"Administrator rights removed","Розіграш завершено без учасників":"The giveaway ended with no participants","Ручне нарахування":"Manual adjustment","Дякуємо за підтримку SlotOK! У вашому профілі з'явився значок «Підтримав проєкт». Донат не змінює ігровий баланс":"Thank you for supporting SlotOK! Your profile now has a “Supported the project” badge. The donation does not change your game balance","Чат очищено автоматично":"The chat was cleared automatically","Тобі видано роль підтримки: в адмін-панелі з’явилась вкладка «Звернення»":"You’ve been given the support role: a “Tickets” tab has appeared in the admin panel"},
+const I18N_RT = { d: {"Сесія застаріла — увійди ще раз":"Your session has expired — sign in again","Сайт тимчасово на технічному обслуговуванні. Спробуй пізніше":"The site is under maintenance. Try again later","Введіть нікнейм і пароль":"Enter your nickname and password","Забагато спроб входу. Зачекай 10 хвилин":"Too many sign-in attempts. Wait 10 minutes","Цей акаунт входить через Telegram або Google — пароля в нього ще немає":"This account signs in with Telegram or Google — it has no password yet","Невірний пароль":"Wrong password","Нікнейм: 3–20 символів, лише літери, цифри, \"_\" та \"-\"":"Nickname: 3–20 characters, only letters, digits, “_” and “-”","Пароль мінімум 6 символів":"Password must be at least 6 characters","Оберіть або напишіть контрольне питання":"Choose or write a security question","Вкажи справжню дату народження":"Enter your real date of birth","Потрібно прийняти Умови користування та Політику конфіденційності":"You need to accept the Terms of Use and the Privacy Policy","До 18 років потрібен дозвіл батьків або опікунів":"Under 18 you need your parents’ or guardians’ permission","Невірний email":"Wrong email","Забагато реєстрацій з цієї мережі. Спробуй пізніше":"Too many sign-ups from this network. Try again later","Цей нікнейм зарезервовано за власником сайту":"This nickname is reserved for the site owner","Новачок 🌱":"Newcomer 🌱","За цим акаунтом уже грає інший нік":"Another nickname already plays with this account","Введіть відповідь":"Enter the answer","Забагато спроб. Зачекай 10 хвилин":"Too many attempts. Wait 10 minutes","Для цього акаунту немає контрольного питання":"This account has no security question","Невірна відповідь":"Wrong answer","Введіть поточний пароль":"Enter your current password","Мінімум 6 символів":"At least 6 characters","Поточний пароль невірний":"The current password is wrong","Цей спосіб входу ще не налаштовано":"This way of signing in isn’t set up yet","Підтвердження входу застаріло — відкрий гру ще раз":"The sign-in confirmation has expired — open the game again","Не вдалося підтвердити вхід. Спробуй ще раз":"Couldn’t confirm the sign-in. Try again","Спершу задай пароль — інакше в акаунт буде не зайти":"Set a password first, or you won’t be able to get into the account","Пароль уже є — введи поточний, щоб його змінити":"There is a password already — enter the current one to change it","Спершу задай пароль: Налаштування → Змінити пароль":"Set a password first: Settings → Change password","Введіть нікнейм":"Enter a nickname","Забагато перевірок. Зачекай кілька хвилин":"Too many checks. Wait a few minutes","Гравця не знайдено":"Player not found","Заявку вже подано. Спробуй пізніше":"You’ve already submitted a request. Try again later","Лише для адміністратора":"Administrators only","Невідома заявка":"Unknown request","Заявку вже оброблено":"The request has already been handled","Запит з чужого сайту відхилено":"A request from another site was rejected","Серверний вхід ще не налаштований":"Server sign-in isn’t set up yet","Невідома дія":"Unknown action","Помилка сервера. Спробуй ще раз":"Server error. Try again","База ще не налаштована":"The database is not set up yet","Сесія застаріла":"Your session has expired","Занадто багато запитів":"Too many requests","Помилка бази — спробуй ще раз":"Database error — try again","Спільні ігри ще не налаштовані":"Shared games aren’t set up yet","Занадто швидко — зачекай секунду":"Too fast — wait a second","Ставка — від ₴10":"Bets start at ₴10","Невірний раунд":"Wrong round","Раунд ще не скінчився":"The round isn’t over yet","Помилка сервера — спробуй ще раз":"Server error — try again","Підтвердити":"Confirm","Відхилити":"Decline","Куплених фріспінів немає":"No purchased free spins","Безкоштовних прокруток немає":"No free wheel spins left","Куплених прокруток немає":"No purchased wheel spins left","Серверні ігри ще не налаштовані":"Server games aren’t set up yet","Сервер тимчасово недоступний":"The server is temporarily unavailable","Невідома гра або параметри":"Unknown game or parameters","Невірна сума ставки":"Wrong bet amount","Невірний запит":"Wrong request","Ця ставка вже обробляється":"This bet is already being processed","Акаунт заблоковано":"The account is blocked","Акаунт тимчасово призупинено — звернись у підтримку":"Account temporarily suspended — contact support","Діє само-виключення":"Self-exclusion is active","Безкоштовних спінів немає":"No free spins left","Бонус-раунд уже закінчився":"The bonus round is already over","Недостатньо коштів":"Not enough money","Помилка сервера. Перевір баланс і спробуй ще раз":"Server error. Check your balance and try again","Серверні нагороди ще не налаштовані":"Server rewards aren’t set up yet","Онлайн-кімнати ще не налаштовані":"Online rooms aren’t set up yet","Невірна кімната":"Wrong room","Невірні параметри гри":"Wrong game parameters","Раунд уже починається":"The round is already starting","Страховок Крашу немає":"No Crash covers left","Раунд уже завершено — почни новий":"The round is over — start a new one","Такий хід неможливий":"That move isn’t possible","Хід перетнувся з іншим — спробуй ще раз":"Your move collided with another one — try again","Раунд уже завершено":"The round is already over","Спершу зроби хоча б один хід":"Make at least one move first","Підказки є лише в Мінах":"Hints are only available in Mines","Спершу почни раунд":"Start a round first","Безпечних клітинок для підказки не лишилось":"No safe tiles left for a hint","Підказок немає — їх можна купити в магазині Слотіків":"No hints left — you can buy them in the Slotik shop","Невідома гра або дія":"Unknown game or action","Баланс":"Balance","Історія":"History","Поповнити":"Top up","Вивести":"Withdraw","Грати":"Play","Невірний код":"Wrong code","Скасовано":"Cancelled","ні":"no","так":"yes","Нараховано адміном":"Credited by an admin","Списано адміном":"Deducted by an admin","Історія порожня":"History is empty","Немає прав":"No permission","Дякуємо за підтримку SlotOK! У профілі зʼявився значок «Підтримав проєкт». Донат не змінює ігровий баланс":"Thank you for supporting SlotOK! Your profile now has the “Supported the project” badge. A donation does not change your game balance","Вашу заявку про донат не підтверджено. Зверніться до підтримки":"Your donation request was not confirmed. Please contact support","Введи пароль для підтвердження":"Enter your password to confirm","Пароль невірний":"The password is wrong","Вкажи нік гравця":"Enter a player’s nickname","Не можна додати самого себе":"You can’t add yourself","Забагато запитів — спробуй пізніше":"Too many requests — try again later","Цьому гравцю не можна надіслати запит":"You can’t send this player a request","Ти заблокував цього гравця — спершу розблокуй":"You blocked this player — unblock them first","Ви вже друзі":"You’re already friends","У цього гравця повний список друзів":"This player’s friends list is full","У цього гравця забагато запитів — спробуй пізніше":"This player has too many requests — try again later","Невірний нік":"Wrong nickname","Запиту немає":"No such request","Недоступно":"Unavailable","Запрошувати можна лише друзів":"You can only invite friends","Цьому гравцю не можна надіслати запрошення":"You can’t send this player an invitation","Кімнату не знайдено":"Room not found","Ти не в цій кімнаті":"You’re not in this room","Гра вже почалась":"The game has already started","Місць немає":"No seats left","Друг уже за столом":"Your friend is already at the table","Забагато запрошень — зачекай хвилину":"Too many invitations — wait a minute","У друга забагато запрошень":"Your friend has too many invitations","Нагороди за завершені сезони зараз немає":"There’s no reward for past seasons right now","Невідоме колесо":"Unknown wheel","Невірна ставка":"Wrong bet","Ставки закрито — колесо от-от закрутиться":"Bets are closed — the wheel is about to spin","Раунд уже летить — ставка на наступний":"The round is already flying — bet on the next one","Ставку в цьому раунді вже зроблено":"You’ve already bet in this round","Раунд не летить":"The round isn’t flying","Не встиг — вже впало":"Too late — it has already crashed","Ставки немає або вже забрано":"No bet, or it’s already been taken","Невідома місія":"Unknown mission","Нагороду вже забрано":"Reward already collected","Місію ще не виконано":"The mission isn’t completed yet","Нагороди серії зараз немає — виконай усі три місії":"There’s no streak reward right now — complete all three missions","Система":"System","Ця гра доступна з 18 років":"This game is available from the age of 18","Щоденний бонус уже забрано":"Daily bonus already collected","Ще не час! Зачекай годину":"Not yet! Wait an hour","Немає накопиченого кешбеку":"No cashback collected yet","Вже крутили сьогодні":"Already spun today","Бонус повернення зараз недоступний":"The welcome-back bonus isn’t available right now","Бонус повернення вже забрано":"Welcome-back bonus already collected","Невідома нагорода":"Unknown reward","Потрібен VIP Battle Pass":"You need the VIP Battle Pass","Рівень ще не досягнуто":"You haven’t reached this level yet","Вже отримано":"Already collected","Поки немає бонусних скринь":"No bonus chests yet","VIP Battle Pass уже активний":"VIP Battle Pass is already active","Невідома гра":"Unknown game","Невірні параметри кімнати":"Wrong room settings","У тебе вже 3 відкриті кімнати — заверши їх":"You already have 3 open rooms — finish them first","Ти вже в кімнаті":"You’re already in the room","Ця гра без швидкого входу":"This game has no quick join","Почати може лише господар столу":"Only the table’s host can start","Потрібно більше гравців":"More players are needed","Гра не йде":"The game isn’t running","Невідомий пакет":"Unknown pack","Такого товару немає":"There’s no such item","Вже придбано":"Already purchased","Невідома скриня":"Unknown chest","Таких скринь немає":"You have no such chests","Ярмарок зараз зачинено":"The fair is closed right now","Такого дня немає":"There’s no such day","Цей подарунок ще рано відкривати":"It’s too early to open this gift","Цей подарунок уже відкрито":"This gift is already open","Такого товару в крамниці немає":"There’s no such item in the shop","Це вже твоє":"You already have it","Не вистачає сніжинок":"Not enough snowflakes","Такої прикраси немає":"There’s no such decoration","Такого етапу немає":"There’s no such stage","Ялинку ще не прикрасили до цього етапу":"The tree hasn’t reached this stage yet","Подарунок уже забрано":"Gift already collected","Новорічний подарунок чекає 1 січня":"The New Year gift is waiting for 1 January","Новорічний подарунок уже твій":"You already have the New Year gift","Увесь флот суперника потоплено":"The opponent’s whole fleet is sunk","Суперник тричі пропустив хід":"The opponent missed three turns","Суперник вийшов":"The opponent left","Усі вийшли — ставки повернено":"Everyone left — bets returned","Орел":"Heads","Решка":"Tails","Останні вийшли разом — нічия":"The last ones went out together — a draw","Дурень визначився":"We have a durak","Перший скинув усі карти":"First to get rid of all cards","Чотири в ряд":"Four in a Row","Поле заповнено":"The grid is full","Старша карта":"High card","Пара":"Pair","Дві пари":"Two pair","Сет":"Three of a kind","Стрит":"Straight","Флеш":"Flush","Фул-хаус":"Full house","Каре":"Four of a kind","Стрит-флеш":"Straight flush","Усі фішки в одного":"One player has all the chips","Усі чотири фішки вдома":"All four pieces are home","Суперник підірвався на міні":"The opponent hit a mine","Поле розміновано першим":"First to clear the field","Час вийшов — перемагає той, хто відкрив більше":"Time’s up — whoever opened more wins","Яка столиця України":"What is the capital of Ukraine","Київ":"Kyiv","Харків":"Kharkiv","Львів":"Lviv","Одеса":"Odesa","Яка найдовша річка України":"The longest river in Ukraine","Дніпро":"Dnipro","Дністер":"Dniester","Південний Буг":"Southern Bug","Десна":"Desna","Хто автор «Кобзаря»":"Who is the author of “Kobzar”","Тарас Шевченко":"Taras Shevchenko","Іван Франко":"Ivan Franko","Леся Українка":"Lesya Ukrainka","Пантелеймон Куліш":"Panteleimon Kulish","Хто написав «Лісову пісню»":"Who wrote “The Forest Song”","Ольга Кобилянська":"Olha Kobylianska","Марко Вовчок":"Marko Vovchok","Ліна Костенко":"Lina Kostenko","Хто автор поеми «Енеїда» українською":"Who wrote the poem “Eneida” in Ukrainian","Іван Котляревський":"Ivan Kotliarevsky","Григорій Сковорода":"Hryhorii Skovoroda","Іван Нечуй-Левицький":"Ivan Nechui-Levytsky","Яке море омиває південь України разом з Чорним":"Which sea lies south of Ukraine along with the Black Sea","Азовське":"Sea of Azov","Каспійське":"Caspian Sea","Балтійське":"Baltic Sea","Середземне":"Mediterranean Sea","Найвища гора України":"The highest mountain in Ukraine","Говерла":"Hoverla","Петрос":"Petros","Піп Іван":"Pip Ivan","Бребенескул":"Brebeneskul","Скільки областей в Україні (без АР Крим)":"How many oblasts are in Ukraine (without Crimea)","Яка валюта України":"What is the currency of Ukraine","Гривня":"Hryvnia","Карбованець":"Karbovanets","Злотий":"Zloty","Крона":"Krone","Хімічна формула води":"Chemical formula of water","Яка планета найбільша в Сонячній системі":"Which planet is the biggest in the Solar System","Юпітер":"Jupiter","Сатурн":"Saturn","Нептун":"Neptune","Земля":"Earth","Яка планета найближча до Сонця":"Which planet is closest to the Sun","Меркурій":"Mercury","Венера":"Venus","Марс":"Mars","Яку планету називають «червоною»":"Which planet is called “red”","Скільки планет у Сонячній системі":"How many planets are in the Solar System","Скільки хвилин у годині":"How many minutes are in an hour","Скільки днів у високосному році":"How many days are in a leap year","Скільки сторін у шестикутника":"How many sides does a hexagon have","Скільки буде 7 × 8":"What is 7 × 8","Скільки буде 2 у десятому степені":"What is 2 to the tenth power","Квадратний корінь із 144":"The square root of 144","Скільки градусів у прямому куті":"How many degrees are in a right angle","Сума кутів трикутника":"The sum of a triangle’s angles","Число π приблизно дорівнює":"The number π is approximately","При якій температурі кипить вода на рівні моря":"At what temperature does water boil at sea level","При якій температурі замерзає вода":"At what temperature does water freeze","Який газ рослини поглинають для фотосинтезу":"Which gas do plants absorb for photosynthesis","Вуглекислий газ":"Carbon dioxide","Кисень":"Oxygen","Азот":"Nitrogen","Гелій":"Helium","Який газ найбільше в повітрі Землі":"Which gas is most common in Earth’s air","Аргон":"Argon","Найбільший орган людини":"The largest human organ","Шкіра":"Skin","Печінка":"Liver","Мозок":"Brain","Легені":"Lungs","Скільки камер у серці людини":"How many chambers does the human heart have","Скільки зубів у дорослої людини (з зубами мудрості)":"How many teeth does an adult have (with wisdom teeth)","Яка тварина — найбільший ссавець":"Which animal is the largest mammal","Синій кит":"Blue whale","Слон":"Bishop","Жираф":"Giraffe","Кашалот":"Sperm whale","Найшвидша наземна тварина":"The fastest land animal","Гепард":"Cheetah","Лев":"Lion","Антилопа":"Antelope","Кінь":"Knight","Скільки ніг у павука":"How many legs does a spider have","Скільки ніг у комахи":"How many legs does an insect have","Хто з цих тварин — не ссавець":"Which of these animals is not a mammal","Пінгвін":"Penguin","Дельфін":"Dolphin","Кажан":"Bat","Кит":"Whale","Найбільший океан Землі":"The largest ocean on Earth","Тихий":"Pacific","Атлантичний":"Atlantic","Індійський":"Indian","Північний Льодовитий":"Arctic","Найбільший материк":"The largest continent","Євразія":"Eurasia","Африка":"Africa","Північна Америка":"North America","Антарктида":"Antarctica","Найвища гора світу":"The highest mountain in the world","Еверест":"Everest","К2":"K2","Кіліманджаро":"Kilimanjaro","Монблан":"Mont Blanc","Найбільша за площею країна світу":"The largest country in the world by area","Росія":"Russia","Канада":"Canada","Китай":"China","США":"USA","Столиця Австралії":"The capital of Australia","Канберра":"Canberra","Сідней":"Sydney","Мельбурн":"Melbourne","Перт":"Perth","Столиця Канади":"The capital of Canada","Оттава":"Ottawa","Торонто":"Toronto","Монреаль":"Montreal","Ванкувер":"Vancouver","Столиця Японії":"The capital of Japan","Токіо":"Tokyo","Кіото":"Kyoto","Осака":"Osaka","Сеул":"Seoul","Столиця Польщі":"The capital of Poland","Варшава":"Warsaw","Краків":"Kraków","Гданськ":"Gdańsk","Вроцлав":"Wrocław","Столиця Італії":"The capital of Italy","Рим":"Rome","Мілан":"Milan","Венеція":"Venice","Неаполь":"Naples","Столиця Іспанії":"The capital of Spain","Мадрид":"Madrid","Барселона":"Barcelona","Севілья":"Seville","Валенсія":"Valencia","Столиця Туреччини":"The capital of Turkey","Анкара":"Ankara","Стамбул":"Istanbul","Ізмір":"Izmir","Анталія":"Antalya","На якому материку Єгипет":"On which continent is Egypt","Азія":"Asia","Європа":"Europe","Австралія":"Australia","Через яке місто тече Сена":"Through which city does the Seine flow","Париж":"Paris","Лондон":"London","Берлін":"Berlin","Відень":"Vienna","Який океан між Європою та Америкою":"Which ocean is between Europe and America","Скільки кольорів у веселці (за традицією)":"How many colours are in a rainbow (by tradition)","Змішування синього й жовтого дає":"Mixing blue and yellow gives","Зелений":"Green","Фіолетовий":"Purple","Помаранчевий":"Orange","Коричневий":"Brown","Хто намалював «Мону Лізу»":"Who painted the “Mona Lisa”","Леонардо да Вінчі":"Leonardo da Vinci","Мікеланджело":"Michelangelo","Рафаель":"Raphael","Ван Гог":"Van Gogh","Хто автор «Ромео і Джульєтти»":"Who wrote “Romeo and Juliet”","Вільям Шекспір":"William Shakespeare","Чарльз Діккенс":"Charles Dickens","Віктор Гюго":"Victor Hugo","Джейн Остін":"Jane Austen","Скільки клавіш у класичному фортепіано":"How many keys does a standard piano have","Скільки нот у музичній октаві (без дієзів)":"How many notes are in a musical octave (without sharps)","Скільки гравців однієї команди на полі у футболі":"How many players of one team are on the pitch in football","Скільки гравців однієї команди на майданчику в баскетболі":"How many players of one team are on the court in basketball","Скільки кілець на олімпійському прапорі":"How many rings are on the Olympic flag","У якому виді спорту б'ють по шайбі":"In which sport do you hit a puck","Хокей":"Ice hockey","Гольф":"Golf","Регбі":"Rugby","Крикет":"Cricket","Скільки клітинок на шахівниці":"How many squares are on a chessboard","Яка фігура в шахах ходить буквою «Г»":"Which chess piece moves in an L shape","Тура":"Rook","Ферзь":"Queen","Скільки карт у стандартній колоді без джокерів":"How many cards are in a standard deck without jokers","Скільки граней у кубика для гри":"How many faces does a die have","Сума протилежних граней звичайного кубика":"The sum of opposite faces of an ordinary die","Хто запропонував теорію відносності":"Who proposed the theory of relativity","Альберт Ейнштейн":"Albert Einstein","Ісаак Ньютон":"Isaac Newton","Нікола Тесла":"Nikola Tesla","Галілео Галілей":"Galileo Galilei","Хто сформулював закон всесвітнього тяжіння":"Who formulated the law of universal gravitation","Архімед":"Archimedes","Коперник":"Copernicus","Одиниця сили струму":"The unit of electric current","Ампер":"Ampere","Вольт":"Volt","Ом":"Ohm","Ват":"Watt","Одиниця напруги":"The unit of voltage","Ньютон":"Newton","Джоуль":"Joule","Скільки байтів в одному кілобайті (двійковому)":"How many bytes are in one kilobyte (binary)","Що означає «www» в адресі сайту":"What does “www” mean in a site address","Яка мова розмітки веб-сторінок":"What is the markup language of web pages","Хто заснував Microsoft разом із Полом Алленом":"Who founded Microsoft together with Paul Allen","Білл Гейтс":"Bill Gates","Стів Джобс":"Steve Jobs","Ілон Маск":"Elon Musk","Марк Цукерберг":"Mark Zuckerberg","Скільки годин у добі":"How many hours are in a day","Скільки тижнів у році (повних)":"How many weeks are in a year (full ones)","Який місяць у році найкоротший":"Which month of the year is the shortest","Лютий":"February","Квітень":"April","Червень":"June","Листопад":"November","Скільки місяців мають 31 день":"How many months have 31 days","Скільки нулів у мільйоні":"How many zeros are in a million","Яке число римське «X»":"Which number is the Roman “X”","Яке число римське «L»":"Which number is the Roman “L”","Метал, рідкий за кімнатної температури":"A metal that is liquid at room temperature","Ртуть":"Mercury (metal)","Свинець":"Lead","Олово":"Tin","Алюміній":"Aluminium","Хімічний символ золота":"The chemical symbol for gold","Хімічний символ заліза":"The chemical symbol for iron","Найтвердіший природний матеріал":"The hardest natural material","Алмаз":"Diamond","Граніт":"Granite","Кварц":"Quartz","Сталь":"Steel","Хто першим полетів у космос":"Who was the first to fly into space","Юрій Гагарін":"Yuri Gagarin","Ніл Армстронг":"Neil Armstrong","Леонід Каденюк":"Leonid Kadeniuk","Валентина Терешкова":"Valentina Tereshkova","Перший космонавт незалежної України":"The first astronaut of independent Ukraine","Павло Попович":"Pavlo Popovych","Сергій Корольов":"Serhii Korolov","Хто першим ступив на Місяць":"Who was the first to step on the Moon","Базз Олдрін":"Buzz Aldrin","Майкл Коллінз":"Michael Collins","Яка пустеля найбільша гаряча":"Which hot desert is the largest","Сахара":"Sahara","Гобі":"Gobi","Калахарі":"Kalahari","Атакама":"Atacama","Яке озеро найглибше у світі":"Which lake is the deepest in the world","Байкал":"Baikal","Танганьїка":"Tanganyika","Вікторія":"Victoria","Онтаріо":"Ontario","Яка тварина символ Австралії і носить дитинча в сумці":"Which animal is a symbol of Australia and carries its young in a pouch","Кенгуру":"Kangaroo","Коала":"Koala","Опосум":"Opossum","Вомбат":"Wombat","Як називається дитинча коня":"What is a baby horse called","Лоша":"Foal","Теля":"Calf","Ягня":"Lamb","Цуценя":"Puppy","Хто з птахів не літає":"Which bird can’t fly","Страус":"Ostrich","Ластівка":"Swallow","Чапля":"Heron","Скільки років у столітті":"How many years are in a century","Скільки секунд у хвилині":"How many seconds are in a minute","Ніхто не набрав очок — ставки повернено":"Nobody scored — bets returned","Час на хід вийшов":"Time for the move ran out","Дурень":"Durak","Вісімка":"Crazy Eights","Лудо":"Ludo","Морський бій":"Battleship","Сапер (дуель)":"Minesweeper (duel)","Бронза":"Bronze","Срібло":"Silver","Золото":"Gold","Платина":"Platinum","Діамант":"Diamond","Легенда":"Legend","Зіграй 5 раундів у серверних іграх":"Play 5 rounds in server games","Зіграй 12 раундів у серверних іграх":"Play 12 rounds in server games","Зіграй 25 раундів у серверних іграх":"Play 25 rounds in server games","Зроби ставок на ₴2 000":"Place bets worth ₴2,000","Зроби ставок на ₴10 000":"Place bets worth ₴10,000","Зроби ставок на ₴50 000":"Place bets worth ₴50,000","Виграй 2 рази":"Win 2 times","Виграй 5 разів":"Win 5 times","Виграй 10 разів":"Win 10 times","Зіграй у 3 різні ігри":"Play 3 different games","Зіграй у 5 різних ігор":"Play 5 different games","Зіграй партію в онлайн-кімнаті":"Play a match in an online room","Дійди до множника ×2 у Crash або Limbo":"Reach a ×2 multiplier in Crash or Limbo","Дійди до множника ×5 у Crash або Limbo":"Reach a ×5 multiplier in Crash or Limbo","Тір 3":"Tier 3","Тір 2":"Tier 2","Тір 1":"Tier 1","Без тіру":"No tier","Перший захід":"First Run","Крижаний банк":"Ice Bank","Весняний ап":"Spring Up","Квітневий блеф":"April Bluff","Травневий олл-ін":"May All-In","Літній заплив":"Summer Swim","Спека":"Heatwave","Золотий берег":"Golden Coast","Осінній рейз":"Autumn Raise","Хелловін":"Halloween","Нічна зміна":"Night Shift","Зимове свято":"Winter Holiday","Новий заїзд":"New Run","Крижаний джекпот":"Ice Jackpot","Космічний рейс":"Space Flight","Корона":"Crown","Квітучий джекпот":"Blooming Jackpot","Піратська гавань":"Pirate Harbour","Сафарі":"Safari","Неонове місто":"Neon City","Дикий Захід":"Wild West","Шлях самурая":"Way of the Samurai","Відьмин котел":"Witch’s Cauldron","Кіберпанк":"Cyberpunk","Снігова казка":"Snow Tale","Рік дракона":"Year of the Dragon","Валентинка":"Valentine","Глибокий океан":"Deep Ocean","Скарби фараона":"Pharaoh’s Treasure","Орбітальна станція":"Orbital Station","Тропічний коктейль":"Tropical Cocktail","Олімп":"Olympus","Казкове королівство":"Fairy-Tale Kingdom","Сага вікінгів":"Viking Saga","Ніч привидів":"Ghost Night","Золота лихоманка":"Gold Rush","Північне сяйво":"Northern Lights","Ніч у Монако":"A Night in Monaco","Джунглі":"Jungle","Арена чемпіонів":"Champions’ Arena","1 Слотік":"1 Slotik","2 Спіни":"2 Spins","2 Слотіки":"2 Slotiks","1 Прокрутка":"1 Wheel spin","Краш страх":"Crash cover","5 Спінів":"5 Spins","3 Слотіки":"3 Slotiks","Лут-бокс":"Loot box","4 Слотіки":"4 Slotiks","VIP Буст 3д":"VIP Boost 3d","3 Прокрутки":"3 Wheel spins","5 Слотіків":"5 Slotiks","10 Спінів":"10 Spins","6 Слотіків":"6 Slotiks","3 Підказки":"3 Hints","VIP Буст 7д":"VIP Boost 7d","Ultra Лут":"Ultra Loot","8 Слотіків":"8 Slotiks","15 Спінів":"15 Spins","10 Слотіків":"10 Slotiks","5 Прокрут":"5 Wheel spins","Значок \"Акула\"":"Shark badge","20 Спінів":"20 Spins","15 Слотіків":"15 Slotiks","Legend Лут":"Legend Loot","18 Слотіків":"18 Slotiks","25 Спінів":"25 Spins","20 Слотіків":"20 Slotiks","7 Прокрут":"7 Wheel spins","22 Слотіки":"22 Slotiks","5 Підказок":"5 Hints","Вогняний аватар":"Fire avatar","30 Спінів":"30 Spins","28 Слотіків":"28 Slotiks","5 Лут":"5 Loot boxes","30 Слотіків":"30 Slotiks","10 Прокрут":"10 Wheel spins","35 Слотіків":"35 Slotiks","40 Спінів":"40 Spins","40 Слотіків":"40 Slotiks","10 Підказок":"10 Hints","Значок \"Дракон\"":"Dragon badge","50 Спінів":"50 Spins","55 Слотіків":"55 Slotiks","10 Лут":"10 Loot boxes","60 Слотіків":"60 Slotiks","15 Прокрут":"15 Wheel spins","70 Слотіків":"70 Slotiks","75 Спінів":"75 Spins","80 Слотіків":"80 Slotiks","Рамка \"Supreme\"":"Supreme frame","Рамка «Срібло»":"Silver frame","Стримана срібна окантовка аватара":"A restrained silver edge for your avatar","Рамка «Золото»":"Gold frame","Золота окантовка аватара":"A gold edge for your avatar","Рамка «Жар»":"Ember frame","Тепле світіння, що повільно пульсує":"A warm glow that pulses slowly","Рамка «Платина»":"Platinum frame","Холодний платиновий відблиск":"A cool platinum gleam","Рамка «Обсидіан»":"Obsidian frame","Темне скло з фіолетовим переливом":"Dark glass with a violet shimmer","Нік «Багряний»":"Crimson nickname","Глибокий червоний колір ніку в чатах і профілі":"A deep red nickname in chats and on your profile","Нік «Золотий»":"Golden nickname","Золотий колір ніку в чатах і профілі":"A golden nickname in chats and on your profile","Нік «Перелив»":"Shifting nickname","Повільний градієнт кольору ніку":"A slow colour gradient for your nickname","Табличка «Неон»":"Neon plate","Нік у світній рамці":"Your nickname in a glowing frame","Табличка «Supreme»":"Supreme plate","Найвища відзнака: нік у золотій плашці":"The highest distinction: your nickname on a gold plate","Значок «Акула»":"Shark badge","Для тих, хто полює на великі множники":"For those who hunt big multipliers","Значок «Корона»":"Crown badge","Корона біля ніку":"A crown next to your nickname","Значок «Хайролер»":"High Roller badge","Для великих ставок":"For big bets","Значок «Дракон»":"Dragon badge","Рідкісний значок":"A rare badge","Значок «Сніжинка»":"Snowflake badge","Сніжинка біля ніку":"A snowflake next to your nickname","Значок «Сніговик»":"Snowman badge","Сніговик біля ніку":"A snowman next to your nickname","Рамка «Іній»":"Frost frame","Крижана окантовка аватара":"An icy edge for your avatar","Нік «Крижаний»":"Icy nickname","Холодний блакитний нік":"A cool blue nickname","Табличка «Зимова ніч»":"Winter Night plate","Нік на темній плашці зі снігом":"Your nickname on a dark plate with snow","Нік «Північне сяйво»":"Northern Lights nickname","Зелено-фіолетовий перелив ніку":"A green-violet shimmer for your nickname","Рамка «Північне сяйво»":"Northern Lights frame","Сяйво навколо аватара, що повільно міняє колір":"A glow around your avatar that slowly changes colour","Значок «Подарунок»":"Gift badge","З календаря ярмарку":"From the fair’s calendar","Нік «Хвоя»":"Pine nickname","З календаря ярмарку: темно-зелений нік":"From the fair’s calendar: a dark green nickname","Рамка «Різдвяна зірка»":"Christmas Star frame","З останнього дня календаря":"From the last day of the calendar","Значок «Ялинка»":"Tree badge","Для тих, хто прикрашав спільну ялинку":"For those who decorated the shared tree","Рамка «Гірлянда»":"Garland frame","За останній етап спільної ялинки":"For the last stage of the shared tree","Значок «Новий рік 2027»":"New Year 2027 badge","Для тих, хто був у грі 1 січня":"For everyone who played on 1 January","Прогрес VIP ×2 · 3 дні":"VIP progress ×2 · 3 days","Кожна ставка йде у VIP-рівень подвійно":"Every bet counts double towards your VIP level","Прогрес VIP ×2 · 7 днів":"VIP progress ×2 · 7 days","Кешбек ×2 · 3 дні":"Cashback ×2 · 3 days","Подвійний кешбек і подвійні ліміти кешбеку":"Double cashback and double cashback limits","Кешбек ×3 · 7 днів":"Cashback ×3 · 7 days","Потрійний кешбек і потрійні ліміти кешбеку":"Triple cashback and triple cashback limits","Щоденний бонус ×2 · 7 днів":"Daily bonus ×2 · 7 days","Щоденний бонус удвічі більший":"The daily bonus is twice as big","Щоденний бонус ×3 · 7 днів":"Daily bonus ×3 · 7 days","Щоденний бонус утричі більший":"The daily bonus is three times as big","Досвід Battle Pass ×2 · 3 дні":"Battle Pass XP ×2 · 3 days","Подвійний досвід за ставки":"Double XP for bets","VIP +1 рівень · 7 днів":"VIP +1 level · 7 days","Бонуси й кешбек як на наступному VIP-рівні":"Bonuses and cashback as on the next VIP level","Місячний пропуск · 30 днів":"Monthly pass · 30 days","VIP-прогрес, кешбек, щоденний бонус і досвід — усе ×2":"VIP progress, cashback, daily bonus and XP — everything ×2","10 фріспінів по 100 000 ₴":"10 free spins of ₴100,000","Слоти «777»: спін на 100 000 ₴ без списання ставки":"“777” slots: a ₴100,000 spin without paying the bet","50 фріспінів по 100 000 ₴":"50 free spins of ₴100,000","10 прокруток Колеса по 100 000 ₴":"10 Wheel spins of ₴100,000","Колесо фортуни без списання ставки":"Wheel of Fortune without paying the bet","3 підказки в Мінах":"3 hints in Mines","Підсвічує одну безпечну клітинку в поточному раунді":"Highlights one safe tile in the current round","3 страховки Крашу":"3 Crash covers","Якщо застрахований раунд вибухне до ×1.20 — ставка повертається":"If an insured round crashes before ×1.20, you get your bet back","Скриня «Бронза»":"Bronze chest","Виграш до ×10 від ціни скрині (1 млн ₴)":"Wins up to ×10 of the chest’s price (₴1M)","Скриня «Срібло»":"Silver chest","Виграш до ×12 від ціни скрині (3 млн ₴)":"Wins up to ×12 of the chest’s price (₴3M)","Скриня «Золото»":"Gold chest","Виграш до ×15 від ціни скрині (8 млн ₴)":"Wins up to ×15 of the chest’s price (₴8M)","Скриня Battle Pass":"Battle Pass chest","Поганий запит":"Bad request","Кулька":"Bauble","Гірлянда":"Garland","Зірка":"Star","Перші кульки":"First baubles","Гірлянда засвітилась":"The garland lights up","Подарунки під ялинкою":"Gifts under the tree","Зірка на верхівці":"A star on top","Ялинка сяє":"The tree is shining","Щоденний бонус":"Daily bonus","Реферальний дохід":"Referral income","0 (безкоштовна прокрутка)":"0 (free spin)","Кешбек нараховано":"Cashback added","Карти":"Cards","Дурень PvP":"Durak PvP","Бакара":"Baccarat","Відео Покер":"Video Poker","Шахи":"Chess","нічия":"draw","Шахи PvP":"Chess PvP","Бонус повернення":"Welcome-back bonus","Ми скучили":"We missed you","Нагорода новачка":"Newcomer’s reward","Тобі видано права адміністратора. Доступні розділи видно в адмін-панелі":"You’ve been given administrator rights. The sections you can use are in the admin panel","Права адміністратора знято":"Administrator rights removed","Розіграш завершено без учасників":"The giveaway ended with no participants","Ручне нарахування":"Manual adjustment","Дякуємо за підтримку SlotOK! У вашому профілі з'явився значок «Підтримав проєкт». Донат не змінює ігровий баланс":"Thank you for supporting SlotOK! Your profile now has a “Supported the project” badge. The donation does not change your game balance","Чат очищено автоматично":"The chat was cleared automatically","Тобі видано роль підтримки: в адмін-панелі з’явилась вкладка «Звернення»":"You’ve been given the support role: a “Tickets” tab has appeared in the admin panel"},
 p: [[/^Ваш пароль скинуто адміністратором\. Новий тимчасовий пароль: (.*?) Будь ласка, увійдіть і одразу змініть його в налаштуваннях$/,"An administrator has reset your password. Your new temporary password: {0} Please sign in and change it in settings right away"],
 [/^Вивід коштів недоступний: ігрова валюта віртуальна\. (.*?)₴ повернуто на баланс$/,"Withdrawals are not available: the game currency is virtual. ₴{0} returned to your balance"],
 [/^Подарунок — для тих, хто повісив на ялинку хоча б (.*?) сніжинок$/,"This gift is for those who hung at least {0} snowflakes on the tree"],
@@ -271,11 +271,11 @@ function serverAuthEnabled() {
   }
   return _serverAuthStatusPromise;
 }
-async function serverAuthCall(action, payload) {
+async function serverAuthCall(action, payload, token) {
   try {
     const r = await fetch('/api/auth', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: Object.assign({ 'Content-Type': 'application/json' }, token ? { Authorization: 'Bearer ' + token } : {}),
       body: JSON.stringify(Object.assign({ action }, payload)),
     });
     let data = {};
@@ -1191,7 +1191,8 @@ function openTelegramBot() {
 }
 
 function linkTelegram() {
-  const token = String(Math.floor(100000 + Math.random() * 900000));
+  // Код впускає в акаунт з Telegram, тож він довгий і справді випадковий.
+  const token = Array.from(crypto.getRandomValues(new Uint8Array(10)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
   db.ref('telegram_link_tokens/' + token).set({ nick: currentUser, createdAt: Date.now() });
   document.getElementById('tgLinkCode').textContent = token;
   document.getElementById('tgLinkOpenBtn').onclick = () => {
@@ -1200,7 +1201,9 @@ function linkTelegram() {
   document.getElementById('tgLinkModal').classList.remove('hidden');
 }
 
-function unlinkTelegram() {
+async function unlinkTelegram() {
+  const st = await socialStatus();
+  if(st && !st.password && !st.google) return notify('Set a password first, or you won’t be able to get into the account', 'error');
   db.ref('user_private/' + currentUser + '/telegramChatId').once('value', snap => {
     const chatId = snap.val();
     db.ref('user_private/' + currentUser + '/telegramChatId').remove();
@@ -1335,7 +1338,7 @@ async function spinSlots() {
       if(srv.r.freeSlots !== undefined) { userData.freeSlots = srv.r.freeSlots; setTimeout(updateFreeSlotsUI, 50); }
       if(srv.r.shopSpins !== undefined) { userData.shopSpins = srv.r.shopSpins; renderGameItems('slots'); }
       if(mode === 'free') notify('🎟️ 1 free spin used! Left: ' + (srv.r.freeSlots || 0), 'info');
-      if(mode === 'paid') { addWager(b); trackLbStat('wager', b); trackLbStat('games', 1); publishLiveBet('Slots','🎰', b, ''); if(userData.clanId) trackClanWager(b); }
+      if(mode === 'paid') { addWager(b); trackLbStat('wager', b); trackLbStat('games', 1); if(userData.clanId) trackClanWager(b); }
     } else if(mode === 'free') {
       // Fix: update locally immediately so next spin reads correct value
       userData.freeSlots = freeSp - 1;
@@ -1346,7 +1349,6 @@ async function spinSlots() {
       db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-b));
       addWager(b);
       trackLbStat('wager', b); trackLbStat('games', 1);
-      publishLiveBet('Slots','🎰', b, '');
       if(userData.clanId) trackClanWager(b);
     }
     trackQuest('slotsPlayed', 1);
@@ -1539,7 +1541,6 @@ async function spinDiamondSlots() {
     if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-b));
     addWager(b);
     trackLbStat('wager', b); trackLbStat('games', 1);
-    publishLiveBet('Diamond Rush','💎', b, '');
     if(userData.clanId) trackClanWager(b);
     trackQuest('slotsPlayed', 1);
     trackQuest('totalGames', 1);
@@ -1741,7 +1742,6 @@ async function startCrashServer(b) {
     trackQuest('totalGames', 1);
     trackQuest('weekWager', b);
     trackLbStat('wager', b); trackLbStat('games', 1);
-    publishLiveBet('Crash','🚀', b, '');
     document.getElementById('crashBtn').classList.add('hidden');
     document.getElementById('crashCashoutBtn').classList.remove('hidden');
     if(autoCashoutTarget > 1) document.getElementById('crashAutoLabel').textContent = autoCashoutTarget+'x';
@@ -1782,7 +1782,6 @@ function startCrashLegacy() {
     trackQuest('totalGames', 1);
     trackQuest('weekWager', b);
     trackLbStat('wager', b); trackLbStat('games', 1);
-    publishLiveBet('Crash','🚀', b, '');
     document.getElementById('crashBtn').classList.add('hidden'); 
     document.getElementById('crashCashoutBtn').classList.remove('hidden'); 
     let m = 1.00; 
@@ -1925,7 +1924,6 @@ function dealPoker() {
     db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-b));
     addWager(b);
   trackLbStat('wager', b); trackLbStat('games', 1);
-  publishLiveBet('Video poker','🎴', b, '');
     trackQuest('totalGames', 1);
     trackQuest('weekWager', b);
 
@@ -2067,7 +2065,6 @@ async function startMines() {
     if(!minesServer) db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
     addWager(bet); trackQuest('totalGames', 1); trackQuest('weekWager', bet);
     trackLbStat('wager', bet); trackLbStat('games', 1);
-    publishLiveBet('Mines','💣', bet, minesCount+'mines');
     isMinesPlaying = true; currentMinesProfit = 0; movesMade = 0;
     document.getElementById('minesSetupArea').classList.add('hidden');
     document.getElementById('minesCashoutBtn').classList.remove('hidden');
@@ -2270,7 +2267,7 @@ function dropPlinko() {
   if(!bet) return;
   db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
   addWager(bet); trackQuest('totalGames',1); trackQuest('weekWager',bet);
-  trackLbStat('wager',bet); trackLbStat('games',1); publishLiveBet('Plinko','🔻',bet,'');
+  trackLbStat('wager',bet); trackLbStat('games',1);
   playSound('click');
   const ball = document.getElementById('plinkoBall');
   ball.style.display = 'block';
@@ -3135,7 +3132,6 @@ function startHorseRace() {
         addToHistory('Races: +'+winAmt+' (×'+HORSES[winner].odds+')');
         document.getElementById('hrStatus').textContent = '🏆 '+HORSES[winner].name+' won! +'+formatNumber(winAmt)+'₴';
         updateStreak(true); recordBalanceHistory();
-        publishLiveBet('Horse racing 🏇','🏇', hrBet, HORSES[winner].odds);
       } else {
         notify('❌ '+HORSES[winner].emoji+' '+HORSES[winner].name+' won. Your horse lost.', 'error');
         addToHistory('Races: -'+hrBet);
@@ -3763,7 +3759,7 @@ async function authRegister() {
   // Серверна реєстрація: акаунт і стартовий бонус створює сервер, а не браузер.
   const refByLs = localStorage.getItem('ref_by');
   const srv = await serverAuthCall('register', {
-    nick: n, password: p, birthDate, email, promo, secQ, secA, ref: refByLs && refByLs !== n ? refByLs : undefined,
+    nick: n, password: p, birthDate, email, promo, secQ, secA, ref: refByLs && refByLs !== n ? refByLs : undefined, src: visitSource(),
     termsAccepted: true, termsVersion: TERMS_VERSION, parentConsent: minor ? true : undefined,
   });
   if(srv.status === 200 && srv.data.token) {
@@ -4033,6 +4029,7 @@ function logout(keepSession){
   if(_loggingOut) return;
   _loggingOut = true;
   stopBgMusic();
+  try { sessionStorage.setItem('slotok_left', '1'); } catch(e) {}
   localStorage.removeItem(SESSION_KEY);
   const done = () => {
     if(typeof SlotDB !== 'undefined') SlotDB.leave();
@@ -4597,7 +4594,6 @@ async function bjDeal() {
     bjActive = true;
     addWager(b); trackQuest('totalGames', 1); trackQuest('weekWager', b);
     trackLbStat('wager', b); trackLbStat('games', 1);
-    publishLiveBet('Blackjack','🃏', b, '');
     document.getElementById('bjDealArea').classList.add('hidden');
     document.getElementById('bjActions').classList.remove('hidden');
     document.getElementById('bjResult').textContent = '';
@@ -4609,7 +4605,6 @@ async function bjDeal() {
   db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-b));
   addWager(b); trackQuest('totalGames', 1); trackQuest('weekWager', b);
   trackLbStat('wager', b); trackLbStat('games', 1);
-  publishLiveBet('Blackjack','🃏', b, '');
   const deck = bjCreateDeck();
   bjPlayerHand = [deck[0], deck[2]];
   bjDealerHand = [deck[1], deck[3]];
@@ -5124,7 +5119,6 @@ async function spinFortune(mode) {
   if(mode === 'paid') {
     addWager(b);
     trackLbStat('wager', b); trackLbStat('games', 1);
-    publishLiveBet('Wheel','🎡', b, '');
   } else {
     const key = mode === 'free' ? 'freeFortune' : 'shopFortune';
     if(srv.r[key] !== undefined) userData[key] = srv.r[key];
@@ -5403,6 +5397,15 @@ const BUILTIN_CHANGELOG = [
         items: [
           'The site opens in your browser’s language. You can switch on the sign-in screen or in Settings → Language',
           'Friends from other countries play at the same table with you: everyone sees the game in their own language',
+        ],
+      },
+      {
+        type: 'new',
+        title: '✈️ Play in Telegram and invite friends',
+        items: [
+          'The game opens right inside Telegram — tap “Play” in our bot. Pick a nickname once, no password needed',
+          'Invite someone to your table with one tap: your friend opens the link and plays with you',
+          'After a win you can share a card with the result',
         ],
       },
       {
@@ -7884,7 +7887,6 @@ async function rollDiceFair(dir) {
   db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(win ? winAmt - bet : -bet));
   addWager(bet);
   trackLbStat('wager', bet); trackLbStat('games', 1);
-  publishLiveBet('Dice ⚖️', '🎲', bet, win ? mult : 0);
   playSound(win ? 'win' : 'loss');
   typeof dice3dRoll === 'function' && dice3dRoll(result, win);
 
@@ -7920,7 +7922,6 @@ async function dropPlinkoFair() {
   if(srv.mode === 'server') return animatePlinkoServerRound(bet, risk, srv.r);
   db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
   addWager(bet); trackQuest('totalGames',1);
-  publishLiveBet('Plinko ⚖️', '🔻', bet, '');
   playSound('click');
   const ball = document.getElementById('plinkoBall');
   if(ball) ball.style.display = 'block';
@@ -7944,7 +7945,6 @@ async function dropPlinkoFair() {
 // Раунд Plinko, який уже зіграв сервер: лише анімація й статистика.
 function animatePlinkoServerRound(bet, risk, r) {
   addWager(bet); trackQuest('totalGames',1);
-  publishLiveBet('Plinko', '🔻', bet, '');
   playSound('click');
   const ball = document.getElementById('plinkoBall');
   if(ball) {
@@ -7967,7 +7967,7 @@ window.rollDice = rollDiceFair;
 window.dropPlinko = dropPlinkoFair;
 
 // ╔══════════════════════════════════════════════════════════════╗
-// ║  ФІЧА 7: Автоочищення live_bets та старих чат-повідомлень  ║
+// ║  ФІЧА 7: Автоочищення старих чат-повідомлень               ║
 // ╚══════════════════════════════════════════════════════════════╝
 function startAutoCleanup() {
   // Run every 10 minutes
@@ -7977,21 +7977,8 @@ function startAutoCleanup() {
 }
 
 async function runCleanup() {
-  const cutoff = Date.now() - 30 * 60 * 1000; // keep last 30 minutes
   const chatCutoff = Date.now() - 6 * 60 * 60 * 1000; // keep last 6 hours of chat
   let cleaned = 0;
-
-  // Clean live_bets older than 30 min
-  db.ref('live_bets').orderByChild('ts').endAt(cutoff).once('value', snap => {
-    const data = snap.val();
-    if(!data) return;
-    const keys = Object.keys(data);
-    if(keys.length < 50) return; // keep at least 50 entries
-    const toDelete = keys.slice(0, keys.length - 50);
-    const updates = {};
-    toDelete.forEach(k => { updates['live_bets/' + k] = null; cleaned++; });
-    if(Object.keys(updates).length) db.ref().update(updates);
-  });
 
   // Чати чистить лише адмін: раніше кожен гравець раз на 10 хв качав увесь
   // global_chat і lobby_chat, а строгі правила й не дадуть гравцю видаляти чуже.
@@ -8037,12 +8024,13 @@ function startAllBackgroundTasks() {
 
 // 1. ЗМІНА ПАРОЛЯ
 async function doChangePassword() {
-  const old  = document.getElementById('cpOld')?.value || '';
+  const oldEl = document.getElementById('cpOld'); // немає — пароль задають уперше
+  const old  = oldEl?.value || '';
   const nw   = document.getElementById('cpNew')?.value || '';
   const conf = document.getElementById('cpConf')?.value || '';
   const errEl = document.getElementById('cpError');
   const showErr = e => { if(errEl) errEl.textContent = e; };
-  if(!old) return showErr('Enter your current password');
+  if(oldEl && !old) return showErr('Enter your current password');
   if(nw.length < 6) return showErr('At least 6 characters');
   if(nw !== conf) return showErr('The passwords don’t match');
   const cpDone = () => {
@@ -8050,7 +8038,8 @@ async function doChangePassword() {
     closeModal('changepass');
     document.getElementById('modalChangePass')?.remove();
   };
-  const srv = await serverAuthCall('change-password', { nick: currentUser, password: old, newPassword: nw });
+  const srv = oldEl ? await serverAuthCall('change-password', { nick: currentUser, password: old, newPassword: nw })
+    : await serverAuthCall('set-password', { newPassword: nw }, await (await authUser())?.getIdToken());
   if(srv.status === 200) {
     // Зміна пароля гасить усі старі сесії, і цю теж — далі працюємо з новим токеном.
     if(srv.data.token) SlotAuth.signIn(srv.data.token);
@@ -8176,25 +8165,6 @@ function refundCryptoSimulator() {
 // ╔══════════════════════════════════════════════════════════════╗
 // ║  ВЕЛИКИЙ ПАТЧ — 30 нових функцій                           ║
 // ╚══════════════════════════════════════════════════════════════╝
-
-// ── TELEGRAM MINI APP ──────────────────────────────────────────
-function initTelegramMiniApp() {
-  if (typeof window.Telegram === 'undefined' || !window.Telegram.WebApp) return;
-  var tgApp = window.Telegram.WebApp;
-  tgApp.ready();
-  tgApp.expand();
-  tgApp.setHeaderColor('#000000');
-  tgApp.setBackgroundColor('#050505');
-  if (tgApp.initDataUnsafe && tgApp.initDataUnsafe.user) {
-    var tgUser = tgApp.initDataUnsafe.user;
-    notify('✈️ Hi, ' + (tgUser.first_name || 'Player') + '! Telegram MiniApp', 'info');
-  }
-  var btn = tgApp.MainButton;
-  btn.setText('🎰 PLAY');
-  btn.onClick(function() { switchTab('lobby'); });
-}
-// Auto-init on load
-setTimeout(function() { try { initTelegramMiniApp(); } catch(e) { console.warn(e); } }, 1000);
 
 // ── ДЕМО РЕЖИМ (гість без реєстрації) ─────────────────────────
 var _isDemoMode = false;
@@ -9223,11 +9193,13 @@ function modalCloseBtn(id) {
 
 // ── Перезаписуємо всі проблемні модали ──────────────────────
 
-function openChangePasswordModal() {
+async function openChangePasswordModal() {
+  // Акаунт із Telegram чи Google спершу без пароля: поточного питати нема чого.
+  const st = await socialStatus(), first = !!st && !st.password;
   openModal('changepass',
     modalCloseBtn('changepass') +
-    '<div style="font-size:15px;font-weight:900;color:var(--accent);margin-bottom:14px;font-family:var(--font-display);padding-right:36px;">🔑 Change password</div>' +
-    '<input id="cpOld" type="password" placeholder="Current password" style="margin-bottom:8px;">' +
+    '<div style="font-size:15px;font-weight:900;color:var(--accent);margin-bottom:14px;font-family:var(--font-display);padding-right:36px;">🔑 ' + (first ? 'Set a password' : 'Change password') + '</div>' +
+    (first ? '<div class="field-hint" style="margin-bottom:8px;">You’ll also be able to sign in with your nickname and password on any device.</div>' : '<input id="cpOld" type="password" placeholder="Current password" style="margin-bottom:8px;">') +
     '<input id="cpNew" type="password" placeholder="New password (min 6)" style="margin-bottom:8px;">' +
     '<input id="cpConf" type="password" placeholder="Repeat the new password" style="margin-bottom:10px;">' +
     '<div id="cpError" style="color:var(--neg);font-size:11px;min-height:14px;margin-bottom:8px;"></div>' +
@@ -9396,7 +9368,7 @@ function switchAdminTab(tab, el) {
   if(!el) { var btn = document.getElementById('admtb-'+tab); if(btn) btn.classList.add('active'); }
   if(tab==='requests'){ startAdminRequestListeners(); }
   if(tab==='users')   { try{setupAutoWipe();}catch(e) { console.warn(e); } }
-  if(tab==='stats')   { refreshAdminDash(); try{loadAdminStats();}catch(e) { console.warn(e); } }
+  if(tab==='stats')   { loadSourceStats().catch(e => console.warn(e)); refreshAdminDash(); try{loadAdminStats();}catch(e) { console.warn(e); } }
   if(tab==='bots')    { try{loadBots();}catch(e) { console.warn(e); } }
   if(tab==='content') { try{loadSupportThreads();}catch(e) { console.warn(e); } }
   if(tab==='finance') { try{loadRTPSettings();}catch(e) { console.warn(e); } try{loadLootboxEdgeSetting();}catch(e) { console.warn(e); } }
@@ -13769,6 +13741,7 @@ window.formatNumber = function(num) {
 // ===== CASHIER SUB-TABS =====
 // ============================================================
 function switchCashierTab(tab, el) {
+  if(tab === 'deposit' && inTelegram()) tab = 'card', el = null; // у Mini App донатів немає (правила Telegram: лише Stars)
   const rail = document.getElementById('cashierTabsRail');
   const btns = rail ? Array.from(rail.querySelectorAll('.ks-seg-btn')) : [];
   btns.forEach(b => b.classList.remove('is-active'));
@@ -14353,7 +14326,6 @@ async function rollDiceClassic(dir) {
   }
   addWager(bet);
   trackLbStat('wager', bet); trackLbStat('games', 1);
-  publishLiveBet('Dice','🎲', bet, '');
   playSound('spin');
 
   const resEl = document.getElementById('diceResult');
@@ -15265,12 +15237,6 @@ function trackLbBigWin(amount) {
   db.ref(`users/${currentUser}/stats/biggestWin`).transaction(current => Math.max(current||0, amount));
 }
 
-// Публікуємо ставки в live_bets для Copy Trade
-function publishLiveBet(game, emoji, amount, detail) {
-  if(!currentUser) return;
-  db.ref('live_bets').push({ user:currentUser, game: ukText(game), gameEmoji:emoji, amount, detail, ts:Date.now() });
-}
-
 // ╔══════════════════════════════════════════════╗
 // ║           🌀  LIMBO                          ║
 // ╚══════════════════════════════════════════════╝
@@ -15304,7 +15270,6 @@ async function playLimbo() {
   if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
   addWager(bet); trackQuest('totalGames',1); trackQuest('weekWager',bet);
   trackLbStat('wager',bet); trackLbStat('games',1);
-  publishLiveBet('Limbo','🌀', bet, '×'+target);
 
   const resEl = document.getElementById('limboResultDisplay');
   const msgEl = document.getElementById('limboResultMsg');
@@ -21237,7 +21202,6 @@ function startChessVsAi(difficulty) {
   if(!bet) return;
   db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
   addWager(bet); trackQuest('totalGames',1); trackLbStat('wager',bet); trackLbStat('games',1);
-  publishLiveBet('Chess ♟️','♟️', bet, difficulty);
 
   chessGame = {
     board: chessCloneBoard(CHESS_INITIAL_BOARD),
@@ -23088,12 +23052,12 @@ function roomResultText(result, bet) {
   if ((result.winners || []).includes(currentUser)) return `You won! +₴${formatNumber(got)}${why}`;
   return `You lost — −₴${formatNumber(bet)}${why}`;
 }
-function roomAnnounce(result, bet, gameName) {
+function roomAnnounce(result, bet, gameName, gameId) {
   if (!result) return;
   const won = (result.winners || []).includes(currentUser);
   const got = (result.payouts || {})[currentUser] || 0;
   addToHistory(`${gameName}: ${result.draw ? 'draw' : won ? '+₴' + formatNumber(got) : '−₴' + formatNumber(bet)}`);
-  if (won) { playSound && playSound('bonus'); triggerWinReaction(got, gameName); }
+  if (won) { playSound && playSound('bonus'); triggerWinReaction(got, gameName); shareOffer(gameId, gameName); }
   else if (!result.draw) playSound && playSound('loss');
 }
 // ─── src/app/45-minesweeper.js ───
@@ -23383,7 +23347,7 @@ function msDuelUpdate(u) {
   msDuelHud(u);
   if (meta.status === 'finished' && !MS.duel.announced) {
     MS.duel.announced = true;
-    roomAnnounce(u.result, meta.bet, 'Minesweeper duel');
+    roomAnnounce(u.result, meta.bet, 'Minesweeper duel', 'minesweeper');
   }
 }
 function msDuelHud(u) {
@@ -23686,7 +23650,7 @@ function bsOnlineUpdate(u) {
     BS.online.lastShot = JSON.stringify(pub.last);
     playSound && playSound(pub.last.r === 'miss' ? 'click' : 'win');
   }
-  if (meta.status === 'finished' && !BS.online.announced) { BS.online.announced = true; roomAnnounce(u.result, meta.bet, 'Battleship'); }
+  if (meta.status === 'finished' && !BS.online.announced) { BS.online.announced = true; roomAnnounce(u.result, meta.bet, 'Battleship', 'battleship'); }
 }
 function bsOnlineHud(u) {
   const { meta, pub, seat, players } = u;
@@ -23809,7 +23773,7 @@ function rpsServerWatch(id) {
     const oppEl = document.getElementById('rpsOpponentMove');
     if (oppEl) oppEl.textContent = RPS_EMOJI[opp] || '❓';
     showRpsResult(pvpWon(u), !!u.result.draw, my, opp, u.meta.bet, pvpPay(u));
-    roomAnnounce(u.result, u.meta.bet, 'RPS');
+    roomAnnounce(u.result, u.meta.bet, 'RPS', 'rps');
     rpsCurrentRoom = null; rpsRole = null;
   });
 }
@@ -24398,7 +24362,7 @@ function massUpdate(game, u, fromTimer) {
   }
   document.getElementById(game + 'Again')?.classList.toggle('hidden', meta.status !== 'finished');
   document.getElementById(game + 'Leave')?.classList.toggle('hidden', meta.status !== 'playing');
-  if (meta.status === 'finished' && !m.announced) { m.announced = true; roomAnnounce(u.result, meta.bet, MASS_CFG[game].name); }
+  if (meta.status === 'finished' && !m.announced) { m.announced = true; roomAnnounce(u.result, meta.bet, MASS_CFG[game].name, game); }
 }
 function massLeave(game) { const m = MASS[game]; if (m && m.id) roomLeaveConfirm(game, m.id, m.last && m.last.meta.status === 'playing'); }
 function massBack(game) { massClose(game); }
@@ -24630,7 +24594,7 @@ function tableUpdate(game, u) {
   }
   document.getElementById(game + 'Again')?.classList.toggle('hidden', meta.status !== 'finished');
   document.getElementById(game + 'Leave')?.classList.toggle('hidden', meta.status !== 'playing');
-  if (meta.status === 'finished' && !t.announced) { t.announced = true; roomAnnounce(u.result, meta.bet, TBL_CFG[game].name); }
+  if (meta.status === 'finished' && !t.announced) { t.announced = true; roomAnnounce(u.result, meta.bet, TBL_CFG[game].name, game); }
   if (t.spectate && typeof spectateDecorate === 'function') spectateDecorate(game, u);
 }
 function tableTimer(game, u) {
@@ -25885,15 +25849,18 @@ var LEGAL_DOCS = {
         'Chat messages, private messages, support tickets — for communication and moderation.',
         'IP address: when you sign in, your browser gets it through ipify.org; we store only its hash (to detect several accounts from one network) and a masked address in the security log. This is needed to protect against fraud.',
         'Device data: the browser’s storage (localStorage) keeps your session and settings. If you allow notifications — the device token for push (Firebase Cloud Messaging). If you link Telegram — the identifier of your chat with the bot.',
+        'Signing in with Telegram or Google: these services confirm that it’s you, and we store only your identifier with them. We don’t store your email, phone number or contacts.',
+        'Where you came from: which site or link (for example Telegram or a search engine). We only count daily totals, without your nickname or any other data about you.',
         'Donation requests: nickname, amount, method, time. We don’t receive or store your card details.',
       ]},
       { title: 'Where the data is processed and by whom', items: [
         'Database — Supabase (servers in Frankfurt, Germany). Hosting and server functions — Vercel. Push notifications — Google Firebase Cloud Messaging. Fonts load from Google Fonts, animations/images from Giphy. ipify detects the IP. These services may process data outside Ukraine and the EU.',
+        'The Google sign-in button is loaded by Google and the game in Telegram is opened by Telegram, so they see your IP address under their own policies.',
         'We don’t sell personal data or use it for advertising. We pass it only to the technical providers above, and where the law requires it.',
         'Public data: other players see your nickname, avatar, level, badges, public statistics and messages in public chats.',
       ]},
       { title: 'How long we keep it', items: [
-        'Account data — as long as the account exists. After you delete it we erase your profile data, sign-in secrets, private messages, friends and the Telegram link.',
+        'Account data — as long as the account exists. After you delete it we erase your profile data, sign-in secrets, private messages, friends and the Telegram and Google links.',
         'Messages in public chats are cleared automatically over time; you can ask support to remove them earlier.',
         'Records of donation requests may be kept longer if accounting or the law requires it.',
       ]},
@@ -26059,10 +26026,10 @@ async function deleteAccount() {
 }
 
 // Текст прапорця на реєстрації залежить від віку: до 18 — ще й дозвіл батьків.
-function updateRegConsentText() {
-  var el = document.getElementById('regConsentText');
+function updateRegConsentText(textId, birthId) {
+  var el = document.getElementById(textId || 'regConsentText');
   if(!el) return;
-  var age = typeof ageFromBirthDate === 'function' ? ageFromBirthDate(document.getElementById('regBirth')?.value || '') : null;
+  var age = typeof ageFromBirthDate === 'function' ? ageFromBirthDate(document.getElementById(birthId || 'regBirth')?.value || '') : null;
   var minor = age !== null && age < 18;
   el.innerHTML = 'I am at least ' + MIN_AGE + (minor ? ' and I have my parents’ permission' : '') + ' and I accept the ' +
     '<button type="button" class="link-btn" onclick="openRulesModal(\'terms\')">Terms</button> and ' +
@@ -26223,9 +26190,8 @@ function friendsProfileButton(name) {
 }
 
 // ── Запрошення за стіл: вікно вибору друга ──
-function friendsRoomLink(game, id) { return location.origin + '/?room=' + game + ':' + id; }
 async function friendsCopyLink(game, id) {
-  const link = friendsRoomLink(game, id);
+  const link = inviteLink(game, id, inTelegram());
   try { await navigator.clipboard.writeText(link); notify('Link copied', 'success'); }
   catch (e) { window.prompt('Copy the link:', link); }
 }
@@ -26239,6 +26205,10 @@ function friendsInviteOpen(game, id) {
   wrap.innerHTML = `<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="frInvT">
     <h2 class="dialog-title" id="frInvT">Invite to the table</h2>
     <p class="dialog-text">${escapeHtml(frGameName(game))}. Your friend decides whether to join: the bet is taken only after they agree.</p>
+    <div class="fr-invite-share">
+      <button type="button" class="btn btn-primary" onclick="inviteTelegram(${jsArg(game)},${jsArg(id)})"><span class="ic i-send" aria-hidden="true"></span> Telegram</button>
+      <button type="button" class="btn btn-secondary" onclick="inviteShare(${jsArg(game)},${jsArg(id)})"><span class="ic i-share" aria-hidden="true"></span> Send a link</button>
+    </div>
     <div class="list fr-invite-list">${fr.length ? fr.map((n) => `
       <div class="list-row">
         <span class="list-row-main"><span class="list-row-title">${escapeHtml(n)}${friendsIsOnline(n) ? ' <span class="badge is-pos">online</span>' : ''}</span></span>
@@ -26934,7 +26904,7 @@ function frUpdate(u) {
   frRender(pub, seat);
   if (FOUR.online.lastKey !== prev && prev !== null) playSound && playSound('click');
   frHud(u);
-  if (meta.status === 'finished' && !FOUR.online.announced) { FOUR.online.announced = true; roomAnnounce(u.result, meta.bet, 'Four in a Row'); }
+  if (meta.status === 'finished' && !FOUR.online.announced) { FOUR.online.announced = true; roomAnnounce(u.result, meta.bet, 'Four in a Row', 'fourrow'); }
 }
 function frHud(u) {
   const { meta, pub, seat, players } = u;
@@ -27486,3 +27456,400 @@ async function snowballsSend() {
   await tableAct('snowballs', { hide, aim });
   if(t.again) { t.again = false; if(Number.isInteger(t.local.hide) && Number.isInteger(t.local.aim)) snowballsSend(); }
 }
+// ─── src/app/67-social.js ───
+// ============================================================
+// TELEGRAM MINI APP, ВХІД БЕЗ ПАРОЛЯ, ЗАПРОШЕННЯ Й КАРТКА ПЕРЕМОГИ (v128)
+// Докази входу перевіряє сервер (lib/social-login.js через api/auth.js):
+//   Telegram — підписаний рядок initData, Google — ID-токен від їхньої кнопки.
+// Що ввімкнено, каже GET /api/auth: { telegram: { bot, app }, google: clientId }.
+// ============================================================
+
+const SOC = { cfg: null, tg: null, pending: null, googleReady: false };
+
+// ── Звідки прийшов гравець ──
+// Лише назва каналу, без жодних даних про людину. Рахує сервер (lib/sources.js).
+function sourceFromReferrer(ref) {
+  if (!ref) return 'direct';
+  let u;
+  try { u = new URL(ref); } catch (e) { return 'direct'; }
+  if (u.host === location.host) {
+    const slug = u.pathname.split('/').filter((s) => s && !/^(en|de)$/.test(s))[0];
+    return slug ? 'page-' + slug.slice(0, 18) : 'direct';
+  }
+  const known = { google: /(^|\.)google\./, bing: /(^|\.)bing\./, duckduckgo: /(^|\.)duckduckgo\./, telegram: /(^|\.)(t\.me|telegram\.org)$/,
+    instagram: /(^|\.)instagram\.com$/, facebook: /(^|\.)facebook\.com$/, tiktok: /(^|\.)tiktok\.com$/, youtube: /(^|\.)(youtube\.com|youtu\.be)$/,
+    x: /(^|\.)(x|twitter|t)\.(com|co)$/, reddit: /(^|\.)reddit\.com$/, discord: /(^|\.)discord\.com$/ };
+  return Object.keys(known).find((k) => known[k].test(u.host)) || 'site';
+}
+(function captureSource() {
+  try {
+    if (localStorage.getItem('slotok_src')) return;
+    const q = new URLSearchParams(location.search), utm = (q.get('utm_source') || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 24);
+    const src = localStorage.getItem('slotok_seen_version') ? 'old-player' : utm || (inTelegram() ? 'telegram' : '')
+      || (q.get('ref') || sessionStorage.getItem('slotok_room') ? 'friend' : '')
+      || sourceFromReferrer(sessionStorage.getItem('slotok_ref') || document.referrer);
+    localStorage.setItem('slotok_src', src);
+    if (navigator.webdriver || /bot|crawl|spider|slurp|preview|lighthouse/i.test(navigator.userAgent)) return;
+    serverAuthCall('visit', { src });
+  } catch (e) { /* без localStorage не рахуємо */ }
+})();
+function visitSource() { try { return localStorage.getItem('slotok_src') || undefined; } catch (e) { return undefined; } }
+
+// ── Telegram Mini App ──
+// Параметри запуску лежать у #…: без самого Telegram (WebView чи рамка
+// web.telegram.org) їм не віримо, інакше чуже посилання #tgWebAppData=…
+// у звичайному браузері впустило б у чужий акаунт.
+function inTelegram() {
+  let launched = false;
+  try { launched = /[#&]tgWebAppPlatform=/.test(location.hash) || !!sessionStorage.getItem('__telegram__initParams'); } catch (e) { /* без storage */ }
+  return launched && !!(window.TelegramWebviewProxy || window.parent !== window || (window.external && 'notify' in window.external));
+}
+
+// Параметр startapp: r_<гра>_<кімната>[_<хто кличе>], p_<гра>, f_<хто кличе>.
+// Telegram дозволяє лише A–Z a–z 0–9 _ -, тож нік — у base64url.
+function b64Nick(s) { return btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function nickFromB64(s) {
+  try { return new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))); } catch (e) { return ''; }
+}
+function applyStartParam(p) {
+  const [kind, a, b, ...rest] = String(p || '').split('_');
+  let ref = '';
+  if (kind === 'r' && FR_ROOM_GAMES.includes(a) && FR_ROOM_ID_RE.test(b || '')) { sessionStorage.setItem('slotok_room', a + ':' + b); ref = rest.join('_'); }
+  if (kind === 'p' && PLAY_LINK_GAMES.includes(a)) sessionStorage.setItem('slotok_play', a);
+  if (kind === 'f') ref = [a, b, ...rest].filter((x) => x !== undefined).join('_');
+  const nick = ref && nickFromB64(ref);
+  if (nick && !currentUser && /^[^.#$[\]/<>]{1,40}$/.test(nick)) localStorage.setItem('ref_by', nick);
+}
+
+function loadScript(src) {
+  return new Promise((ok, no) => {
+    const s = document.createElement('script');
+    s.src = src; s.async = true; s.onload = ok; s.onerror = () => no(new Error('load failed: ' + src));
+    document.head.appendChild(s);
+  });
+}
+
+async function telegramStart() {
+  document.documentElement.setAttribute('data-tg', '');
+  try {
+    const h = new URLSearchParams(location.hash.slice(1)).get('tgWebAppData');
+    applyStartParam(new URLSearchParams(location.search).get('tgWebAppStartParam') || new URLSearchParams(h || '').get('start_param'));
+  } catch (e) { /* без параметра */ }
+  if (!currentUser) socBusy('Signing in with Telegram…');
+  try { await loadScript('https://telegram.org/js/telegram-web-app.js'); } catch (e) { console.warn(e); return socBusy(''); }
+  const app = SOC.tg = window.Telegram && window.Telegram.WebApp;
+  if (!app) return socBusy('');
+  app.ready();
+  app.expand();
+  if (app.isVersionAtLeast('7.7')) app.disableVerticalSwipes(); // свайп по картах не має закривати гру
+  telegramColors();
+  new MutationObserver(telegramColors).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  if (app.isVersionAtLeast('6.1')) app.BackButton.onClick(telegramBack);
+  telegramBackButton();
+  document.documentElement.setAttribute('data-tg', app.platform || '');
+  if (currentUser || !app.initData) return socBusy('');
+  // Гравець сам вийшов — не впускаємо знову, доки не натисне кнопку.
+  let left = false;
+  try { left = !!sessionStorage.getItem('slotok_left'); } catch (e) { /* без storage */ }
+  if (left) { socBusy(''); return socRender(); }
+  await socialEnter('telegram', app.initData);
+  socBusy('');
+}
+function telegramColors() {
+  const app = SOC.tg, bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  if (!app || !/^#[0-9a-f]{6}$/i.test(bg)) return;
+  try { app.setBackgroundColor(bg); if (app.isVersionAtLeast('6.9')) app.setHeaderColor(bg); } catch (e) { /* старий клієнт */ }
+}
+// Кнопка «назад» у шапці Telegram: закриває вікно, а з гри веде на головну.
+function telegramBack() {
+  const m = [...document.querySelectorAll('.modal-backdrop, .slotok-modal-overlay, .slotok-fullscreen-modal')].filter((el) => el.getClientRects().length).pop();
+  if (m) {
+    // Вікно підтвердження чекає відповіді — «назад» для нього те саме, що Escape.
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    if (m.isConnected && m.id && !m.dataset.modal) m.classList.add('hidden'); // постійні вікна з index.html
+    else if (m.isConnected && !m.dataset.modal) m.remove();
+    return;
+  }
+  switchTab('home');
+}
+function telegramBackButton() {
+  const app = SOC.tg;
+  if (!app || !app.isVersionAtLeast('6.1')) return;
+  const home = document.getElementById('tab-home');
+  if (currentUser && home && home.classList.contains('hidden')) app.BackButton.show(); else app.BackButton.hide();
+}
+const _socSwitchTab = switchTab;
+switchTab = function () { const r = _socSwitchTab.apply(this, arguments); telegramBackButton(); return r; };
+// Посилання t.me відкриває сам Telegram, без проміжного браузера.
+function openTelegramUrl(url) {
+  if (SOC.tg && SOC.tg.isVersionAtLeast('6.1')) SOC.tg.openTelegramLink(url); else window.open(url, '_blank', 'noopener');
+}
+
+// ── Вхід ──
+function socBusy(text) {
+  const el = document.getElementById('socBusy');
+  if (!el) return;
+  el.textContent = text;
+  el.classList.toggle('hidden', !text);
+}
+async function socialEnter(provider, proof) {
+  const r = await serverAuthCall('social', { provider, proof });
+  if (r.status === 200 && r.data.token) return socialSignedIn(r.data.nick, r.data.token);
+  if (r.status === 200) {
+    SOC.pending = { provider, proof, name: r.data.name || '' };
+    return socForm(r.data.suggest);
+  }
+  if (r.data.error !== 'not_configured') showAuthError('❌ ' + (r.data.message || 'The sign-in server is unavailable. Try again in a minute.'));
+}
+async function socialSignedIn(nick, token) {
+  try {
+    await serverSignIn(token);
+    currentUser = nick;
+    localStorage.setItem(SESSION_KEY, nick);
+    sessionStorage.removeItem('slotok_left');
+    initTelegramLinkStatus();
+    const seen = await db.ref('users/' + nick + '/lastSeen').once('value').then((s) => s.val(), () => null);
+    if (_capturedLastSeen === undefined) _capturedLastSeen = seen;
+    db.ref('users/' + nick).update({ lastSeen: Date.now() });
+    startDataSync();
+  } catch (e) { console.error('social sign-in:', e); showAuthError('❌ ' + friendlySignInError(e)); }
+}
+
+// Перший вхід: лишилось обрати нік і вказати дату народження.
+function socForm(suggest) {
+  ['loginForm', 'regForm'].forEach((id) => document.getElementById(id)?.classList.add('hidden'));
+  document.getElementById('authTabs')?.classList.add('hidden');
+  document.getElementById('authAlt')?.classList.add('hidden');
+  document.getElementById('socForm')?.classList.remove('hidden');
+  const p = SOC.pending, who = document.getElementById('socWho'), nick = document.getElementById('socName'), birth = document.getElementById('socBirth');
+  if (who) who.textContent = (p.provider === 'telegram' ? 'Telegram' : 'Google') + (p.name ? ' · ' + p.name : '');
+  if (nick && !nick.value) nick.value = suggest || '';
+  if (birth) birth.max = new Date().toISOString().slice(0, 10);
+  socConsentText();
+}
+function socFormClose(tab) {
+  document.getElementById('socForm')?.classList.add('hidden');
+  document.getElementById('authTabs')?.classList.remove('hidden');
+  document.getElementById('authAlt')?.classList.remove('hidden');
+  switchAuthTab(tab || 'login');
+}
+function socConsentText() { updateRegConsentText('socConsentText', 'socBirth'); }
+// Уже є акаунт: звичайний вхід, після нього пропонуємо прив'язати (див. onChange нижче).
+function socHaveAccount() {
+  socFormClose('login');
+  const el = document.getElementById('socHint');
+  if (el) { el.textContent = SOC.pending.provider === 'telegram' ? 'Sign in once, and Telegram will recognise you from then on.' : 'Sign in once, and after that the Google button is enough.'; el.classList.remove('hidden'); }
+}
+async function socRegister() {
+  const p = SOC.pending, n = (document.getElementById('socName')?.value || '').trim(), birthDate = document.getElementById('socBirth')?.value || '';
+  if (!p) return socFormClose('login');
+  const err = (n.length < 3 ? 'Nickname must be at least 3 characters' : '') || regBirthError(birthDate);
+  if (err) return showAuthError(err);
+  if (!document.getElementById('socConsent')?.checked) return showAuthError('Tick the box to accept the Terms and the Policy');
+  const btn = document.getElementById('socBtn');
+  if (btn) btn.disabled = true;
+  const ref = localStorage.getItem('ref_by');
+  const r = await serverAuthCall('social-register', {
+    provider: p.provider, proof: p.proof, nick: n, birthDate, ref: ref && ref !== n ? ref : undefined, src: visitSource(),
+    termsAccepted: true, termsVersion: TERMS_VERSION, parentConsent: ageFromBirthDate(birthDate) < 18 ? true : undefined,
+  });
+  if (btn) btn.disabled = false;
+  if (r.status !== 200 || !r.data.token) return showAuthError('❌ ' + (r.data.message || 'The sign-up server is unavailable. Try again in a minute.'));
+  SOC.pending = null;
+  localStorage.removeItem('ref_by');
+  await socialSignedIn(r.data.nick, r.data.token);
+  notify('🎉 Welcome! Bonus: ' + r.data.bonus + '₴' + (isAdultPlayer() ? ' + ' + r.data.spins + ' free spins' : '') + '!', 'success');
+}
+
+// Увійшов паролем, маючи на руках доказ Telegram чи Google, — пропонуємо
+// прив'язати. Назву акаунта показуємо, бо підтверджувати треба лише свій.
+SlotAuth.onChange((u) => {
+  if (!u || !SOC.pending) return;
+  const p = SOC.pending;
+  SOC.pending = null;
+  setTimeout(async () => {
+    const via = p.provider === 'telegram' ? 'Telegram' : 'Google';
+    const ok = await confirmAction({
+      title: `Sign in with ${via} without a password?`,
+      text: `${via} “${p.name || '—'}” will open the account ${u.uid}. Confirm only if this ${via} is yours.`,
+      confirm: 'Yes, it’s mine',
+    });
+    if (!ok) return;
+    const r = await serverApi('/api/auth', { action: 'social-link', provider: p.provider, proof: p.proof });
+    if (r.mode === 'server') { notify('Done! From now on you sign in with one tap', 'success'); socSettings(); }
+  }, 1500);
+});
+
+// ── Кнопка Google (Google Identity Services) ──
+async function googleButton(box, opts) {
+  if (!SOC.cfg || !SOC.cfg.google || inTelegram() || !box) return; // Google не дає входити з вбудованих браузерів
+  if (!SOC.googleReady) {
+    await loadScript('https://accounts.google.com/gsi/client?hl=' + APP_LANG);
+    google.accounts.id.initialize({ client_id: SOC.cfg.google, callback: (r) => onGoogleCredential(r.credential), use_fedcm_for_button: true });
+    SOC.googleReady = true;
+  }
+  const dark = getComputedStyle(document.documentElement).colorScheme.startsWith('dark');
+  google.accounts.id.renderButton(box, Object.assign({ type: 'standard', size: 'large', theme: dark ? 'filled_black' : 'outline', shape: 'pill', text: 'continue_with' }, opts));
+}
+async function onGoogleCredential(credential) {
+  if (!currentUser) return socialEnter('google', credential);
+  const r = await serverApi('/api/auth', { action: 'social-link', provider: 'google', proof: credential });
+  if (r.mode === 'server') { notify('Google connected — you can now sign in without a password', 'success'); socSettings(); }
+}
+function socRender() {
+  if (currentUser) return;
+  const c = SOC.cfg || {}, box = document.getElementById('socGoogle');
+  if (box && c.google && !inTelegram()) googleButton(box, { width: Math.min(400, Math.max(200, box.parentElement.clientWidth)) }).catch((e) => console.warn(e));
+  const inTg = inTelegram(), tg = document.getElementById('socTelegram');
+  if (tg) tg.classList.toggle('hidden', !(inTg ? SOC.tg && SOC.tg.initData : c.telegram && c.telegram.app));
+}
+function socTelegramClick() {
+  if (!inTelegram()) return openTelegramUrl(`https://t.me/${SOC.cfg.telegram.bot}?startapp`);
+  socialEnter('telegram', SOC.tg.initData);
+}
+
+// ── Налаштування: чим можна входити ──
+async function socialStatus() {
+  const u = await authUser();
+  if (!u) return null;
+  try {
+    const r = await fetch('/api/auth', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await u.getIdToken() }, body: '{"action":"social-status"}' });
+    return r.ok ? await r.json() : null;
+  } catch (e) { return null; }
+}
+async function socSettings() {
+  const row = document.getElementById('googleLinkRow');
+  if (!row || !currentUser || !SOC.cfg || !SOC.cfg.google || inTelegram()) return;
+  const st = await socialStatus();
+  if (!st) return;
+  row.classList.remove('hidden');
+  document.getElementById('googleLinkStatus').textContent = st.google ? 'Connected — no password needed' : 'Tap the button to sign in without a password';
+  document.getElementById('googleUnlinkBtn').classList.toggle('hidden', !st.google);
+  const box = document.getElementById('googleLinkBox');
+  box.classList.toggle('hidden', st.google);
+  if (!st.google && !box.childElementCount) googleButton(box, { type: 'icon', shape: 'circle' }).catch((e) => console.warn(e));
+}
+async function googleUnlink() {
+  if (!(await confirmAction({ title: 'Disconnect Google?', text: 'You’ll sign in with your nickname and password.', confirm: 'Disconnect', danger: true }))) return;
+  const r = await serverApi('/api/auth', { action: 'social-unlink' });
+  if (r.mode === 'server') { notify('Google disconnected', 'info'); socSettings(); }
+}
+
+// ── Посилання-запрошення ──
+// З Telegram і в Telegram — посилання, що відкриває стіл просто в месенджері.
+function inviteLink(game, id, forTelegram) {
+  const t = SOC.cfg && SOC.cfg.telegram;
+  if (forTelegram && t && t.app) return `https://t.me/${t.bot}?startapp=r_${game}_${id}_${b64Nick(currentUser)}`;
+  return location.origin + '/?room=' + game + ':' + id + '&ref=' + encodeURIComponent(currentUser);
+}
+function inviteTelegram(game, id) {
+  const text = `Join me at the table: ${frGameName(game)}. Your seat is waiting!`;
+  openTelegramUrl('https://t.me/share/url?url=' + encodeURIComponent(inviteLink(game, id, true)) + '&text=' + encodeURIComponent(text));
+}
+async function inviteShare(game, id) {
+  const url = inviteLink(game, id, inTelegram());
+  if (!navigator.share) return friendsCopyLink(game, id);
+  try { await navigator.share({ title: 'SlotOK', text: `Join me at the table: ${frGameName(game)}. Your seat is waiting!`, url }); }
+  catch (e) { if (e && e.name !== 'AbortError') friendsCopyLink(game, id); }
+}
+// Гість прийшов за посиланням на стіл — кажемо, куди його кличуть.
+function authInviteNote() {
+  const el = document.getElementById('authInvite');
+  if (!el || currentUser) return;
+  let raw = null;
+  try { raw = sessionStorage.getItem('slotok_room'); } catch (e) { /* без storage */ }
+  if (!raw) return;
+  el.textContent = `You’re invited to a table: ${frGameName(raw.split(':')[0])}. Sign in or create an account to take your seat.`;
+  el.classList.remove('hidden');
+  if (!SOC.pending && !localStorage.getItem('slotok_seen_version')) switchAuthTab('reg');
+}
+
+// ── Картка перемоги ──
+// Лише для ігор, де вирішує вміння: казино ніде не рекламуємо.
+function shareOffer(gameId, gameName) {
+  if (!gameId || isAdultGame(gameId)) return;
+  const box = document.getElementById('friendsPopups');
+  if (!box) return;
+  box.querySelector('.is-share')?.remove();
+  const el = document.createElement('div');
+  el.className = 'fr-popup is-share';
+  el.innerHTML = `<div class="fr-popup-text"><b>Victory!</b><br><span class="fr-popup-sub">Show your friends — the card is ready</span></div>
+    <div class="fr-popup-actions">
+      <button type="button" class="btn btn-primary btn-sm" onclick="this.closest('.fr-popup').remove();shareWin(${jsArg(gameId)},${jsArg(gameName)})"><span class="ic i-share" aria-hidden="true"></span> Share</button>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="this.closest('.fr-popup').remove()">Close</button>
+    </div>`;
+  box.appendChild(el);
+  setTimeout(() => el.remove(), 20000);
+}
+async function drawWinCard(gameName) {
+  const S = 1080, c = document.createElement('canvas');
+  c.width = c.height = S;
+  const x = c.getContext('2d'), css = getComputedStyle(document.documentElement), v = (n) => css.getPropertyValue(n).trim();
+  await Promise.all([700, 900].map((w) => document.fonts.load(`${w} 60px ${v('--font-display')}`))).catch(() => {});
+  const text = (s, y, size, color, weight) => {
+    x.fillStyle = color; x.textAlign = 'center';
+    do { x.font = `${weight || 900} ${size}px ${v('--font-display')}`; size -= 4; } while (x.measureText(s).width > S - 200 && size > 24);
+    x.fillText(s, S / 2, y);
+  };
+  x.fillStyle = v('--bg'); x.fillRect(0, 0, S, S);
+  x.fillStyle = v('--surface-1'); x.strokeStyle = v('--accent'); x.lineWidth = 8;
+  x.beginPath(); x.roundRect(60, 60, S - 120, S - 120, 48); x.fill(); x.stroke();
+  // Кубок — контур іконки trophy (src/icons/icons.js)
+  x.save(); x.translate(S / 2 - 130, 150); x.scale(260 / 24, 260 / 24);
+  x.strokeStyle = v('--accent'); x.lineWidth = 1.5; x.lineCap = x.lineJoin = 'round';
+  x.stroke(new Path2D('M7.5 4h9v6a4.5 4.5 0 0 1-9 0zM7.5 6H4.5v1.5A3.5 3.5 0 0 0 8 11M16.5 6h3v1.5A3.5 3.5 0 0 1 16 11M12 14.5V18M8 21h8M9.5 18h5v3h-5z'));
+  x.restore();
+  text('Victory!', 550, 130, v('--fg'));
+  text(gameName, 660, 72, v('--accent'));
+  text(currentUser, 770, 60, v('--fg-2'), 700);
+  text('SlotOK', 905, 56, v('--fg'));
+  text(SITE_URL.replace('https://', ''), 965, 36, v('--fg-3'), 700);
+  return new Promise((ok) => c.toBlob(ok, 'image/png'));
+}
+async function shareWin(gameId, gameName) {
+  const blob = await drawWinCard(gameName);
+  if (!blob) return;
+  const link = SITE_URL + '/?' + (PLAY_LINK_GAMES.includes(gameId) ? 'play=' + gameId + '&' : '') + 'ref=' + encodeURIComponent(currentUser);
+  const text = `I won on SlotOK: ${gameName}. Can you beat me?`;
+  const file = new File([blob], 'slotok.png', { type: 'image/png' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], text: text + ' ' + link }); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  const url = URL.createObjectURL(blob), tgUrl = 'https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent(text);
+  const wrap = document.createElement('div');
+  wrap.className = 'modal-backdrop is-sheet';
+  wrap.innerHTML = `<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="shareWinT">
+    <h2 class="dialog-title" id="shareWinT">Share your win</h2>
+    <img class="share-card" src="${url}" alt="${escapeHtml(text)}">
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-primary" onclick="openTelegramUrl(${jsArg(tgUrl)})"><span class="ic i-send" aria-hidden="true"></span> Telegram</button>
+      <a class="btn btn-secondary no-tg" href="${url}" download="slotok.png">Download the card</a>
+      <button type="button" class="btn btn-ghost" onclick="this.closest('.modal-backdrop').remove()">Close</button>
+    </div></div>`;
+  wrap.addEventListener('click', (e) => { if (e.target === wrap) wrap.remove(); });
+  document.body.appendChild(wrap);
+}
+
+// ── Адмінка: звідки приходять гравці ──
+async function loadSourceStats() {
+  const el = document.getElementById('adminSources');
+  if (!el) return;
+  const from = new Date(SlotDB.now() - 29 * 86400000).toISOString().slice(0, 10);
+  const days = (await db.ref('stats_src').orderByKey().startAt(from).once('value')).val() || {}, sum = {};
+  Object.values(days).forEach((d) => Object.entries(d).forEach(([s, n]) => { const t = sum[s] = sum[s] || { v: 0, r: 0 }; t.v += n.v || 0; t.r += n.r || 0; }));
+  const rows = Object.entries(sum).sort((a, b) => b[1].r - a[1].r || b[1].v - a[1].v);
+  el.innerHTML = rows.length ? `<table class="src-table"><thead><tr><th>Джерело</th><th>Прийшли</th><th>Акаунти</th><th>%</th></tr></thead><tbody>${rows.map(([s, n]) =>
+    `<tr><td>${escapeHtml(s)}</td><td class="num">${formatNumber(n.v)}</td><td class="num">${formatNumber(n.r)}</td><td class="num">${n.v ? Math.round(n.r / n.v * 100) : '—'}</td></tr>`).join('')}</tbody></table>`
+    : '<div class="room-empty">Ще немає даних</div>';
+}
+
+// ── Старт ──
+(async function socialStart() {
+  const tg = inTelegram() ? telegramStart() : null;
+  authInviteNote();
+  try { SOC.cfg = await fetch('/api/auth', { cache: 'no-store' }).then((r) => r.json()); } catch (e) { SOC.cfg = {}; }
+  if (tg) await tg;
+  authInviteNote();
+  socRender();
+})();

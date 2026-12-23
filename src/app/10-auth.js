@@ -82,7 +82,7 @@ async function authRegister() {
   // Серверна реєстрація: акаунт і стартовий бонус створює сервер, а не браузер.
   const refByLs = localStorage.getItem('ref_by');
   const srv = await serverAuthCall('register', {
-    nick: n, password: p, birthDate, email, promo, secQ, secA, ref: refByLs && refByLs !== n ? refByLs : undefined,
+    nick: n, password: p, birthDate, email, promo, secQ, secA, ref: refByLs && refByLs !== n ? refByLs : undefined, src: visitSource(),
     termsAccepted: true, termsVersion: TERMS_VERSION, parentConsent: minor ? true : undefined,
   });
   if(srv.status === 200 && srv.data.token) {

@@ -102,11 +102,11 @@ function serverAuthEnabled() {
   }
   return _serverAuthStatusPromise;
 }
-async function serverAuthCall(action, payload) {
+async function serverAuthCall(action, payload, token) {
   try {
     const r = await fetch('/api/auth', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: Object.assign({ 'Content-Type': 'application/json' }, token ? { Authorization: 'Bearer ' + token } : {}),
       body: JSON.stringify(Object.assign({ action }, payload)),
     });
     let data = {};

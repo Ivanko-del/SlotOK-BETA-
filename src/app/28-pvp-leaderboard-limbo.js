@@ -771,12 +771,6 @@ function trackLbBigWin(amount) {
   db.ref(`users/${currentUser}/stats/biggestWin`).transaction(current => Math.max(current||0, amount));
 }
 
-// Публікуємо ставки в live_bets для Copy Trade
-function publishLiveBet(game, emoji, amount, detail) {
-  if(!currentUser) return;
-  db.ref('live_bets').push({ user:currentUser, game: ukText(game), gameEmoji:emoji, amount, detail, ts:Date.now() });
-}
-
 // ╔══════════════════════════════════════════════╗
 // ║           🌀  LIMBO                          ║
 // ╚══════════════════════════════════════════════╝
@@ -810,7 +804,6 @@ async function playLimbo() {
   if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
   addWager(bet); trackQuest('totalGames',1); trackQuest('weekWager',bet);
   trackLbStat('wager',bet); trackLbStat('games',1);
-  publishLiveBet('Limbo','🌀', bet, '×'+target);
 
   const resEl = document.getElementById('limboResultDisplay');
   const msgEl = document.getElementById('limboResultMsg');

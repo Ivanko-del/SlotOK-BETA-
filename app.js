@@ -194,11 +194,11 @@ function serverAuthEnabled() {
   }
   return _serverAuthStatusPromise;
 }
-async function serverAuthCall(action, payload) {
+async function serverAuthCall(action, payload, token) {
   try {
     const r = await fetch('/api/auth', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: Object.assign({ 'Content-Type': 'application/json' }, token ? { Authorization: 'Bearer ' + token } : {}),
       body: JSON.stringify(Object.assign({ action }, payload)),
     });
     let data = {};
@@ -1114,7 +1114,8 @@ function openTelegramBot() {
 }
 
 function linkTelegram() {
-  const token = String(Math.floor(100000 + Math.random() * 900000));
+  // Код впускає в акаунт з Telegram, тож він довгий і справді випадковий.
+  const token = Array.from(crypto.getRandomValues(new Uint8Array(10)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
   db.ref('telegram_link_tokens/' + token).set({ nick: currentUser, createdAt: Date.now() });
   document.getElementById('tgLinkCode').textContent = token;
   document.getElementById('tgLinkOpenBtn').onclick = () => {
@@ -1123,7 +1124,9 @@ function linkTelegram() {
   document.getElementById('tgLinkModal').classList.remove('hidden');
 }
 
-function unlinkTelegram() {
+async function unlinkTelegram() {
+  const st = await socialStatus();
+  if(st && !st.password && !st.google) return notify('Спершу задай пароль — інакше в акаунт буде не зайти', 'error');
   db.ref('user_private/' + currentUser + '/telegramChatId').once('value', snap => {
     const chatId = snap.val();
     db.ref('user_private/' + currentUser + '/telegramChatId').remove();
@@ -1258,7 +1261,7 @@ async function spinSlots() {
       if(srv.r.freeSlots !== undefined) { userData.freeSlots = srv.r.freeSlots; setTimeout(updateFreeSlotsUI, 50); }
       if(srv.r.shopSpins !== undefined) { userData.shopSpins = srv.r.shopSpins; renderGameItems('slots'); }
       if(mode === 'free') notify('🎟️ Використано 1 безкоштовний спін! Залишилось: ' + (srv.r.freeSlots || 0), 'info');
-      if(mode === 'paid') { addWager(b); trackLbStat('wager', b); trackLbStat('games', 1); publishLiveBet('Slots','🎰', b, ''); if(userData.clanId) trackClanWager(b); }
+      if(mode === 'paid') { addWager(b); trackLbStat('wager', b); trackLbStat('games', 1); if(userData.clanId) trackClanWager(b); }
     } else if(mode === 'free') {
       // Fix: update locally immediately so next spin reads correct value
       userData.freeSlots = freeSp - 1;
@@ -1269,7 +1272,6 @@ async function spinSlots() {
       db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-b));
       addWager(b);
       trackLbStat('wager', b); trackLbStat('games', 1);
-      publishLiveBet('Slots','🎰', b, '');
       if(userData.clanId) trackClanWager(b);
     }
     trackQuest('slotsPlayed', 1);
@@ -1462,7 +1464,6 @@ async function spinDiamondSlots() {
     if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-b));
     addWager(b);
     trackLbStat('wager', b); trackLbStat('games', 1);
-    publishLiveBet('Diamond Rush','💎', b, '');
     if(userData.clanId) trackClanWager(b);
     trackQuest('slotsPlayed', 1);
     trackQuest('totalGames', 1);
@@ -1664,7 +1665,6 @@ async function startCrashServer(b) {
     trackQuest('totalGames', 1);
     trackQuest('weekWager', b);
     trackLbStat('wager', b); trackLbStat('games', 1);
-    publishLiveBet('Краш','🚀', b, '');
     document.getElementById('crashBtn').classList.add('hidden');
     document.getElementById('crashCashoutBtn').classList.remove('hidden');
     if(autoCashoutTarget > 1) document.getElementById('crashAutoLabel').textContent = autoCashoutTarget+'x';
@@ -1705,7 +1705,6 @@ function startCrashLegacy() {
     trackQuest('totalGames', 1);
     trackQuest('weekWager', b);
     trackLbStat('wager', b); trackLbStat('games', 1);
-    publishLiveBet('Краш','🚀', b, '');
     document.getElementById('crashBtn').classList.add('hidden'); 
     document.getElementById('crashCashoutBtn').classList.remove('hidden'); 
     let m = 1.00; 
@@ -1848,7 +1847,6 @@ function dealPoker() {
     db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-b));
     addWager(b);
   trackLbStat('wager', b); trackLbStat('games', 1);
-  publishLiveBet('Відеопокер','🎴', b, '');
     trackQuest('totalGames', 1);
     trackQuest('weekWager', b);
 
@@ -1990,7 +1988,6 @@ async function startMines() {
     if(!minesServer) db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
     addWager(bet); trackQuest('totalGames', 1); trackQuest('weekWager', bet);
     trackLbStat('wager', bet); trackLbStat('games', 1);
-    publishLiveBet('Mines','💣', bet, minesCount+'мін');
     isMinesPlaying = true; currentMinesProfit = 0; movesMade = 0;
     document.getElementById('minesSetupArea').classList.add('hidden');
     document.getElementById('minesCashoutBtn').classList.remove('hidden');
@@ -2193,7 +2190,7 @@ function dropPlinko() {
   if(!bet) return;
   db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
   addWager(bet); trackQuest('totalGames',1); trackQuest('weekWager',bet);
-  trackLbStat('wager',bet); trackLbStat('games',1); publishLiveBet('Plinko','🔻',bet,'');
+  trackLbStat('wager',bet); trackLbStat('games',1);
   playSound('click');
   const ball = document.getElementById('plinkoBall');
   ball.style.display = 'block';
@@ -3058,7 +3055,6 @@ function startHorseRace() {
         addToHistory('Гонки: +'+winAmt+' (×'+HORSES[winner].odds+')');
         document.getElementById('hrStatus').textContent = '🏆 '+HORSES[winner].name+' переміг! +'+formatNumber(winAmt)+'₴';
         updateStreak(true); recordBalanceHistory();
-        publishLiveBet('Скачки 🏇','🏇', hrBet, HORSES[winner].odds);
       } else {
         notify('❌ '+HORSES[winner].emoji+' '+HORSES[winner].name+' переміг. Твій кінь програв.', 'error');
         addToHistory('Гонки: -'+hrBet);
@@ -3686,7 +3682,7 @@ async function authRegister() {
   // Серверна реєстрація: акаунт і стартовий бонус створює сервер, а не браузер.
   const refByLs = localStorage.getItem('ref_by');
   const srv = await serverAuthCall('register', {
-    nick: n, password: p, birthDate, email, promo, secQ, secA, ref: refByLs && refByLs !== n ? refByLs : undefined,
+    nick: n, password: p, birthDate, email, promo, secQ, secA, ref: refByLs && refByLs !== n ? refByLs : undefined, src: visitSource(),
     termsAccepted: true, termsVersion: TERMS_VERSION, parentConsent: minor ? true : undefined,
   });
   if(srv.status === 200 && srv.data.token) {
@@ -3956,6 +3952,7 @@ function logout(keepSession){
   if(_loggingOut) return;
   _loggingOut = true;
   stopBgMusic();
+  try { sessionStorage.setItem('slotok_left', '1'); } catch(e) {}
   localStorage.removeItem(SESSION_KEY);
   const done = () => {
     if(typeof SlotDB !== 'undefined') SlotDB.leave();
@@ -4520,7 +4517,6 @@ async function bjDeal() {
     bjActive = true;
     addWager(b); trackQuest('totalGames', 1); trackQuest('weekWager', b);
     trackLbStat('wager', b); trackLbStat('games', 1);
-    publishLiveBet('Blackjack','🃏', b, '');
     document.getElementById('bjDealArea').classList.add('hidden');
     document.getElementById('bjActions').classList.remove('hidden');
     document.getElementById('bjResult').textContent = '';
@@ -4532,7 +4528,6 @@ async function bjDeal() {
   db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-b));
   addWager(b); trackQuest('totalGames', 1); trackQuest('weekWager', b);
   trackLbStat('wager', b); trackLbStat('games', 1);
-  publishLiveBet('Blackjack','🃏', b, '');
   const deck = bjCreateDeck();
   bjPlayerHand = [deck[0], deck[2]];
   bjDealerHand = [deck[1], deck[3]];
@@ -5047,7 +5042,6 @@ async function spinFortune(mode) {
   if(mode === 'paid') {
     addWager(b);
     trackLbStat('wager', b); trackLbStat('games', 1);
-    publishLiveBet('Колесо','🎡', b, '');
   } else {
     const key = mode === 'free' ? 'freeFortune' : 'shopFortune';
     if(srv.r[key] !== undefined) userData[key] = srv.r[key];
@@ -5326,6 +5320,15 @@ const BUILTIN_CHANGELOG = [
         items: [
           'Сайт сам відкривається мовою твого браузера. Перемкнути можна на екрані входу або в Налаштування → Мова',
           'Друзі з інших країн грають з тобою за одним столом: кожен бачить гру своєю мовою',
+        ],
+      },
+      {
+        type: 'new',
+        title: '✈️ Грай у Telegram і клич друзів',
+        items: [
+          'Гра відкривається просто в Telegram — кнопка «Грати» в нашому боті. Нік обираєш один раз, пароль не потрібен',
+          'Запрошення за стіл надсилається одним дотиком: друг натискає посилання і сідає грати з тобою',
+          'Після перемоги можна поділитись карткою з результатом',
         ],
       },
       {
@@ -7807,7 +7810,6 @@ async function rollDiceFair(dir) {
   db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(win ? winAmt - bet : -bet));
   addWager(bet);
   trackLbStat('wager', bet); trackLbStat('games', 1);
-  publishLiveBet('Dice ⚖️', '🎲', bet, win ? mult : 0);
   playSound(win ? 'win' : 'loss');
   typeof dice3dRoll === 'function' && dice3dRoll(result, win);
 
@@ -7843,7 +7845,6 @@ async function dropPlinkoFair() {
   if(srv.mode === 'server') return animatePlinkoServerRound(bet, risk, srv.r);
   db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
   addWager(bet); trackQuest('totalGames',1);
-  publishLiveBet('Plinko ⚖️', '🔻', bet, '');
   playSound('click');
   const ball = document.getElementById('plinkoBall');
   if(ball) ball.style.display = 'block';
@@ -7867,7 +7868,6 @@ async function dropPlinkoFair() {
 // Раунд Plinko, який уже зіграв сервер: лише анімація й статистика.
 function animatePlinkoServerRound(bet, risk, r) {
   addWager(bet); trackQuest('totalGames',1);
-  publishLiveBet('Plinko', '🔻', bet, '');
   playSound('click');
   const ball = document.getElementById('plinkoBall');
   if(ball) {
@@ -7890,7 +7890,7 @@ window.rollDice = rollDiceFair;
 window.dropPlinko = dropPlinkoFair;
 
 // ╔══════════════════════════════════════════════════════════════╗
-// ║  ФІЧА 7: Автоочищення live_bets та старих чат-повідомлень  ║
+// ║  ФІЧА 7: Автоочищення старих чат-повідомлень               ║
 // ╚══════════════════════════════════════════════════════════════╝
 function startAutoCleanup() {
   // Run every 10 minutes
@@ -7900,21 +7900,8 @@ function startAutoCleanup() {
 }
 
 async function runCleanup() {
-  const cutoff = Date.now() - 30 * 60 * 1000; // keep last 30 minutes
   const chatCutoff = Date.now() - 6 * 60 * 60 * 1000; // keep last 6 hours of chat
   let cleaned = 0;
-
-  // Clean live_bets older than 30 min
-  db.ref('live_bets').orderByChild('ts').endAt(cutoff).once('value', snap => {
-    const data = snap.val();
-    if(!data) return;
-    const keys = Object.keys(data);
-    if(keys.length < 50) return; // keep at least 50 entries
-    const toDelete = keys.slice(0, keys.length - 50);
-    const updates = {};
-    toDelete.forEach(k => { updates['live_bets/' + k] = null; cleaned++; });
-    if(Object.keys(updates).length) db.ref().update(updates);
-  });
 
   // Чати чистить лише адмін: раніше кожен гравець раз на 10 хв качав увесь
   // global_chat і lobby_chat, а строгі правила й не дадуть гравцю видаляти чуже.
@@ -7960,12 +7947,13 @@ function startAllBackgroundTasks() {
 
 // 1. ЗМІНА ПАРОЛЯ
 async function doChangePassword() {
-  const old  = document.getElementById('cpOld')?.value || '';
+  const oldEl = document.getElementById('cpOld'); // немає — пароль задають уперше
+  const old  = oldEl?.value || '';
   const nw   = document.getElementById('cpNew')?.value || '';
   const conf = document.getElementById('cpConf')?.value || '';
   const errEl = document.getElementById('cpError');
   const showErr = e => { if(errEl) errEl.textContent = e; };
-  if(!old) return showErr('Введіть поточний пароль');
+  if(oldEl && !old) return showErr('Введіть поточний пароль');
   if(nw.length < 6) return showErr('Мінімум 6 символів');
   if(nw !== conf) return showErr('Паролі не збігаються');
   const cpDone = () => {
@@ -7973,7 +7961,8 @@ async function doChangePassword() {
     closeModal('changepass');
     document.getElementById('modalChangePass')?.remove();
   };
-  const srv = await serverAuthCall('change-password', { nick: currentUser, password: old, newPassword: nw });
+  const srv = oldEl ? await serverAuthCall('change-password', { nick: currentUser, password: old, newPassword: nw })
+    : await serverAuthCall('set-password', { newPassword: nw }, await (await authUser())?.getIdToken());
   if(srv.status === 200) {
     // Зміна пароля гасить усі старі сесії, і цю теж — далі працюємо з новим токеном.
     if(srv.data.token) SlotAuth.signIn(srv.data.token);
@@ -8099,25 +8088,6 @@ function refundCryptoSimulator() {
 // ╔══════════════════════════════════════════════════════════════╗
 // ║  ВЕЛИКИЙ ПАТЧ — 30 нових функцій                           ║
 // ╚══════════════════════════════════════════════════════════════╝
-
-// ── TELEGRAM MINI APP ──────────────────────────────────────────
-function initTelegramMiniApp() {
-  if (typeof window.Telegram === 'undefined' || !window.Telegram.WebApp) return;
-  var tgApp = window.Telegram.WebApp;
-  tgApp.ready();
-  tgApp.expand();
-  tgApp.setHeaderColor('#000000');
-  tgApp.setBackgroundColor('#050505');
-  if (tgApp.initDataUnsafe && tgApp.initDataUnsafe.user) {
-    var tgUser = tgApp.initDataUnsafe.user;
-    notify('✈️ Привіт, ' + (tgUser.first_name || 'Гравець') + '! Telegram MiniApp', 'info');
-  }
-  var btn = tgApp.MainButton;
-  btn.setText('🎰 ГРАТИ');
-  btn.onClick(function() { switchTab('lobby'); });
-}
-// Auto-init on load
-setTimeout(function() { try { initTelegramMiniApp(); } catch(e) { console.warn(e); } }, 1000);
 
 // ── ДЕМО РЕЖИМ (гість без реєстрації) ─────────────────────────
 var _isDemoMode = false;
@@ -9146,11 +9116,13 @@ function modalCloseBtn(id) {
 
 // ── Перезаписуємо всі проблемні модали ──────────────────────
 
-function openChangePasswordModal() {
+async function openChangePasswordModal() {
+  // Акаунт із Telegram чи Google спершу без пароля: поточного питати нема чого.
+  const st = await socialStatus(), first = !!st && !st.password;
   openModal('changepass',
     modalCloseBtn('changepass') +
-    '<div style="font-size:15px;font-weight:900;color:var(--accent);margin-bottom:14px;font-family:var(--font-display);padding-right:36px;">🔑 Зміна пароля</div>' +
-    '<input id="cpOld" type="password" placeholder="Поточний пароль" style="margin-bottom:8px;">' +
+    '<div style="font-size:15px;font-weight:900;color:var(--accent);margin-bottom:14px;font-family:var(--font-display);padding-right:36px;">🔑 ' + (first ? 'Задай пароль' : 'Зміна пароля') + '</div>' +
+    (first ? '<div class="field-hint" style="margin-bottom:8px;">Зможеш входити й ніком з паролем — на будь-якому пристрої.</div>' : '<input id="cpOld" type="password" placeholder="Поточний пароль" style="margin-bottom:8px;">') +
     '<input id="cpNew" type="password" placeholder="Новий пароль (мін. 6)" style="margin-bottom:8px;">' +
     '<input id="cpConf" type="password" placeholder="Повторіть новий пароль" style="margin-bottom:10px;">' +
     '<div id="cpError" style="color:var(--neg);font-size:11px;min-height:14px;margin-bottom:8px;"></div>' +
@@ -9319,7 +9291,7 @@ function switchAdminTab(tab, el) {
   if(!el) { var btn = document.getElementById('admtb-'+tab); if(btn) btn.classList.add('active'); }
   if(tab==='requests'){ startAdminRequestListeners(); }
   if(tab==='users')   { try{setupAutoWipe();}catch(e) { console.warn(e); } }
-  if(tab==='stats')   { refreshAdminDash(); try{loadAdminStats();}catch(e) { console.warn(e); } }
+  if(tab==='stats')   { loadSourceStats().catch(e => console.warn(e)); refreshAdminDash(); try{loadAdminStats();}catch(e) { console.warn(e); } }
   if(tab==='bots')    { try{loadBots();}catch(e) { console.warn(e); } }
   if(tab==='content') { try{loadSupportThreads();}catch(e) { console.warn(e); } }
   if(tab==='finance') { try{loadRTPSettings();}catch(e) { console.warn(e); } try{loadLootboxEdgeSetting();}catch(e) { console.warn(e); } }
@@ -13692,6 +13664,7 @@ window.formatNumber = function(num) {
 // ===== CASHIER SUB-TABS =====
 // ============================================================
 function switchCashierTab(tab, el) {
+  if(tab === 'deposit' && inTelegram()) tab = 'card', el = null; // у Mini App донатів немає (правила Telegram: лише Stars)
   const rail = document.getElementById('cashierTabsRail');
   const btns = rail ? Array.from(rail.querySelectorAll('.ks-seg-btn')) : [];
   btns.forEach(b => b.classList.remove('is-active'));
@@ -14276,7 +14249,6 @@ async function rollDiceClassic(dir) {
   }
   addWager(bet);
   trackLbStat('wager', bet); trackLbStat('games', 1);
-  publishLiveBet('Dice','🎲', bet, '');
   playSound('spin');
 
   const resEl = document.getElementById('diceResult');
@@ -15188,12 +15160,6 @@ function trackLbBigWin(amount) {
   db.ref(`users/${currentUser}/stats/biggestWin`).transaction(current => Math.max(current||0, amount));
 }
 
-// Публікуємо ставки в live_bets для Copy Trade
-function publishLiveBet(game, emoji, amount, detail) {
-  if(!currentUser) return;
-  db.ref('live_bets').push({ user:currentUser, game: ukText(game), gameEmoji:emoji, amount, detail, ts:Date.now() });
-}
-
 // ╔══════════════════════════════════════════════╗
 // ║           🌀  LIMBO                          ║
 // ╚══════════════════════════════════════════════╝
@@ -15227,7 +15193,6 @@ async function playLimbo() {
   if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
   addWager(bet); trackQuest('totalGames',1); trackQuest('weekWager',bet);
   trackLbStat('wager',bet); trackLbStat('games',1);
-  publishLiveBet('Limbo','🌀', bet, '×'+target);
 
   const resEl = document.getElementById('limboResultDisplay');
   const msgEl = document.getElementById('limboResultMsg');
@@ -21296,7 +21261,6 @@ function startChessVsAi(difficulty) {
   if(!bet) return;
   db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
   addWager(bet); trackQuest('totalGames',1); trackLbStat('wager',bet); trackLbStat('games',1);
-  publishLiveBet('Шахи ♟️','♟️', bet, difficulty);
 
   chessGame = {
     board: chessCloneBoard(CHESS_INITIAL_BOARD),
@@ -23147,12 +23111,12 @@ function roomResultText(result, bet) {
   if ((result.winners || []).includes(currentUser)) return `Перемога! +₴${formatNumber(got)}${why}`;
   return `Поразка — −₴${formatNumber(bet)}${why}`;
 }
-function roomAnnounce(result, bet, gameName) {
+function roomAnnounce(result, bet, gameName, gameId) {
   if (!result) return;
   const won = (result.winners || []).includes(currentUser);
   const got = (result.payouts || {})[currentUser] || 0;
   addToHistory(`${gameName}: ${result.draw ? 'нічия' : won ? '+₴' + formatNumber(got) : '−₴' + formatNumber(bet)}`);
-  if (won) { playSound && playSound('bonus'); triggerWinReaction(got, gameName); }
+  if (won) { playSound && playSound('bonus'); triggerWinReaction(got, gameName); shareOffer(gameId, gameName); }
   else if (!result.draw) playSound && playSound('loss');
 }
 // ─── src/app/45-minesweeper.js ───
@@ -23442,7 +23406,7 @@ function msDuelUpdate(u) {
   msDuelHud(u);
   if (meta.status === 'finished' && !MS.duel.announced) {
     MS.duel.announced = true;
-    roomAnnounce(u.result, meta.bet, 'Сапер-дуель');
+    roomAnnounce(u.result, meta.bet, 'Сапер-дуель', 'minesweeper');
   }
 }
 function msDuelHud(u) {
@@ -23745,7 +23709,7 @@ function bsOnlineUpdate(u) {
     BS.online.lastShot = JSON.stringify(pub.last);
     playSound && playSound(pub.last.r === 'miss' ? 'click' : 'win');
   }
-  if (meta.status === 'finished' && !BS.online.announced) { BS.online.announced = true; roomAnnounce(u.result, meta.bet, 'Морський бій'); }
+  if (meta.status === 'finished' && !BS.online.announced) { BS.online.announced = true; roomAnnounce(u.result, meta.bet, 'Морський бій', 'battleship'); }
 }
 function bsOnlineHud(u) {
   const { meta, pub, seat, players } = u;
@@ -23868,7 +23832,7 @@ function rpsServerWatch(id) {
     const oppEl = document.getElementById('rpsOpponentMove');
     if (oppEl) oppEl.textContent = RPS_EMOJI[opp] || '❓';
     showRpsResult(pvpWon(u), !!u.result.draw, my, opp, u.meta.bet, pvpPay(u));
-    roomAnnounce(u.result, u.meta.bet, 'RPS');
+    roomAnnounce(u.result, u.meta.bet, 'RPS', 'rps');
     rpsCurrentRoom = null; rpsRole = null;
   });
 }
@@ -24457,7 +24421,7 @@ function massUpdate(game, u, fromTimer) {
   }
   document.getElementById(game + 'Again')?.classList.toggle('hidden', meta.status !== 'finished');
   document.getElementById(game + 'Leave')?.classList.toggle('hidden', meta.status !== 'playing');
-  if (meta.status === 'finished' && !m.announced) { m.announced = true; roomAnnounce(u.result, meta.bet, MASS_CFG[game].name); }
+  if (meta.status === 'finished' && !m.announced) { m.announced = true; roomAnnounce(u.result, meta.bet, MASS_CFG[game].name, game); }
 }
 function massLeave(game) { const m = MASS[game]; if (m && m.id) roomLeaveConfirm(game, m.id, m.last && m.last.meta.status === 'playing'); }
 function massBack(game) { massClose(game); }
@@ -24689,7 +24653,7 @@ function tableUpdate(game, u) {
   }
   document.getElementById(game + 'Again')?.classList.toggle('hidden', meta.status !== 'finished');
   document.getElementById(game + 'Leave')?.classList.toggle('hidden', meta.status !== 'playing');
-  if (meta.status === 'finished' && !t.announced) { t.announced = true; roomAnnounce(u.result, meta.bet, TBL_CFG[game].name); }
+  if (meta.status === 'finished' && !t.announced) { t.announced = true; roomAnnounce(u.result, meta.bet, TBL_CFG[game].name, game); }
   if (t.spectate && typeof spectateDecorate === 'function') spectateDecorate(game, u);
 }
 function tableTimer(game, u) {
@@ -25944,15 +25908,18 @@ var LEGAL_DOCS = {
         'Повідомлення в чатах, особисті повідомлення, звернення в підтримку — щоб працювало спілкування й модерація.',
         'IP-адреса: при вході браузер отримує її через сервіс ipify.org; ми зберігаємо лише її хеш (для виявлення кількох акаунтів з однієї мережі) і замасковану адресу в журналі безпеки. Це потрібно для захисту від шахрайства.',
         'Дані пристрою: у пам’яті браузера (localStorage) зберігаються сесія й налаштування. Якщо ти дозволиш сповіщення — токен пристрою для push (Firebase Cloud Messaging). Якщо прив’яжеш Telegram — ідентифікатор твого чату з ботом.',
+        'Вхід через Telegram або Google: ці сервіси підтверджують, що це ти, а ми зберігаємо лише твій ідентифікатор у них. Email, телефон і контакти не зберігаємо.',
+        'Звідки ти прийшов: з якого сайту чи посилання (наприклад, Telegram або пошук). Рахуємо тільки загальну кількість за день — без ніку й інших даних про тебе.',
         'Заявка на донат: нік, сума, спосіб, час. Реквізити твоєї картки ми не отримуємо й не зберігаємо.',
       ]},
       { title: 'Де і ким обробляються дані', items: [
         'База даних — Supabase (сервери в Німеччині, Франкфурт). Хостинг і серверні функції — Vercel. Push-сповіщення — Google Firebase Cloud Messaging. Шрифти завантажуються з Google Fonts, анімації/зображення — з Giphy. IP визначає ipify. Ці сервіси можуть обробляти дані за межами України та ЄС.',
+        'Кнопку входу через Google завантажує сам Google, а гру в Telegram відкриває Telegram, тож вони бачать твою IP-адресу за власними правилами.',
         'Ми не продаємо персональні дані й не використовуємо їх для реклами. Ми передаємо їх третім особам лише технічним постачальникам вище, а також якщо цього вимагає закон.',
         'Публічні дані: нік, аватар, рівень, значки, публічна статистика та повідомлення в загальних чатах бачать інші гравці.',
       ]},
       { title: 'Скільки зберігаємо', items: [
-        'Дані акаунта — доки він існує. Після видалення акаунта ми стираємо дані профілю, секрети входу, особисті повідомлення, друзів і прив’язку Telegram.',
+        'Дані акаунта — доки він існує. Після видалення акаунта ми стираємо дані профілю, секрети входу, особисті повідомлення, друзів і прив’язку Telegram та Google.',
         'Повідомлення в загальних чатах автоматично очищаються з часом; на прохання їх можна прибрати раніше через підтримку.',
         'Записи про заявки на донат можуть зберігатись довше, якщо цього потребує облік чи закон.',
       ]},
@@ -26118,10 +26085,10 @@ async function deleteAccount() {
 }
 
 // Текст прапорця на реєстрації залежить від віку: до 18 — ще й дозвіл батьків.
-function updateRegConsentText() {
-  var el = document.getElementById('regConsentText');
+function updateRegConsentText(textId, birthId) {
+  var el = document.getElementById(textId || 'regConsentText');
   if(!el) return;
-  var age = typeof ageFromBirthDate === 'function' ? ageFromBirthDate(document.getElementById('regBirth')?.value || '') : null;
+  var age = typeof ageFromBirthDate === 'function' ? ageFromBirthDate(document.getElementById(birthId || 'regBirth')?.value || '') : null;
   var minor = age !== null && age < 18;
   el.innerHTML = 'Мені виповнилось ' + MIN_AGE + (minor ? ' і маю дозвіл батьків' : '') + ' і я приймаю ' +
     '<button type="button" class="link-btn" onclick="openRulesModal(\'terms\')">Умови</button> та ' +
@@ -26282,9 +26249,8 @@ function friendsProfileButton(name) {
 }
 
 // ── Запрошення за стіл: вікно вибору друга ──
-function friendsRoomLink(game, id) { return location.origin + '/?room=' + game + ':' + id; }
 async function friendsCopyLink(game, id) {
-  const link = friendsRoomLink(game, id);
+  const link = inviteLink(game, id, inTelegram());
   try { await navigator.clipboard.writeText(link); notify('Посилання скопійовано', 'success'); }
   catch (e) { window.prompt('Скопіюй посилання:', link); }
 }
@@ -26298,6 +26264,10 @@ function friendsInviteOpen(game, id) {
   wrap.innerHTML = `<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="frInvT">
     <h2 class="dialog-title" id="frInvT">Запросити за стіл</h2>
     <p class="dialog-text">${escapeHtml(frGameName(game))}. Друг сам вирішить, чи заходити: ставку списують лише після його згоди.</p>
+    <div class="fr-invite-share">
+      <button type="button" class="btn btn-primary" onclick="inviteTelegram(${jsArg(game)},${jsArg(id)})"><span class="ic i-send" aria-hidden="true"></span> Telegram</button>
+      <button type="button" class="btn btn-secondary" onclick="inviteShare(${jsArg(game)},${jsArg(id)})"><span class="ic i-share" aria-hidden="true"></span> Надіслати посилання</button>
+    </div>
     <div class="list fr-invite-list">${fr.length ? fr.map((n) => `
       <div class="list-row">
         <span class="list-row-main"><span class="list-row-title">${escapeHtml(n)}${friendsIsOnline(n) ? ' <span class="badge is-pos">онлайн</span>' : ''}</span></span>
@@ -26993,7 +26963,7 @@ function frUpdate(u) {
   frRender(pub, seat);
   if (FOUR.online.lastKey !== prev && prev !== null) playSound && playSound('click');
   frHud(u);
-  if (meta.status === 'finished' && !FOUR.online.announced) { FOUR.online.announced = true; roomAnnounce(u.result, meta.bet, 'Чотири в ряд'); }
+  if (meta.status === 'finished' && !FOUR.online.announced) { FOUR.online.announced = true; roomAnnounce(u.result, meta.bet, 'Чотири в ряд', 'fourrow'); }
 }
 function frHud(u) {
   const { meta, pub, seat, players } = u;
@@ -27545,3 +27515,400 @@ async function snowballsSend() {
   await tableAct('snowballs', { hide, aim });
   if(t.again) { t.again = false; if(Number.isInteger(t.local.hide) && Number.isInteger(t.local.aim)) snowballsSend(); }
 }
+// ─── src/app/67-social.js ───
+// ============================================================
+// TELEGRAM MINI APP, ВХІД БЕЗ ПАРОЛЯ, ЗАПРОШЕННЯ Й КАРТКА ПЕРЕМОГИ (v128)
+// Докази входу перевіряє сервер (lib/social-login.js через api/auth.js):
+//   Telegram — підписаний рядок initData, Google — ID-токен від їхньої кнопки.
+// Що ввімкнено, каже GET /api/auth: { telegram: { bot, app }, google: clientId }.
+// ============================================================
+
+const SOC = { cfg: null, tg: null, pending: null, googleReady: false };
+
+// ── Звідки прийшов гравець ──
+// Лише назва каналу, без жодних даних про людину. Рахує сервер (lib/sources.js).
+function sourceFromReferrer(ref) {
+  if (!ref) return 'direct';
+  let u;
+  try { u = new URL(ref); } catch (e) { return 'direct'; }
+  if (u.host === location.host) {
+    const slug = u.pathname.split('/').filter((s) => s && !/^(en|de)$/.test(s))[0];
+    return slug ? 'page-' + slug.slice(0, 18) : 'direct';
+  }
+  const known = { google: /(^|\.)google\./, bing: /(^|\.)bing\./, duckduckgo: /(^|\.)duckduckgo\./, telegram: /(^|\.)(t\.me|telegram\.org)$/,
+    instagram: /(^|\.)instagram\.com$/, facebook: /(^|\.)facebook\.com$/, tiktok: /(^|\.)tiktok\.com$/, youtube: /(^|\.)(youtube\.com|youtu\.be)$/,
+    x: /(^|\.)(x|twitter|t)\.(com|co)$/, reddit: /(^|\.)reddit\.com$/, discord: /(^|\.)discord\.com$/ };
+  return Object.keys(known).find((k) => known[k].test(u.host)) || 'site';
+}
+(function captureSource() {
+  try {
+    if (localStorage.getItem('slotok_src')) return;
+    const q = new URLSearchParams(location.search), utm = (q.get('utm_source') || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 24);
+    const src = localStorage.getItem('slotok_seen_version') ? 'old-player' : utm || (inTelegram() ? 'telegram' : '')
+      || (q.get('ref') || sessionStorage.getItem('slotok_room') ? 'friend' : '')
+      || sourceFromReferrer(sessionStorage.getItem('slotok_ref') || document.referrer);
+    localStorage.setItem('slotok_src', src);
+    if (navigator.webdriver || /bot|crawl|spider|slurp|preview|lighthouse/i.test(navigator.userAgent)) return;
+    serverAuthCall('visit', { src });
+  } catch (e) { /* без localStorage не рахуємо */ }
+})();
+function visitSource() { try { return localStorage.getItem('slotok_src') || undefined; } catch (e) { return undefined; } }
+
+// ── Telegram Mini App ──
+// Параметри запуску лежать у #…: без самого Telegram (WebView чи рамка
+// web.telegram.org) їм не віримо, інакше чуже посилання #tgWebAppData=…
+// у звичайному браузері впустило б у чужий акаунт.
+function inTelegram() {
+  let launched = false;
+  try { launched = /[#&]tgWebAppPlatform=/.test(location.hash) || !!sessionStorage.getItem('__telegram__initParams'); } catch (e) { /* без storage */ }
+  return launched && !!(window.TelegramWebviewProxy || window.parent !== window || (window.external && 'notify' in window.external));
+}
+
+// Параметр startapp: r_<гра>_<кімната>[_<хто кличе>], p_<гра>, f_<хто кличе>.
+// Telegram дозволяє лише A–Z a–z 0–9 _ -, тож нік — у base64url.
+function b64Nick(s) { return btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function nickFromB64(s) {
+  try { return new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))); } catch (e) { return ''; }
+}
+function applyStartParam(p) {
+  const [kind, a, b, ...rest] = String(p || '').split('_');
+  let ref = '';
+  if (kind === 'r' && FR_ROOM_GAMES.includes(a) && FR_ROOM_ID_RE.test(b || '')) { sessionStorage.setItem('slotok_room', a + ':' + b); ref = rest.join('_'); }
+  if (kind === 'p' && PLAY_LINK_GAMES.includes(a)) sessionStorage.setItem('slotok_play', a);
+  if (kind === 'f') ref = [a, b, ...rest].filter((x) => x !== undefined).join('_');
+  const nick = ref && nickFromB64(ref);
+  if (nick && !currentUser && /^[^.#$[\]/<>]{1,40}$/.test(nick)) localStorage.setItem('ref_by', nick);
+}
+
+function loadScript(src) {
+  return new Promise((ok, no) => {
+    const s = document.createElement('script');
+    s.src = src; s.async = true; s.onload = ok; s.onerror = () => no(new Error('load failed: ' + src));
+    document.head.appendChild(s);
+  });
+}
+
+async function telegramStart() {
+  document.documentElement.setAttribute('data-tg', '');
+  try {
+    const h = new URLSearchParams(location.hash.slice(1)).get('tgWebAppData');
+    applyStartParam(new URLSearchParams(location.search).get('tgWebAppStartParam') || new URLSearchParams(h || '').get('start_param'));
+  } catch (e) { /* без параметра */ }
+  if (!currentUser) socBusy('Входимо через Telegram…');
+  try { await loadScript('https://telegram.org/js/telegram-web-app.js'); } catch (e) { console.warn(e); return socBusy(''); }
+  const app = SOC.tg = window.Telegram && window.Telegram.WebApp;
+  if (!app) return socBusy('');
+  app.ready();
+  app.expand();
+  if (app.isVersionAtLeast('7.7')) app.disableVerticalSwipes(); // свайп по картах не має закривати гру
+  telegramColors();
+  new MutationObserver(telegramColors).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  if (app.isVersionAtLeast('6.1')) app.BackButton.onClick(telegramBack);
+  telegramBackButton();
+  document.documentElement.setAttribute('data-tg', app.platform || '');
+  if (currentUser || !app.initData) return socBusy('');
+  // Гравець сам вийшов — не впускаємо знову, доки не натисне кнопку.
+  let left = false;
+  try { left = !!sessionStorage.getItem('slotok_left'); } catch (e) { /* без storage */ }
+  if (left) { socBusy(''); return socRender(); }
+  await socialEnter('telegram', app.initData);
+  socBusy('');
+}
+function telegramColors() {
+  const app = SOC.tg, bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  if (!app || !/^#[0-9a-f]{6}$/i.test(bg)) return;
+  try { app.setBackgroundColor(bg); if (app.isVersionAtLeast('6.9')) app.setHeaderColor(bg); } catch (e) { /* старий клієнт */ }
+}
+// Кнопка «назад» у шапці Telegram: закриває вікно, а з гри веде на головну.
+function telegramBack() {
+  const m = [...document.querySelectorAll('.modal-backdrop, .slotok-modal-overlay, .slotok-fullscreen-modal')].filter((el) => el.getClientRects().length).pop();
+  if (m) {
+    // Вікно підтвердження чекає відповіді — «назад» для нього те саме, що Escape.
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    if (m.isConnected && m.id && !m.dataset.modal) m.classList.add('hidden'); // постійні вікна з index.html
+    else if (m.isConnected && !m.dataset.modal) m.remove();
+    return;
+  }
+  switchTab('home');
+}
+function telegramBackButton() {
+  const app = SOC.tg;
+  if (!app || !app.isVersionAtLeast('6.1')) return;
+  const home = document.getElementById('tab-home');
+  if (currentUser && home && home.classList.contains('hidden')) app.BackButton.show(); else app.BackButton.hide();
+}
+const _socSwitchTab = switchTab;
+switchTab = function () { const r = _socSwitchTab.apply(this, arguments); telegramBackButton(); return r; };
+// Посилання t.me відкриває сам Telegram, без проміжного браузера.
+function openTelegramUrl(url) {
+  if (SOC.tg && SOC.tg.isVersionAtLeast('6.1')) SOC.tg.openTelegramLink(url); else window.open(url, '_blank', 'noopener');
+}
+
+// ── Вхід ──
+function socBusy(text) {
+  const el = document.getElementById('socBusy');
+  if (!el) return;
+  el.textContent = text;
+  el.classList.toggle('hidden', !text);
+}
+async function socialEnter(provider, proof) {
+  const r = await serverAuthCall('social', { provider, proof });
+  if (r.status === 200 && r.data.token) return socialSignedIn(r.data.nick, r.data.token);
+  if (r.status === 200) {
+    SOC.pending = { provider, proof, name: r.data.name || '' };
+    return socForm(r.data.suggest);
+  }
+  if (r.data.error !== 'not_configured') showAuthError('❌ ' + (r.data.message || 'Сервер входу недоступний. Спробуй за хвилину.'));
+}
+async function socialSignedIn(nick, token) {
+  try {
+    await serverSignIn(token);
+    currentUser = nick;
+    localStorage.setItem(SESSION_KEY, nick);
+    sessionStorage.removeItem('slotok_left');
+    initTelegramLinkStatus();
+    const seen = await db.ref('users/' + nick + '/lastSeen').once('value').then((s) => s.val(), () => null);
+    if (_capturedLastSeen === undefined) _capturedLastSeen = seen;
+    db.ref('users/' + nick).update({ lastSeen: Date.now() });
+    startDataSync();
+  } catch (e) { console.error('social sign-in:', e); showAuthError('❌ ' + friendlySignInError(e)); }
+}
+
+// Перший вхід: лишилось обрати нік і вказати дату народження.
+function socForm(suggest) {
+  ['loginForm', 'regForm'].forEach((id) => document.getElementById(id)?.classList.add('hidden'));
+  document.getElementById('authTabs')?.classList.add('hidden');
+  document.getElementById('authAlt')?.classList.add('hidden');
+  document.getElementById('socForm')?.classList.remove('hidden');
+  const p = SOC.pending, who = document.getElementById('socWho'), nick = document.getElementById('socName'), birth = document.getElementById('socBirth');
+  if (who) who.textContent = (p.provider === 'telegram' ? 'Telegram' : 'Google') + (p.name ? ' · ' + p.name : '');
+  if (nick && !nick.value) nick.value = suggest || '';
+  if (birth) birth.max = new Date().toISOString().slice(0, 10);
+  socConsentText();
+}
+function socFormClose(tab) {
+  document.getElementById('socForm')?.classList.add('hidden');
+  document.getElementById('authTabs')?.classList.remove('hidden');
+  document.getElementById('authAlt')?.classList.remove('hidden');
+  switchAuthTab(tab || 'login');
+}
+function socConsentText() { updateRegConsentText('socConsentText', 'socBirth'); }
+// Уже є акаунт: звичайний вхід, після нього пропонуємо прив'язати (див. onChange нижче).
+function socHaveAccount() {
+  socFormClose('login');
+  const el = document.getElementById('socHint');
+  if (el) { el.textContent = SOC.pending.provider === 'telegram' ? 'Увійди один раз — далі Telegram впізнає тебе сам.' : 'Увійди один раз — далі вистачить кнопки Google.'; el.classList.remove('hidden'); }
+}
+async function socRegister() {
+  const p = SOC.pending, n = (document.getElementById('socName')?.value || '').trim(), birthDate = document.getElementById('socBirth')?.value || '';
+  if (!p) return socFormClose('login');
+  const err = (n.length < 3 ? 'Нікнейм мінімум 3 символи' : '') || regBirthError(birthDate);
+  if (err) return showAuthError(err);
+  if (!document.getElementById('socConsent')?.checked) return showAuthError('Постав позначку, що приймаєш Умови та Політику');
+  const btn = document.getElementById('socBtn');
+  if (btn) btn.disabled = true;
+  const ref = localStorage.getItem('ref_by');
+  const r = await serverAuthCall('social-register', {
+    provider: p.provider, proof: p.proof, nick: n, birthDate, ref: ref && ref !== n ? ref : undefined, src: visitSource(),
+    termsAccepted: true, termsVersion: TERMS_VERSION, parentConsent: ageFromBirthDate(birthDate) < 18 ? true : undefined,
+  });
+  if (btn) btn.disabled = false;
+  if (r.status !== 200 || !r.data.token) return showAuthError('❌ ' + (r.data.message || 'Сервер реєстрації недоступний. Спробуй за хвилину.'));
+  SOC.pending = null;
+  localStorage.removeItem('ref_by');
+  await socialSignedIn(r.data.nick, r.data.token);
+  notify('🎉 Вітаємо! Бонус: ' + r.data.bonus + '₴' + (isAdultPlayer() ? ' + ' + r.data.spins + ' фріспінів' : '') + '!', 'success');
+}
+
+// Увійшов паролем, маючи на руках доказ Telegram чи Google, — пропонуємо
+// прив'язати. Назву акаунта показуємо, бо підтверджувати треба лише свій.
+SlotAuth.onChange((u) => {
+  if (!u || !SOC.pending) return;
+  const p = SOC.pending;
+  SOC.pending = null;
+  setTimeout(async () => {
+    const via = p.provider === 'telegram' ? 'Telegram' : 'Google';
+    const ok = await confirmAction({
+      title: `Входити через ${via} без пароля?`,
+      text: `${via} «${p.name || '—'}» відкриватиме акаунт ${u.uid}. Підтверджуй, лише якщо це твій ${via}.`,
+      confirm: 'Так, це мій',
+    });
+    if (!ok) return;
+    const r = await serverApi('/api/auth', { action: 'social-link', provider: p.provider, proof: p.proof });
+    if (r.mode === 'server') { notify('Готово! Далі входиш одним дотиком', 'success'); socSettings(); }
+  }, 1500);
+});
+
+// ── Кнопка Google (Google Identity Services) ──
+async function googleButton(box, opts) {
+  if (!SOC.cfg || !SOC.cfg.google || inTelegram() || !box) return; // Google не дає входити з вбудованих браузерів
+  if (!SOC.googleReady) {
+    await loadScript('https://accounts.google.com/gsi/client?hl=' + APP_LANG);
+    google.accounts.id.initialize({ client_id: SOC.cfg.google, callback: (r) => onGoogleCredential(r.credential), use_fedcm_for_button: true });
+    SOC.googleReady = true;
+  }
+  const dark = getComputedStyle(document.documentElement).colorScheme.startsWith('dark');
+  google.accounts.id.renderButton(box, Object.assign({ type: 'standard', size: 'large', theme: dark ? 'filled_black' : 'outline', shape: 'pill', text: 'continue_with' }, opts));
+}
+async function onGoogleCredential(credential) {
+  if (!currentUser) return socialEnter('google', credential);
+  const r = await serverApi('/api/auth', { action: 'social-link', provider: 'google', proof: credential });
+  if (r.mode === 'server') { notify('Google підключено — тепер можна входити без пароля', 'success'); socSettings(); }
+}
+function socRender() {
+  if (currentUser) return;
+  const c = SOC.cfg || {}, box = document.getElementById('socGoogle');
+  if (box && c.google && !inTelegram()) googleButton(box, { width: Math.min(400, Math.max(200, box.parentElement.clientWidth)) }).catch((e) => console.warn(e));
+  const inTg = inTelegram(), tg = document.getElementById('socTelegram');
+  if (tg) tg.classList.toggle('hidden', !(inTg ? SOC.tg && SOC.tg.initData : c.telegram && c.telegram.app));
+}
+function socTelegramClick() {
+  if (!inTelegram()) return openTelegramUrl(`https://t.me/${SOC.cfg.telegram.bot}?startapp`);
+  socialEnter('telegram', SOC.tg.initData);
+}
+
+// ── Налаштування: чим можна входити ──
+async function socialStatus() {
+  const u = await authUser();
+  if (!u) return null;
+  try {
+    const r = await fetch('/api/auth', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await u.getIdToken() }, body: '{"action":"social-status"}' });
+    return r.ok ? await r.json() : null;
+  } catch (e) { return null; }
+}
+async function socSettings() {
+  const row = document.getElementById('googleLinkRow');
+  if (!row || !currentUser || !SOC.cfg || !SOC.cfg.google || inTelegram()) return;
+  const st = await socialStatus();
+  if (!st) return;
+  row.classList.remove('hidden');
+  document.getElementById('googleLinkStatus').textContent = st.google ? 'Підключено — вхід без пароля' : 'Натисни на кнопку, щоб входити без пароля';
+  document.getElementById('googleUnlinkBtn').classList.toggle('hidden', !st.google);
+  const box = document.getElementById('googleLinkBox');
+  box.classList.toggle('hidden', st.google);
+  if (!st.google && !box.childElementCount) googleButton(box, { type: 'icon', shape: 'circle' }).catch((e) => console.warn(e));
+}
+async function googleUnlink() {
+  if (!(await confirmAction({ title: 'Відключити Google?', text: 'Далі входитимеш ніком і паролем.', confirm: 'Відключити', danger: true }))) return;
+  const r = await serverApi('/api/auth', { action: 'social-unlink' });
+  if (r.mode === 'server') { notify('Google відключено', 'info'); socSettings(); }
+}
+
+// ── Посилання-запрошення ──
+// З Telegram і в Telegram — посилання, що відкриває стіл просто в месенджері.
+function inviteLink(game, id, forTelegram) {
+  const t = SOC.cfg && SOC.cfg.telegram;
+  if (forTelegram && t && t.app) return `https://t.me/${t.bot}?startapp=r_${game}_${id}_${b64Nick(currentUser)}`;
+  return location.origin + '/?room=' + game + ':' + id + '&ref=' + encodeURIComponent(currentUser);
+}
+function inviteTelegram(game, id) {
+  const text = `Сідай до мене за стіл: ${frGameName(game)}. Місце чекає!`;
+  openTelegramUrl('https://t.me/share/url?url=' + encodeURIComponent(inviteLink(game, id, true)) + '&text=' + encodeURIComponent(text));
+}
+async function inviteShare(game, id) {
+  const url = inviteLink(game, id, inTelegram());
+  if (!navigator.share) return friendsCopyLink(game, id);
+  try { await navigator.share({ title: 'SlotOK', text: `Сідай до мене за стіл: ${frGameName(game)}. Місце чекає!`, url }); }
+  catch (e) { if (e && e.name !== 'AbortError') friendsCopyLink(game, id); }
+}
+// Гість прийшов за посиланням на стіл — кажемо, куди його кличуть.
+function authInviteNote() {
+  const el = document.getElementById('authInvite');
+  if (!el || currentUser) return;
+  let raw = null;
+  try { raw = sessionStorage.getItem('slotok_room'); } catch (e) { /* без storage */ }
+  if (!raw) return;
+  el.textContent = `Тебе кличуть за стіл: ${frGameName(raw.split(':')[0])}. Увійди або створи акаунт — і сядеш грати.`;
+  el.classList.remove('hidden');
+  if (!SOC.pending && !localStorage.getItem('slotok_seen_version')) switchAuthTab('reg');
+}
+
+// ── Картка перемоги ──
+// Лише для ігор, де вирішує вміння: казино ніде не рекламуємо.
+function shareOffer(gameId, gameName) {
+  if (!gameId || isAdultGame(gameId)) return;
+  const box = document.getElementById('friendsPopups');
+  if (!box) return;
+  box.querySelector('.is-share')?.remove();
+  const el = document.createElement('div');
+  el.className = 'fr-popup is-share';
+  el.innerHTML = `<div class="fr-popup-text"><b>Перемога!</b><br><span class="fr-popup-sub">Похвались друзям — картка вже готова</span></div>
+    <div class="fr-popup-actions">
+      <button type="button" class="btn btn-primary btn-sm" onclick="this.closest('.fr-popup').remove();shareWin(${jsArg(gameId)},${jsArg(gameName)})"><span class="ic i-share" aria-hidden="true"></span> Поділитись</button>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="this.closest('.fr-popup').remove()">Закрити</button>
+    </div>`;
+  box.appendChild(el);
+  setTimeout(() => el.remove(), 20000);
+}
+async function drawWinCard(gameName) {
+  const S = 1080, c = document.createElement('canvas');
+  c.width = c.height = S;
+  const x = c.getContext('2d'), css = getComputedStyle(document.documentElement), v = (n) => css.getPropertyValue(n).trim();
+  await Promise.all([700, 900].map((w) => document.fonts.load(`${w} 60px ${v('--font-display')}`))).catch(() => {});
+  const text = (s, y, size, color, weight) => {
+    x.fillStyle = color; x.textAlign = 'center';
+    do { x.font = `${weight || 900} ${size}px ${v('--font-display')}`; size -= 4; } while (x.measureText(s).width > S - 200 && size > 24);
+    x.fillText(s, S / 2, y);
+  };
+  x.fillStyle = v('--bg'); x.fillRect(0, 0, S, S);
+  x.fillStyle = v('--surface-1'); x.strokeStyle = v('--accent'); x.lineWidth = 8;
+  x.beginPath(); x.roundRect(60, 60, S - 120, S - 120, 48); x.fill(); x.stroke();
+  // Кубок — контур іконки trophy (src/icons/icons.js)
+  x.save(); x.translate(S / 2 - 130, 150); x.scale(260 / 24, 260 / 24);
+  x.strokeStyle = v('--accent'); x.lineWidth = 1.5; x.lineCap = x.lineJoin = 'round';
+  x.stroke(new Path2D('M7.5 4h9v6a4.5 4.5 0 0 1-9 0zM7.5 6H4.5v1.5A3.5 3.5 0 0 0 8 11M16.5 6h3v1.5A3.5 3.5 0 0 1 16 11M12 14.5V18M8 21h8M9.5 18h5v3h-5z'));
+  x.restore();
+  text('Перемога!', 550, 130, v('--fg'));
+  text(gameName, 660, 72, v('--accent'));
+  text(currentUser, 770, 60, v('--fg-2'), 700);
+  text('SlotOK', 905, 56, v('--fg'));
+  text(SITE_URL.replace('https://', ''), 965, 36, v('--fg-3'), 700);
+  return new Promise((ok) => c.toBlob(ok, 'image/png'));
+}
+async function shareWin(gameId, gameName) {
+  const blob = await drawWinCard(gameName);
+  if (!blob) return;
+  const link = SITE_URL + '/?' + (PLAY_LINK_GAMES.includes(gameId) ? 'play=' + gameId + '&' : '') + 'ref=' + encodeURIComponent(currentUser);
+  const text = `Моя перемога на SlotOK: ${gameName}. Обіграєш мене?`;
+  const file = new File([blob], 'slotok.png', { type: 'image/png' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], text: text + ' ' + link }); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  const url = URL.createObjectURL(blob), tgUrl = 'https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent(text);
+  const wrap = document.createElement('div');
+  wrap.className = 'modal-backdrop is-sheet';
+  wrap.innerHTML = `<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="shareWinT">
+    <h2 class="dialog-title" id="shareWinT">Поділитись перемогою</h2>
+    <img class="share-card" src="${url}" alt="${escapeHtml(text)}">
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-primary" onclick="openTelegramUrl(${jsArg(tgUrl)})"><span class="ic i-send" aria-hidden="true"></span> Telegram</button>
+      <a class="btn btn-secondary no-tg" href="${url}" download="slotok.png">Завантажити картку</a>
+      <button type="button" class="btn btn-ghost" onclick="this.closest('.modal-backdrop').remove()">Закрити</button>
+    </div></div>`;
+  wrap.addEventListener('click', (e) => { if (e.target === wrap) wrap.remove(); });
+  document.body.appendChild(wrap);
+}
+
+// ── Адмінка: звідки приходять гравці ──
+async function loadSourceStats() {
+  const el = document.getElementById('adminSources');
+  if (!el) return;
+  const from = new Date(SlotDB.now() - 29 * 86400000).toISOString().slice(0, 10);
+  const days = (await db.ref('stats_src').orderByKey().startAt(from).once('value')).val() || {}, sum = {};
+  Object.values(days).forEach((d) => Object.entries(d).forEach(([s, n]) => { const t = sum[s] = sum[s] || { v: 0, r: 0 }; t.v += n.v || 0; t.r += n.r || 0; }));
+  const rows = Object.entries(sum).sort((a, b) => b[1].r - a[1].r || b[1].v - a[1].v);
+  el.innerHTML = rows.length ? `<table class="src-table"><thead><tr><th>Джерело</th><th>Прийшли</th><th>Акаунти</th><th>%</th></tr></thead><tbody>${rows.map(([s, n]) =>
+    `<tr><td>${escapeHtml(s)}</td><td class="num">${formatNumber(n.v)}</td><td class="num">${formatNumber(n.r)}</td><td class="num">${n.v ? Math.round(n.r / n.v * 100) : '—'}</td></tr>`).join('')}</tbody></table>`
+    : '<div class="room-empty">Ще немає даних</div>';
+}
+
+// ── Старт ──
+(async function socialStart() {
+  const tg = inTelegram() ? telegramStart() : null;
+  authInviteNote();
+  try { SOC.cfg = await fetch('/api/auth', { cache: 'no-store' }).then((r) => r.json()); } catch (e) { SOC.cfg = {}; }
+  if (tg) await tg;
+  authInviteNote();
+  socRender();
+})();

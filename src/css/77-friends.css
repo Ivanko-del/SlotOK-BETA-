@@ -24,3 +24,11 @@
 .fr-popup-sub { color: var(--fg-3); font-size: var(--fs-sm); }
 .fr-popup-actions { display: flex; gap: var(--sp-2); }
 .fr-popup-actions .btn { flex: 1; margin: 0; }
+
+/* Поділитись: посилання на стіл і картка перемоги */
+.fr-invite-share { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); margin-bottom: var(--sp-3); }
+.fr-invite-share .btn { margin: 0; }
+.share-card { display: block; width: 100%; max-width: 320px; margin: 0 auto var(--sp-3); border-radius: var(--r-lg); }
+.src-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); margin: var(--sp-2) 0 var(--sp-4); }
+.src-table th, .src-table td { padding: var(--sp-2); border-bottom: 1px solid var(--line); text-align: right; }
+.src-table th:first-child, .src-table td:first-child { text-align: left; }

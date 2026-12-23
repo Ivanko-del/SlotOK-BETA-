@@ -245,6 +245,7 @@ function logout(keepSession){
   if(_loggingOut) return;
   _loggingOut = true;
   stopBgMusic();
+  try { sessionStorage.setItem('slotok_left', '1'); } catch(e) {}
   localStorage.removeItem(SESSION_KEY);
   const done = () => {
     if(typeof SlotDB !== 'undefined') SlotDB.leave();

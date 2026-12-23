@@ -156,11 +156,11 @@ function roomResultText(result, bet) {
   if ((result.winners || []).includes(currentUser)) return `Перемога! +₴${formatNumber(got)}${why}`;
   return `Поразка — −₴${formatNumber(bet)}${why}`;
 }
-function roomAnnounce(result, bet, gameName) {
+function roomAnnounce(result, bet, gameName, gameId) {
   if (!result) return;
   const won = (result.winners || []).includes(currentUser);
   const got = (result.payouts || {})[currentUser] || 0;
   addToHistory(`${gameName}: ${result.draw ? 'нічия' : won ? '+₴' + formatNumber(got) : '−₴' + formatNumber(bet)}`);
-  if (won) { playSound && playSound('bonus'); triggerWinReaction(got, gameName); }
+  if (won) { playSound && playSound('bonus'); triggerWinReaction(got, gameName); shareOffer(gameId, gameName); }
   else if (!result.draw) playSound && playSound('loss');
 }

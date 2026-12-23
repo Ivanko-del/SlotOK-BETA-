@@ -408,7 +408,6 @@ function startChessVsAi(difficulty) {
   if(!bet) return;
   db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
   addWager(bet); trackQuest('totalGames',1); trackLbStat('wager',bet); trackLbStat('games',1);
-  publishLiveBet('Шахи ♟️','♟️', bet, difficulty);
 
   chessGame = {
     board: chessCloneBoard(CHESS_INITIAL_BOARD),

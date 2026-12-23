@@ -47,11 +47,13 @@ function modalCloseBtn(id) {
 
 // ── Перезаписуємо всі проблемні модали ──────────────────────
 
-function openChangePasswordModal() {
+async function openChangePasswordModal() {
+  // Акаунт із Telegram чи Google спершу без пароля: поточного питати нема чого.
+  const st = await socialStatus(), first = !!st && !st.password;
   openModal('changepass',
     modalCloseBtn('changepass') +
-    '<div style="font-size:15px;font-weight:900;color:var(--accent);margin-bottom:14px;font-family:var(--font-display);padding-right:36px;">🔑 Зміна пароля</div>' +
-    '<input id="cpOld" type="password" placeholder="Поточний пароль" style="margin-bottom:8px;">' +
+    '<div style="font-size:15px;font-weight:900;color:var(--accent);margin-bottom:14px;font-family:var(--font-display);padding-right:36px;">🔑 ' + (first ? 'Задай пароль' : 'Зміна пароля') + '</div>' +
+    (first ? '<div class="field-hint" style="margin-bottom:8px;">Зможеш входити й ніком з паролем — на будь-якому пристрої.</div>' : '<input id="cpOld" type="password" placeholder="Поточний пароль" style="margin-bottom:8px;">') +
     '<input id="cpNew" type="password" placeholder="Новий пароль (мін. 6)" style="margin-bottom:8px;">' +
     '<input id="cpConf" type="password" placeholder="Повторіть новий пароль" style="margin-bottom:10px;">' +
     '<div id="cpError" style="color:var(--neg);font-size:11px;min-height:14px;margin-bottom:8px;"></div>' +
@@ -220,7 +222,7 @@ function switchAdminTab(tab, el) {
   if(!el) { var btn = document.getElementById('admtb-'+tab); if(btn) btn.classList.add('active'); }
   if(tab==='requests'){ startAdminRequestListeners(); }
   if(tab==='users')   { try{setupAutoWipe();}catch(e) { console.warn(e); } }
-  if(tab==='stats')   { refreshAdminDash(); try{loadAdminStats();}catch(e) { console.warn(e); } }
+  if(tab==='stats')   { loadSourceStats().catch(e => console.warn(e)); refreshAdminDash(); try{loadAdminStats();}catch(e) { console.warn(e); } }
   if(tab==='bots')    { try{loadBots();}catch(e) { console.warn(e); } }
   if(tab==='content') { try{loadSupportThreads();}catch(e) { console.warn(e); } }
   if(tab==='finance') { try{loadRTPSettings();}catch(e) { console.warn(e); } try{loadLootboxEdgeSetting();}catch(e) { console.warn(e); } }

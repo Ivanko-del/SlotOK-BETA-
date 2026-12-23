@@ -304,11 +304,19 @@
         ".write": "auth != null && !newData.exists() && data.val() === auth.uid"
       }
     },
+    "google_links": {
+      ".read": false,
+      ".write": false
+    },
+    "stats_src": {
+      ".read": "(auth != null && (auth.uid === 'theivankoo' || root.child('users').child(auth.uid).child('isAdmin').val() === true))",
+      ".write": false
+    },
     "telegram_link_tokens": {
       ".read": false,
       "$t": {
         ".write": "auth != null && !data.exists() && newData.exists()",
-        ".validate": "newData.child('nick').val() === auth.uid",
+        ".validate": "newData.child('nick').val() === auth.uid && $t.length >= 8",
         "nick": {
           ".validate": "newData.isString() && newData.val().length <= 64 && !newData.val().matches(/[<>\"'`]/)"
         },

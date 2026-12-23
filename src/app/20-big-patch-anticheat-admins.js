@@ -4,12 +4,13 @@
 
 // 1. ЗМІНА ПАРОЛЯ
 async function doChangePassword() {
-  const old  = document.getElementById('cpOld')?.value || '';
+  const oldEl = document.getElementById('cpOld'); // немає — пароль задають уперше
+  const old  = oldEl?.value || '';
   const nw   = document.getElementById('cpNew')?.value || '';
   const conf = document.getElementById('cpConf')?.value || '';
   const errEl = document.getElementById('cpError');
   const showErr = e => { if(errEl) errEl.textContent = e; };
-  if(!old) return showErr('Введіть поточний пароль');
+  if(oldEl && !old) return showErr('Введіть поточний пароль');
   if(nw.length < 6) return showErr('Мінімум 6 символів');
   if(nw !== conf) return showErr('Паролі не збігаються');
   const cpDone = () => {
@@ -17,7 +18,8 @@ async function doChangePassword() {
     closeModal('changepass');
     document.getElementById('modalChangePass')?.remove();
   };
-  const srv = await serverAuthCall('change-password', { nick: currentUser, password: old, newPassword: nw });
+  const srv = oldEl ? await serverAuthCall('change-password', { nick: currentUser, password: old, newPassword: nw })
+    : await serverAuthCall('set-password', { newPassword: nw }, await (await authUser())?.getIdToken());
   if(srv.status === 200) {
     // Зміна пароля гасить усі старі сесії, і цю теж — далі працюємо з новим токеном.
     if(srv.data.token) SlotAuth.signIn(srv.data.token);
@@ -143,25 +145,6 @@ function refundCryptoSimulator() {
 // ╔══════════════════════════════════════════════════════════════╗
 // ║  ВЕЛИКИЙ ПАТЧ — 30 нових функцій                           ║
 // ╚══════════════════════════════════════════════════════════════╝
-
-// ── TELEGRAM MINI APP ──────────────────────────────────────────
-function initTelegramMiniApp() {
-  if (typeof window.Telegram === 'undefined' || !window.Telegram.WebApp) return;
-  var tgApp = window.Telegram.WebApp;
-  tgApp.ready();
-  tgApp.expand();
-  tgApp.setHeaderColor('#000000');
-  tgApp.setBackgroundColor('#050505');
-  if (tgApp.initDataUnsafe && tgApp.initDataUnsafe.user) {
-    var tgUser = tgApp.initDataUnsafe.user;
-    notify('✈️ Привіт, ' + (tgUser.first_name || 'Гравець') + '! Telegram MiniApp', 'info');
-  }
-  var btn = tgApp.MainButton;
-  btn.setText('🎰 ГРАТИ');
-  btn.onClick(function() { switchTab('lobby'); });
-}
-// Auto-init on load
-setTimeout(function() { try { initTelegramMiniApp(); } catch(e) { console.warn(e); } }, 1000);
 
 // ── ДЕМО РЕЖИМ (гість без реєстрації) ─────────────────────────
 var _isDemoMode = false;

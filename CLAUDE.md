@@ -172,6 +172,26 @@ Tests: `scripts/selfcheck-room-api.js`. New DB nodes need
   by date. To see it on another date, start the dev server with a shifted
   `Date.now` (the page takes the time from the server).
 
+## Telegram Mini App, Google login, invites — `src/app/67-social.js`
+
+- Proofs are checked only on the server: `lib/social-login.js` (Telegram
+  `initData` HMAC, Google ID token) behind `api/auth.js` actions `social`,
+  `social-register`, `social-link`, `social-unlink`, `social-status`,
+  `set-password`. `GET /api/auth` says what is configured (`BOT_TOKEN`,
+  `GOOGLE_CLIENT_ID`); buttons appear only then.
+- Links: `telegram_links/<id>` (shared with the bot) and `google_links/<sub>`.
+  Accounts created this way have `user_secrets/<nick>/noPass` until the player
+  sets a password — any new password check must handle that flag.
+- `inTelegram()` must stay strict (launch params **and** a Telegram webview):
+  otherwise a link with someone else's `#tgWebAppData` signs you in as them.
+- Inside Telegram donations are hidden (`.no-tg`): Telegram allows only Stars there.
+- `startapp` values: `r_<game>_<room>_<b64 nick>`, `p_<game>`, `f_<b64 nick>`.
+- Win card: pass the game id as the 4th argument of `roomAnnounce`; casino games
+  (`ADULT_GAMES`) never offer sharing.
+- Where players come from: `lib/sources.js` → `stats_src/<day>/<source>/{v,r}`,
+  shown in Admin → Статистика. Use `?utm_source=<name>` in links you post.
+- Tests: `scripts/selfcheck-social-auth.js`.
+
 ## Shared scheduled games — `api/live.js`
 
 Wheels on a fixed schedule (`w5/w10/w15/w30`, roulette `r60`) and the live
