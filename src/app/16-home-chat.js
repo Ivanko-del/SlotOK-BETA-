@@ -58,7 +58,7 @@ function startWinTicker() {
   db.ref('win_feed').limitToLast(20).once('value', snap => {
     // Лише реальні виграші з бази; немає даних — стрічка прихована.
     const real = (snap.val() ? Object.values(snap.val()) : []).filter(r => r && !r.isBot && r.user && r.amount);
-    tickerItems = real.map(r => ({ user:r.user, game:r.game, amount:r.amount, mult:r.mult }));
+    tickerItems = real.map(r => ({ user:r.user, game:tr(r.game), amount:r.amount, mult:r.mult }));
     if(!tickerItems.length) { el.textContent = ''; return; }
     animateTicker();
   });
@@ -94,7 +94,7 @@ function initLobbyChat() {
     const isAdmin = m.isAdmin;
     if(m.system) {
       el.style.cssText = 'color:var(--fg-4);font-size:11px;text-align:center;padding:6px 0;';
-      el.textContent = m.text;
+      el.textContent = tr(m.text);
     } else {
       el.className = 'chat-msg' + (isMe ? ' mine' : '') + (isAdmin ? ' admin-msg' : '');
       const nickColor = isMe ? 'var(--accent)' : (isAdmin ? '#ff6b6b' : '#4a9eff');

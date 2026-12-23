@@ -11,6 +11,7 @@ const SHOP_TAB_TYPES = { style: ['frame', 'nick', 'plate', 'badge'], boost: ['bo
 const SHOP_TYPE_TITLES = { frame: 'Рамка аватара', nick: 'Колір ніку', plate: 'Табличка імені', badge: 'Значок біля ніку', boost: 'Бусти', item: 'Предмети' };
 
 function slotikyWord(n) {
+  if(APP_LANG !== 'uk') return Math.abs(n) === 1 ? 'Слотік' : 'Слотіків';
   n = Math.abs(n) % 100;
   const d = n % 10;
   if(n > 10 && n < 20) return 'Слотіків';
@@ -353,7 +354,7 @@ function loadMyTournaments() {
         <div style="display:flex;justify-content:space-between;align-items:center;">
           <div><div style="font-size:11px;color:var(--fg-4);">Ваші очки</div><div style="font-size:22px;font-weight:900;color:var(--accent);">${formatNumber(myScore)}</div></div>
           <div><div style="font-size:11px;color:var(--fg-4);">Позиція</div><div style="font-size:22px;font-weight:900;color:${myPos===1?'var(--accent)':'var(--fg-2)'};">#${myPos}</div></div>
-          <div><div style="font-size:11px;color:var(--fg-4);">Учасників</div><div style="font-size:22px;font-weight:900;color:var(--fg-3);">${sorted.length}</div></div>
+          <div><div style="font-size:11px;color:var(--fg-4);">Гравців</div><div style="font-size:22px;font-weight:900;color:var(--fg-3);">${sorted.length}</div></div>
         </div>
       </div>`;
     }).join('');
@@ -474,7 +475,7 @@ function startLobbyTimers() {
   _lobbyWinsCb = snap => {
     const items = Object.values(snap.val() || {}).filter(it => it && !it.isBot && it.user && it.amount).sort((a, b) => b.time - a.time);
     feed.innerHTML = items.map(it =>
-      `<div class="win-feed-row list-row"><div class="list-row-main"><div class="win-feed-user list-row-title">${escapeHtml(it.user)}</div><div class="win-feed-game list-row-sub">${escapeHtml(it.game || '')}</div></div><div class="win-feed-amount num">+₴ ${formatNumber(it.amount)}</div></div>`).join('');
+      `<div class="win-feed-row list-row"><div class="list-row-main"><div class="win-feed-user list-row-title">${escapeHtml(it.user)}</div><div class="win-feed-game list-row-sub">${escapeHtml(tr(it.game) || '')}</div></div><div class="win-feed-amount num">+₴ ${formatNumber(it.amount)}</div></div>`).join('');
     feed.hidden = !items.length;
     if(head) head.hidden = !items.length;
   };

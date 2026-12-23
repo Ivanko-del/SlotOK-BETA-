@@ -2,6 +2,93 @@
 // ЗГЕНЕРОВАНИЙ ФАЙЛ — не редагуй руками.
 // Джерело: src/app/*.js, збірка: npm run build:app (scripts/build-app.js).
 // ============================================================
+// ─── src/app/00-i18n.js ───
+// ============================================================
+// МОВИ: українська — в /, англійська — в /en/, німецька — в /de/
+// ============================================================
+// Тексти перекладає не браузер, а збірка: scripts/build-i18n.js робить із
+// index.html, app.js і shared/*.js копії в en/ та de/ за словником
+// src/i18n/dict.json. Тому в коді й далі пишемо просто українською.
+//
+// Тут — лише те, чого збірка зробити не може: перекласти текст, який
+// приходить із сервера чи з бази (помилки, історія, питання вікторини).
+// У збірці для en/de замість null нижче стоїть { d: {укр: переклад}, p: [[regex, переклад]], s: […] },
+// де s — лише повідомлення, загорнуті в ukOnly().
+const I18N_RT = null; /* i18n-runtime */
+const APP_LANG = document.documentElement.lang || 'uk';
+
+const _i18nCache = new Map();
+const _I18N_CYR = /[А-Яа-яІіЇїЄєҐґ]/;
+// Текст сервера або бази → мовою сторінки. Невідомий текст лишається як є.
+function tr(text) {
+  if(!I18N_RT || typeof text !== 'string' || !_I18N_CYR.test(text)) return text;
+  if(!_i18nCache.has(text)) {
+    if(_i18nCache.size > 2000) _i18nCache.clear();
+    _i18nCache.set(text, _trPart(text, 0));
+  }
+  return _i18nCache.get(text);
+}
+function _trPart(text, depth) {
+  if(!_I18N_CYR.test(text) || depth > 4) return text;
+  // краї (емодзі, пробіли, крапка в кінці) у словник не входять — як і в збірці
+  const m = /^([^\p{L}\p{N}«"„“]*)([\s\S]*?)([\s:.,!?…]*)$/u.exec(text);
+  const core = m[2].replace(/\s+/g, ' ');
+  let out = Object.hasOwn(I18N_RT.d, core) ? I18N_RT.d[core] : null;
+  if(out === null) out = _trByPattern(I18N_RT.p, core, depth);
+  // «Дощова скриня: +₴50» — шматками між розділовими знаками й сумами
+  if(out === null) {
+    const parts = m[2].split(/(\s*(?:[:·|()\n]|\s[—–-]\s|[+−-]?₴\s?\d[\d\s.,]*|[+−-]\d[\d.,]*)\s*)/);
+    if(parts.length > 1) out = parts.map((p, i) => (i % 2 ? p : _trPart(p, depth + 1))).join('');
+  }
+  return out === null ? text : m[1] + out + m[3];
+}
+
+function _trByPattern(list, core, depth) {
+  for(const [re, t] of list) {
+    const g = re.exec(core);
+    if(g) { let k = 1; return t.replace(/\{\d+\}/g, () => _trPart(g[k++], depth + 1)); }
+  }
+  return null;
+}
+
+// Навпаки: назва гри мовою сторінки → українська. Для спільних записів у базі
+// (стрічка виграшів), які бачать гравці з будь-якою мовою.
+let _i18nBack = null;
+function ukText(text) {
+  if(!I18N_RT) return text;
+  if(!_i18nBack) {
+    _i18nBack = new Map();
+    for(const [uk, t] of Object.entries(I18N_RT.d)) if(!_i18nBack.has(t)) _i18nBack.set(t, uk);
+  }
+  return _i18nBack.get(text) || text;
+}
+
+// Текст, який піде в базу для ІНШИХ гравців (особисте повідомлення, спільний чат):
+// збірка його не перекладає, а кожен отримувач бачить своєю мовою через tr().
+const ukOnly = (text) => text;
+// Повідомлення з чату чи листування. Слова самих гравців не перекладаємо, тож від
+// гравця впізнаємо лише готові тексти з ukOnly(). Службовий відправник («🏦 SlotOK»)
+// має в імені пробіл чи значок, яких у ніку бути не може.
+function trMsg(text, sender) {
+  if(!I18N_RT || typeof text !== 'string' || !_I18N_CYR.test(text)) return text;
+  const m = /^([^\p{L}\p{N}«"„“]*)([\s\S]*?)([\s:.,!?…]*)$/u.exec(text);
+  const out = _trByPattern(I18N_RT.s, m[2].replace(/\s+/g, ' '), 0);
+  if(out !== null) return m[1] + out + m[3];
+  return sender && /[^\p{L}\p{N}_-]/u.test(sender) ? tr(text) : text;
+}
+
+// ── Вибір мови ──────────────────────────────────────────────
+// Вибір пам'ятає localStorage.slotok_lang; перше відкриття — за мовою браузера
+// (короткий скрипт на початку <head> в index.html).
+const APP_LANGS = { uk: 'Українська', en: 'English', de: 'Deutsch' };
+function setAppLang(lang) {
+  if(!APP_LANGS[lang] || lang === APP_LANG) return;
+  try { localStorage.setItem('slotok_lang', lang); } catch(e) {}
+  location.href = (lang === 'uk' ? '/' : '/' + lang + '/') + location.search + location.hash;
+}
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('[data-lang-select]').forEach(s => { s.value = APP_LANG; });
+});
 // ─── src/app/01-core.js ───
 // ============================================================
 // SlotOK Casino — app.js
@@ -115,8 +202,9 @@ async function serverAuthCall(action, payload) {
       body: JSON.stringify(Object.assign({ action }, payload)),
     });
     let data = {};
-    try { data = await r.json(); } catch(e) {}
-    return { status: r.status, data: data || {} };
+    try { data = await r.json() || {}; } catch(e) {}
+    if(data.message) data.message = tr(data.message);
+    return { status: r.status, data };
   } catch(e) {
     return { status: 0, data: {} }; // мережа / локальний запуск без api
   }
@@ -188,7 +276,7 @@ async function serverPlay(game, bet, params) {
   try { data = await res.json(); } catch(e) {}
   if(res.status === 200) { serverProgress(data); return { mode: 'server', r: data }; }
   if(res.status === 503 && data.error === 'not_configured') return { mode: 'legacy' };
-  notify(data.message || 'Ставку не прийнято. Спробуй ще раз.', 'error');
+  notify(tr(data.message) || 'Ставку не прийнято. Спробуй ще раз.', 'error');
   return { mode: 'error' };
 }
 
@@ -231,6 +319,7 @@ async function serverApi(url, body) {
   try { data = await res.json(); } catch(e) {}
   if(res.status === 200) { serverProgress(data); return { mode: 'server', r: data }; }
   if(res.status === 503 && data.error === 'not_configured') return { mode: 'legacy' };
+  if(data.message) data.message = tr(data.message);
   notify(data.message || 'Не вдалося. Спробуй ще раз.', 'error');
   return { mode: 'error', status: res.status, r: data };
 }
@@ -246,7 +335,7 @@ function serverProgress(r) {
   _serverWagerCredit += p.wager;
   _serverWagerCreditAt = Date.now();
   if(p.vipUp) {
-    setTimeout(() => notify(`🎉 VIP підвищено до ${p.vipUp.icon} ${p.vipUp.name}!`, 'success'), 700);
+    setTimeout(() => notify(`🎉 VIP підвищено до ${p.vipUp.icon} ${tr(p.vipUp.name)}!`, 'success'), 700);
     notifyBot('player-ping', null, { to: currentUser, kind: 'vipup', ref: { name: p.vipUp.name, icon: p.vipUp.icon } });
   }
   if(p.bpLevelUp) showBpLevelUp(p.bpLevelUp);
@@ -279,7 +368,7 @@ function startDataSync() {
             migrateCardFreeze();
             retireLegacyExternalCard();
             syncClanBankListener();
-            if(userData.banned) { alert("ВАШ АКАУНТ ЗАБЛОКОВАНО!" + (userData.banReason ? "\nПричина: " + userData.banReason : "")); logout(); return; }
+            if(userData.banned) { alert("ВАШ АКАУНТ ЗАБЛОКОВАНО!" + (userData.banReason ? "\nПричина: " + tr(userData.banReason) : "")); logout(); return; }
             // Само-виключення — раніше цей прапорець лише встановлювався і ніде
             // й ніколи не перевірявся, тож гравець міг зайти назад одразу ж.
             // Перевіряємо тут (а не лише при явному вході), бо той самий шлях
@@ -381,7 +470,7 @@ function updateUI() {
     document.getElementById('profileName').textContent = currentUser;
     document.getElementById('profileId').textContent = userData.id || '---';
     document.getElementById('profileEmail').textContent = (typeof getPrivateProfile === 'function' && getPrivateProfile('email')) || "-";
-    document.getElementById('profileTag').textContent = userData.tag || "Гравець";
+    document.getElementById('profileTag').textContent = tr(userData.tag) || "Гравець";
     document.getElementById('cashierUserId').textContent = userData.id || '---';
     const avDiv = document.getElementById('currentAvatar');
     if(userData.avatarUrl) {
@@ -979,7 +1068,7 @@ function submitDepositRequest() {
     // Notify admin via PM
     db.ref('pm/theivankoo/' + db.ref().push().key).set({
       from: '📥 Система', to: 'theivankoo',
-      text: `💰 Нова заявка на донат від @${userName}: ${amount} грн (${selectedDepMethod || 'mono'})`,
+      text: ukOnly(`💰 Нова заявка на донат від @${userName}: ${amount} грн (${selectedDepMethod || 'mono'})`),
       ts: Date.now()
     });
     db.ref('users/theivankoo/pmUnread').set(SlotDB.inc(1));
@@ -990,7 +1079,7 @@ function submitDepositRequest() {
         if(admNick === 'theivankoo') return;
         db.ref('pm/' + admNick + '/' + db.ref().push().key).set({
           from: '📥 Система', to: admNick,
-          text: `💰 Нова заявка на донат від @${userName}: ${amount} грн`,
+          text: ukOnly(`💰 Нова заявка на донат від @${userName}: ${amount} грн`),
           ts: Date.now()
         });
         db.ref('users/' + admNick + '/pmUnread').set(SlotDB.inc(1));
@@ -2835,8 +2924,8 @@ function initAuthWinTicker() {
       return;
     }
     const renderItem = it => {
-      const emoji = AUTH_WIN_TICKER_GAME_EMOJI[it.game] || '🎰';
-      return `<span class="auth-win-ticker-item">${emoji} <span class="awt-user">${escapeHtml(it.user||'Гравець')}</span> виграв <b>+₴${formatNumber(it.amount)}</b> у ${escapeHtml(it.game||'')}</span>`;
+      const emoji = AUTH_WIN_TICKER_GAME_EMOJI[tr(it.game)] || '🎰';
+      return `<span class="auth-win-ticker-item">${emoji} <span class="awt-user">${escapeHtml(it.user||'Гравець')}</span> виграв <b>+₴${formatNumber(it.amount)}</b> у ${escapeHtml(tr(it.game)||'')}</span>`;
     };
     // Дублюємо список двічі підряд — так tickerScroll (0% → -50%) закільцьовується без "стрибка"
     const html = items.map(renderItem).join('') + items.map(renderItem).join('');
@@ -3096,7 +3185,7 @@ function initChat() {
         ? (m.isVideo
             ? `<video src="${escapeHtml(m.imgUrl)}" style="max-width:220px;max-height:200px;border-radius:var(--r-lg);display:block;margin-bottom:4px;cursor:pointer;" controls muted playsinline data-fullscreen-toggle></video>`
             : `<img src="${escapeHtml(m.imgUrl)}" class="chat-img-msg" data-open-img="${escapeHtml(m.imgUrl)}">`)
-        : `<div class="chat-msg-text" style="${isMe?'color:#ddd;':''}">${escapeHtml(m.text||'')}</div>`;
+        : `<div class="chat-msg-text" style="${isMe?'color:#ddd;':''}">${escapeHtml(trMsg(m.text || m.msg, m.user)||'')}</div>`;
       const nameBadge = isAdmin ? ' <span style="background:var(--accent);color:var(--on-accent);font-size:8px;font-weight:900;padding:1px 5px;border-radius:var(--r-xs);">ADMIN</span>' : '';
       const headerHtml = showHeader
         ? `<div class="chat-msg-user" style="${isMe?'color:var(--accent);':''}${isAdmin?'color:#d4af37;':''}"><span data-pn="${escapeHtml(m.user)}">${escapeHtml(m.user)}</span>${nameBadge}</div>`
@@ -3927,7 +4016,7 @@ function rejectWithdraw(id, user, amount) {
     db.ref('withdraw_requests/'+id).update({status:'rejected'});
     db.ref('users/'+user+'/withdraws/'+id).update({status:'rejected'});
     db.ref('users/'+user).update({pendingWithdraw: false});
-    db.ref('pm/'+user+'/'+db.ref().push().key).set({from:'🏦 SlotOK', to:user, text:`❌ Ваш запит на вивід ${amount}₴ відхилено. Кошти повернуто на баланс.`, ts:Date.now()});
+    db.ref('pm/'+user+'/'+db.ref().push().key).set({from:'🏦 SlotOK', to:user, text:ukOnly(`❌ Ваш запит на вивід ${amount}₴ відхилено. Кошти повернуто на баланс.`), ts:Date.now()});
     db.ref('users/'+user+'/pmUnread').set(SlotDB.inc(1));
     notify('❌ Вивід відхилено, ₴'+amount+' повернуто гравцю', 'success');
 }
@@ -4180,7 +4269,7 @@ function sendMoney() {
     noteCardSpend(getActiveCardId(), a);
     // Transactions log both sides
     addCardTransaction('out', a, 'Переказ → ' + recipientName, formattedCard);
-    pushCardTx(recipientName, { dir:'in', amount:a, title:'Переказ від ' + currentUser, subtitle: '@' + currentUser }, _activeCardIdOf(recipient));
+    pushCardTx(recipientName, { dir:'in', amount:a, title: ukOnly('Переказ від ' + currentUser), subtitle: '@' + currentUser }, _activeCardIdOf(recipient));
 
     playSound('win');
     notify('✅ Переказано ' + formatNumber(a) + ' ₴ → ' + recipientName, 'success');
@@ -4240,7 +4329,7 @@ function openHistoryModal() {
     const c=document.getElementById('historyList'); c.innerHTML="Завантаження...";
     db.ref('users/'+currentUser+'/history').limitToLast(20).once('value', s=>{ 
         c.innerHTML=""; 
-        if(s.val()) Object.values(s.val()).reverse().forEach(i=>{ c.innerHTML+=`<div style="padding:10px;border-bottom:1px solid var(--line);color:var(--fg-2);">${escapeHtml(i.text||'')}</div>`; });
+        if(s.val()) Object.values(s.val()).reverse().forEach(i=>{ c.innerHTML+=`<div style="padding:10px;border-bottom:1px solid var(--line);color:var(--fg-2);">${escapeHtml(tr(i.text)||'')}</div>`; });
         else c.innerHTML="<div style='padding:10px;color:var(--fg-3);'>Порожньо</div>"; 
     }); 
 }
@@ -4288,7 +4377,7 @@ window.openUserProfile = function(name) {
             document.getElementById('viewUserName').textContent=name; 
             document.getElementById('viewUserId').textContent=d.id; 
             document.getElementById('viewUserBal').textContent=formatNumber(d.balance); 
-            document.getElementById('viewUserTag').textContent=d.tag||"Гравець"; 
+            document.getElementById('viewUserTag').textContent=tr(d.tag)||"Гравець"; 
             document.getElementById('viewUserAvatar').innerHTML=(d.avatar&&d.avatar.length>20)?`<img src="${safeUrl(d.avatar)}">`:'👤'; 
             openTabModal('view-user-modal'); 
         } 
@@ -4937,7 +5026,7 @@ function consumeLuckyGame() {
   if(left === 0) {
     setTimeout(()=> notify('🎮 Везіння закінчилось — удачі у грі!','info'), 500);
   } else {
-    notify(`🍀 Везіння: ще ${left} удачлив${left===1?'а':'і'} гр${left===1?'а':'и'}!`, 'info');
+    notify(`🍀 Везіння діє: лишилось ігор — ${left}`, 'info');
   }
 }
 
@@ -5083,7 +5172,7 @@ function startWinTicker() {
   db.ref('win_feed').limitToLast(20).once('value', snap => {
     // Лише реальні виграші з бази; немає даних — стрічка прихована.
     const real = (snap.val() ? Object.values(snap.val()) : []).filter(r => r && !r.isBot && r.user && r.amount);
-    tickerItems = real.map(r => ({ user:r.user, game:r.game, amount:r.amount, mult:r.mult }));
+    tickerItems = real.map(r => ({ user:r.user, game:tr(r.game), amount:r.amount, mult:r.mult }));
     if(!tickerItems.length) { el.textContent = ''; return; }
     animateTicker();
   });
@@ -5119,7 +5208,7 @@ function initLobbyChat() {
     const isAdmin = m.isAdmin;
     if(m.system) {
       el.style.cssText = 'color:var(--fg-4);font-size:11px;text-align:center;padding:6px 0;';
-      el.textContent = m.text;
+      el.textContent = tr(m.text);
     } else {
       el.className = 'chat-msg' + (isMe ? ' mine' : '') + (isAdmin ? ' admin-msg' : '');
       const nickColor = isMe ? 'var(--accent)' : (isAdmin ? '#ff6b6b' : '#4a9eff');
@@ -5229,6 +5318,14 @@ const BUILTIN_CHANGELOG = [
         items: [
           'Від 2 до 6 гравців. Усі одночасно обирають, за чим сховатись і куди кинути; хто встояв останнім — забирає банк',
           'Сховища тануть, тож відсидітись не вийде',
+        ],
+      },
+      {
+        type: 'new',
+        title: '🌍 Три мови: українська, англійська, німецька',
+        items: [
+          'Сайт сам відкривається мовою твого браузера. Перемкнути можна на екрані входу або в Налаштування → Мова',
+          'Друзі з інших країн грають з тобою за одним столом: кожен бачить гру своєю мовою',
         ],
       },
       {
@@ -7894,7 +7991,7 @@ function exportHistoryCSV() {
     if(!data) return notify('Історія порожня', 'error');
     var rows = [['Дата', 'Операція']];
     Object.values(data).sort(function(a,b){return a.date-b.date;}).forEach(function(h) {
-      rows.push([new Date(h.date).toLocaleString('uk-UA'), h.text]);
+      rows.push([new Date(h.date).toLocaleString('uk-UA'), tr(h.text)]);
     });
     var csv = rows.map(function(r){ return r.map(function(v){ return '"' + String(v).replace(/"/g, '""') + '"'; }).join(','); }).join('\n');
     var a = document.createElement('a');
@@ -7961,7 +8058,7 @@ function runGlobalSearch(q) {
       .slice(0, 15)
       .forEach(function(entry) {
         var nick = entry[0], u = entry[1];
-        results.push({type:'Гравець', icon:(u.avatar && u.avatar.length <= 8) ? u.avatar : '👤', name:nick, sub:u.tag||'',
+        results.push({type:'Гравець', icon:(u.avatar && u.avatar.length <= 8) ? u.avatar : '👤', name:nick, sub:tr(u.tag)||'',
           action:"showPlayerCard(" + jsArg(nick) + ");document.getElementById('globalSearchModal').remove()"});
       });
     showSearchResults(results, res);
@@ -8306,7 +8403,7 @@ function followPlayer(nick) {
       db.ref('users/' + currentUser + '/following/' + nick).set(Date.now());
       db.ref('pm/' + nick + '/' + db.ref().push().key).set({
         from: currentUser, to: nick, // від свого імені: службовий from гравцям пишуть лише адмін і сервер
-        text: '👥 @' + currentUser + ' підписався на вас!', ts: Date.now()
+        text: ukOnly('👥 @' + currentUser + ' підписався на вас!'), ts: Date.now()
       });
       db.ref('users/' + nick + '/pmUnread').set(SlotDB.inc(1));
       notify('✅ Ви підписались на ' + nick, 'success');
@@ -8347,7 +8444,7 @@ function showPlayerCard(nick, event) {
     card.innerHTML = '<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">'
       + avHtml
       + '<div><div style="font-weight:800;font-size:13px;">' + escapeHtml(nick) + '</div>'
-      + '<div style="font-size:10px;color:var(--fg-3);">' + escapeHtml(u.tag || 'Гравець') + '</div></div></div>'
+      + '<div style="font-size:10px;color:var(--fg-3);">' + escapeHtml(tr(u.tag) || 'Гравець') + '</div></div></div>'
       + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;font-size:10px;">'
       + '<div style="background:var(--bg);border-radius:var(--r-sm);padding:6px;text-align:center;"><div style="color:var(--accent);font-weight:800;">' + formatNumber(u.totalGames||0) + '</div><div style="color:var(--fg-4);">Ігор</div></div>'
       + '<div style="background:var(--bg);border-radius:var(--r-sm);padding:6px;text-align:center;"><div style="color:var(--pos);font-weight:800;">₴' + formatNumber(u.totalWagered||0) + '</div><div style="color:var(--fg-4);">Ставок</div></div>'
@@ -8593,7 +8690,7 @@ function antiCheatFlag(type, details, severity) {
   const icon = severity === 'high' ? '🔴' : severity === 'medium' ? '🟠' : '🟡';
   db.ref('pm/'+ADMIN_OWNER+'/'+db.ref().push().key).set({
     from: '🚩 Анти-чіт', to: ADMIN_OWNER,
-    text: `${icon} Підозріла активність @${currentUser}\nТип: ${type}\n${details}${severity === 'high' ? '\n⛔ Акаунт автоматично призупинено до перевірки' : ''}`,
+    text: ukOnly(`${icon} Підозріла активність @${currentUser}\nТип: ${type}\n${details}${severity === 'high' ? '\n⛔ Акаунт автоматично призупинено до перевірки' : ''}`),
     ts: Date.now()
   });
   db.ref('users/'+ADMIN_OWNER+'/pmUnread').set(SlotDB.inc(1));
@@ -8715,7 +8812,7 @@ function grantAdmin() {
     db.ref('users/' + nick).update({ isAdmin: true, role: 'admin', adminPerms: ADMIN_PRESET_DEFAULT });
     db.ref('pm/' + nick + '/' + db.ref().push().key).set({
       from: '👑 SlotOK', to: nick,
-      text: 'Тобі видано права адміністратора. Доступні розділи видно в адмін-панелі.', ts: Date.now()
+      text: ukOnly('Тобі видано права адміністратора. Доступні розділи видно в адмін-панелі.'), ts: Date.now()
     });
     db.ref('users/' + nick + '/pmUnread').set(SlotDB.inc(1));
     logAdminAction('admin_grant', `@${nick} — базові права`);
@@ -8733,7 +8830,7 @@ function revokeAdmin(nick) {
   if(!confirm('Зняти права адміна з ' + nick + '?')) return;
   db.ref('users/' + nick).update({ isAdmin: false, role: null, adminPerms: null });
   db.ref('pm/' + nick + '/' + db.ref().push().key).set({
-    from: '👑 SlotOK', to: nick, text: 'Права адміністратора знято.', ts: Date.now()
+    from: '👑 SlotOK', to: nick, text: ukOnly('Права адміністратора знято.'), ts: Date.now()
   });
   db.ref('users/' + nick + '/pmUnread').set(SlotDB.inc(1));
   logAdminAction('admin_revoke', `@${nick}`);
@@ -8905,7 +9002,7 @@ function startChatGiveaway(amount) {
   if (!amount || amount < 100) return notify('Мін. 100₴', 'error');
   _activeGiveaway = { amount: amount, participants: {}, startedBy: currentUser, endTime: Date.now() + 30000 };
   db.ref('global_chat').push({
-    user: '🎰 SlotOK', text: '🎁 РОЗІГРАШ ' + formatNumber(amount) + '₴! Напиши + щоб взяти участь! ⏰ 30 секунд!',
+    user: '🎰 SlotOK', text: ukOnly('🎁 РОЗІГРАШ ' + formatNumber(amount) + '₴! Напиши + щоб взяти участь! ⏰ 30 секунд!'),
     ts: Date.now(), avatar: '🏆',
   });
   notify('🎁 Розіграш запущено! 30 секунд...', 'info');
@@ -8921,14 +9018,14 @@ function finishGiveaway(g) {
   if (!g) return;
   var parts = Object.keys(g.participants);
   if (!parts.length) {
-    db.ref('global_chat').push({ user: '🎰 SlotOK', text: '😔 Розіграш завершено без учасників', ts: Date.now(), avatar: '🏆' });
+    db.ref('global_chat').push({ user: '🎰 SlotOK', text: ukOnly('😔 Розіграш завершено без учасників'), ts: Date.now(), avatar: '🏆' });
     return;
   }
   var winner = parts[Math.floor(Math.random() * parts.length)];
   db.ref('users/' + winner + '/balance').set(SlotDB.inc(g.amount));
   db.ref('global_chat').push({
     user: '🎰 SlotOK',
-    text: '🏆 Переможець розіграшу: @' + winner + ' виграв ' + formatNumber(g.amount) + '₴! 🎉',
+    text: ukOnly('🏆 Переможець розіграшу: @' + winner + ' виграв ' + formatNumber(g.amount) + '₴! 🎉'),
     ts: Date.now(), avatar: '🏆',
   });
   notify('🏆 Переможець: @' + winner, 'success');
@@ -8961,7 +9058,7 @@ function giftVip(toNick, days) {
     db.ref('users/' + toNick + '/vipGiftUntil').set(vipUntil);
     db.ref('pm/' + toNick + '/' + db.ref().push().key).set({
       from: currentUser, to: toNick,
-      text: '🎁 @' + currentUser + ' подарував тобі VIP на ' + days + ' днів! Насолоджуйся!',
+      text: ukOnly('🎁 @' + currentUser + ' подарував тобі VIP на ' + days + ' днів! Насолоджуйся!'),
       ts: Date.now()
     });
     db.ref('users/' + toNick + '/pmUnread').set(SlotDB.inc(1));
@@ -9250,12 +9347,12 @@ function adminManualDeposit() {
   if(!requireAdminPerm('finance')) return;
   var user = (document.getElementById('adminDepUser').value||'').trim();
   var amt  = parseInt(document.getElementById('adminDepAmt').value||0);
-  var note = (document.getElementById('adminDepNote').value||'Ручне нарахування').trim();
+  var note = (document.getElementById('adminDepNote').value||ukOnly('Ручне нарахування')).trim();
   if(!user||!amt) return notify('Введіть нік і суму','error');
   logAdminBalance('manual_deposit', user, amt, note);
   db.ref('users/'+user+'/balance').set(SlotDB.inc(amt));
   db.ref('users/'+user+'/history').push({text:(amt>0?'✅ ':'❌ ')+note+': '+(amt>0?'+':'')+amt+'₴', date:Date.now()});
-  db.ref('pm/'+user+'/'+db.ref().push().key).set({from:'🏦 Admin',to:user,text:(amt>0?'✅ Нараховано +'+amt+'₴':'⚠️ Списано '+Math.abs(amt)+'₴')+'. '+note,ts:Date.now()});
+  db.ref('pm/'+user+'/'+db.ref().push().key).set({from:'🏦 Admin',to:user,text:amt>0?ukOnly('✅ Нараховано +'+amt+'₴. '+note):ukOnly('⚠️ Списано '+Math.abs(amt)+'₴. '+note),ts:Date.now()});
   db.ref('users/'+user+'/pmUnread').set(SlotDB.inc(1));
   notify((amt>0?'✅':'⚠️')+' '+user+' '+(amt>0?'+':'')+amt+'₴','success');
 }
@@ -9283,7 +9380,7 @@ function adminGiveAllBonus() {
     Object.keys(users).forEach(function(u){
       if(users[u].isBot) return;
       batch['users/'+u+'/balance'] = (users[u].balance||0)+amt;
-      batch['pm/'+u+'/'+Date.now()+'_'+u] = {from:'🎁 SlotOK',to:u,text:'🎁 Бонус від адміна: +'+amt+'₴!',ts:Date.now()};
+      batch['pm/'+u+'/'+Date.now()+'_'+u] = {from:'🎁 SlotOK',to:u,text:ukOnly('🎁 Бонус від адміна: +'+amt+'₴!'),ts:Date.now()};
     });
     db.ref().update(batch).then(function(){
       Object.keys(users).forEach(function(u){
@@ -9303,9 +9400,9 @@ function adminForceJackpot() {
     logAdminBalance('force_jackpot', winner, amt, 'Джекпот призначено вручну');
     db.ref('users/'+winner+'/balance').set(SlotDB.inc(amt));
     db.ref('jackpot/amount').set(0);
-    db.ref('pm/'+winner+'/'+db.ref().push().key).set({from:'🎰 Jackpot',to:winner,text:'🎰 ДЖЕКПОТ! Вам нараховано ₴'+formatNumber(amt)+'!',ts:Date.now()});
+    db.ref('pm/'+winner+'/'+db.ref().push().key).set({from:'🎰 Jackpot',to:winner,text:ukOnly('🎰 ДЖЕКПОТ! Вам нараховано ₴'+formatNumber(amt)+'!'),ts:Date.now()});
     notifyBot('player-ping', null, { to: winner, kind: 'jackpot', ref: { amount: amt } });
-    db.ref('global_chat').push({user:'🎰 SlotOK',msg:'🎰 ДЖЕКПОТ! @'+winner+' виграв ₴'+formatNumber(amt)+'!',ts:Date.now()});
+    db.ref('global_chat').push({user:'🎰 SlotOK',msg:ukOnly('🎰 ДЖЕКПОТ! @'+winner+' виграв ₴'+formatNumber(amt)+'!'),ts:Date.now()});
     notify('🎰 Джекпот '+formatNumber(amt)+'₴ → '+winner,'success');
   });
 }
@@ -9313,7 +9410,7 @@ function adminSetMultiplier() {
   var h = parseInt(prompt('На скільки годин x2 виплати?')||0);
   if(!h||h<1) return;
   db.ref('casino_events/double_winnings').set({active:true,until:Date.now()+h*3600000,by:currentUser});
-  db.ref('global_chat').push({user:'🎉 SlotOK',msg:'🎉 x2 виплати на '+h+' год!',ts:Date.now()});
+  db.ref('global_chat').push({user:'🎉 SlotOK',msg:ukOnly('🎉 x2 виплати на '+h+' год!'),ts:Date.now()});
   notify('⚡ x2 подія на '+h+'г!','success');
 }
 function adminStartLottery() {
@@ -9328,8 +9425,8 @@ function adminStartLottery() {
     db.ref('users/'+winner+'/balance').set(SlotDB.inc(prize));
     db.ref('lottery_history').push({winner:winner,prize:prize,ts:Date.now()});
     db.ref('lottery/'+weekKey+'/drawn').set(true);
-    db.ref('pm/'+winner+'/'+db.ref().push().key).set({from:'🎟️ Лотерея',to:winner,text:'🎟️ ВИГРАШ! ₴'+formatNumber(prize)+'!',ts:Date.now()});
-    db.ref('global_chat').push({user:'🎟️',msg:'🎟️ ПЕРЕМОЖЕЦЬ: @'+winner+' — ₴'+formatNumber(prize)+'!',ts:Date.now()});
+    db.ref('pm/'+winner+'/'+db.ref().push().key).set({from:'🎟️ Лотерея',to:winner,text:ukOnly('🎟️ ВИГРАШ! ₴'+formatNumber(prize)+'!'),ts:Date.now()});
+    db.ref('global_chat').push({user:'🎟️',msg:ukOnly('🎟️ ПЕРЕМОЖЕЦЬ: @'+winner+' — ₴'+formatNumber(prize)+'!'),ts:Date.now()});
     notify('🎟️ '+winner+' — ₴'+formatNumber(prize),'success');
   });
 }
@@ -9440,7 +9537,7 @@ function addToWinFeed(game, amount, mult) {
   triggerWinReaction(amount, game);
   celebrateTieredWin(amount, mult, game);
   db.ref('win_feed').push({
-    user: currentUser, game, amount, mult: mult||1,
+    user: currentUser, game: ukText(game), amount, mult: mult||1,
     time: Date.now()
   });
   // Чистимо старі
@@ -9470,7 +9567,7 @@ function openPublicProfile(name) {
           <div class="avatar-large" data-pa="${escapeHtml(name)}">${av}</div>
           <div>
             <div style="font-size:22px;font-weight:bold;"><span data-pn="${escapeHtml(name)}">${escapeHtml(name)}</span></div>
-            <div style="color:var(--fg-3);font-size:13px;">${escapeHtml(d.tag||'Гравець')}</div>
+            <div style="color:var(--fg-3);font-size:13px;">${escapeHtml(tr(d.tag)||'Гравець')}</div>
           </div>
         </div>
         <div style="color:var(--fg-4);font-size:12px;margin-bottom:10px;">ID: ${d.id||'—'} • Реєстрація: ${d.regDate ? new Date(d.regDate).toLocaleDateString('uk-UA') : 'Невідомо'}</div>
@@ -9925,14 +10022,14 @@ function approveDeposit(id, user) {
   if(!requireAdminPerm('requests')) return;
   db.ref('deposit_requests/'+id).update({status:'done', approvedAt:Date.now(), approvedBy:currentUser});
   db.ref('users/'+user).update({supporter:true, supporterAt:Date.now()});
-  db.ref('pm/'+user+'/'+db.ref().push().key).set({from:'🏦 SlotOK', to:user, text:'Дякуємо за підтримку SlotOK! У вашому профілі з\'явився значок «Підтримав проєкт». Донат не змінює ігровий баланс.', ts:Date.now()});
+  db.ref('pm/'+user+'/'+db.ref().push().key).set({from:'🏦 SlotOK', to:user, text:ukOnly('Дякуємо за підтримку SlotOK! У вашому профілі з\'явився значок «Підтримав проєкт». Донат не змінює ігровий баланс.'), ts:Date.now()});
   db.ref('users/'+user+'/pmUnread').set(SlotDB.inc(1));
   notify('Донат підтверджено, гравцю '+user+' видано значок підтримки', 'success');
 }
 
 function rejectDeposit(id, user) {
   db.ref('deposit_requests/'+id).update({status:'rejected', rejectedAt:Date.now()});
-  if(user) db.ref('pm/'+user+'/'+db.ref().push().key).set({from:'🏦 SlotOK', to:user, text:'❌ Вашу заявку про донат не підтверджено. Зверніться до підтримки.', ts:Date.now()});
+  if(user) db.ref('pm/'+user+'/'+db.ref().push().key).set({from:'🏦 SlotOK', to:user, text:ukOnly('❌ Вашу заявку про донат не підтверджено. Зверніться до підтримки.'), ts:Date.now()});
   if(user) db.ref('users/'+user+'/pmUnread').set(SlotDB.inc(1));
   notify('Депозит відхилено', 'info');
 }
@@ -12248,7 +12345,7 @@ function initChatAutoClear() {
         if(committed && !err) {
           db.ref('lobby_chat').remove();
           setTimeout(() => {
-            db.ref('lobby_chat').push({ system: true, text: '🧹 Чат очищено автоматично', time: Date.now() });
+            db.ref('lobby_chat').push({ system: true, text: ukOnly('🧹 Чат очищено автоматично'), time: Date.now() });
           }, 500);
         }
       });
@@ -15094,7 +15191,7 @@ function trackLbBigWin(amount) {
 // Публікуємо ставки в live_bets для Copy Trade
 function publishLiveBet(game, emoji, amount, detail) {
   if(!currentUser) return;
-  db.ref('live_bets').push({ user:currentUser, game, gameEmoji:emoji, amount, detail, ts:Date.now() });
+  db.ref('live_bets').push({ user:currentUser, game: ukText(game), gameEmoji:emoji, amount, detail, ts:Date.now() });
 }
 
 // ╔══════════════════════════════════════════════╗
@@ -15678,7 +15775,7 @@ const SUPPORT_FAQ = [
   { keys: ['тема оформлен','змінити тему','темна тема','світла тема'],
     reply: '🎨 Теми оформлення: розділ «Ще» → Теми — обери інший вигляд інтерфейсу, деякі теми відкриваються за досягнення чи Слотіки.' },
   { keys: ['мова сайту','змінити мову','change language','язык сайта'],
-    reply: '🌍 Мова сайту: підтримується кілька мов (українська, англійська, російська, польська) — перемкнути можна в Налаштування → Мова.' },
+    reply: '🌍 SlotOK є трьома мовами: українською, англійською й німецькою. Перемкнути можна в Налаштування → Мова.' },
   { keys: ['аватар','фото профілю','змінити фото'],
     reply: '🖼️ Аватарка: змінити можна в Профіль → редагувати — обери одну з готових ілюстрацій або завантаж власне фото.' },
   { keys: ['історія ставок','історія операцій','мої транзакції'],
@@ -15751,12 +15848,12 @@ async function aiSupportReply(userMsg) {
 
   await new Promise(r => setTimeout(r, 500 + Math.random()*700)); // природня затримка "друку"
 
-  const lower = userMsg.toLowerCase();
+  const lower = userMsg.toLowerCase().replace(/['`]/g, '’');
   // Рахуємо збіги для кожної теми й беремо найкращу, а не першу-ліпшу —
   // так повідомлення з кількома словами потрапляють у найточнішу тему.
   let best = null, bestScore = 0;
   for(const f of SUPPORT_FAQ) {
-    const score = f.keys.reduce((n,k) => n + (lower.includes(k) ? 1 : 0), 0);
+    const score = f.keys.reduce((n,k) => n + (lower.includes(k.replace(/['`]/g, '’')) ? 1 : 0), 0);
     if(score > bestScore) { bestScore = score; best = f; }
   }
   const match = best;
@@ -15994,6 +16091,7 @@ const SHOP_TAB_TYPES = { style: ['frame', 'nick', 'plate', 'badge'], boost: ['bo
 const SHOP_TYPE_TITLES = { frame: 'Рамка аватара', nick: 'Колір ніку', plate: 'Табличка імені', badge: 'Значок біля ніку', boost: 'Бусти', item: 'Предмети' };
 
 function slotikyWord(n) {
+  if(APP_LANG !== 'uk') return Math.abs(n) === 1 ? 'Слотік' : 'Слотіків';
   n = Math.abs(n) % 100;
   const d = n % 10;
   if(n > 10 && n < 20) return 'Слотіків';
@@ -16336,7 +16434,7 @@ function loadMyTournaments() {
         <div style="display:flex;justify-content:space-between;align-items:center;">
           <div><div style="font-size:11px;color:var(--fg-4);">Ваші очки</div><div style="font-size:22px;font-weight:900;color:var(--accent);">${formatNumber(myScore)}</div></div>
           <div><div style="font-size:11px;color:var(--fg-4);">Позиція</div><div style="font-size:22px;font-weight:900;color:${myPos===1?'var(--accent)':'var(--fg-2)'};">#${myPos}</div></div>
-          <div><div style="font-size:11px;color:var(--fg-4);">Учасників</div><div style="font-size:22px;font-weight:900;color:var(--fg-3);">${sorted.length}</div></div>
+          <div><div style="font-size:11px;color:var(--fg-4);">Гравців</div><div style="font-size:22px;font-weight:900;color:var(--fg-3);">${sorted.length}</div></div>
         </div>
       </div>`;
     }).join('');
@@ -16457,7 +16555,7 @@ function startLobbyTimers() {
   _lobbyWinsCb = snap => {
     const items = Object.values(snap.val() || {}).filter(it => it && !it.isBot && it.user && it.amount).sort((a, b) => b.time - a.time);
     feed.innerHTML = items.map(it =>
-      `<div class="win-feed-row list-row"><div class="list-row-main"><div class="win-feed-user list-row-title">${escapeHtml(it.user)}</div><div class="win-feed-game list-row-sub">${escapeHtml(it.game || '')}</div></div><div class="win-feed-amount num">+₴ ${formatNumber(it.amount)}</div></div>`).join('');
+      `<div class="win-feed-row list-row"><div class="list-row-main"><div class="win-feed-user list-row-title">${escapeHtml(it.user)}</div><div class="win-feed-game list-row-sub">${escapeHtml(tr(it.game) || '')}</div></div><div class="win-feed-amount num">+₴ ${formatNumber(it.amount)}</div></div>`).join('');
     feed.hidden = !items.length;
     if(head) head.hidden = !items.length;
   };
@@ -17541,7 +17639,7 @@ function renderPmInbox() {
       div.setAttribute('data-nick', name.toLowerCase());
       const previewText = msg.imgUrl ? '📷 Фото'
         : (msg.from !== currentUser && isAbusiveText(msg.text)) ? 'Повідомлення приховано фільтром'
-        : escapeHtml(msg.text || '');
+        : escapeHtml(trMsg(msg.text, msg.from) || '');
       const isUnread = msg.from !== currentUser && msg.ts > (lastRead[name] || 0);
       div.innerHTML = `<div class="pm-avatar" onclick="event.stopPropagation();openPublicProfile(${jsArg(name)})" title="Профіль ${escapeHtml(name)}">${escapeHtml(name[0].toUpperCase())}</div>
         <div style="flex:1;min-width:0;"><div style="font-weight:bold;font-size:13px;${isUnread?'color:#4a9eff;':''}"><span data-pn="${escapeHtml(name)}">${escapeHtml(name)}</span>${isUnread?' <span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--info);margin-left:4px;"></span>':''}</div>
@@ -17758,7 +17856,7 @@ function openPmThread(otherUser) {
       const textHtml = m.text
         ? (filtered
             ? `<div class="pm-filtered">Повідомлення приховано фільтром. <button type="button" class="link-btn" onclick="openPmReport(${jsArg(otherUser)})">Поскаржитись</button></div>`
-            : `<div style="font-size:14px;line-height:1.4;white-space:pre-wrap;word-break:break-word;">${escapeHtml(m.text)}</div>`)
+            : `<div style="font-size:14px;line-height:1.4;white-space:pre-wrap;word-break:break-word;">${escapeHtml(trMsg(m.text, m.from))}</div>`)
         : '';
       const imgHtml = m.imgUrl
         ? (isValidPmImgUrl && !filtered
@@ -17898,7 +17996,7 @@ function renderActivityFeed() {
     el.innerHTML = items.map(item => `
       <div class="feed-item">
         <div style="font-size:20px;">🎰</div>
-        <div style="flex:1;"><b style="color:var(--accent);">${escapeHtml(item.user)}</b> виграв <b style="color:var(--green);">+₴${formatNumber(item.amount)}</b> у ${escapeHtml(item.game||'')}</div>
+        <div style="flex:1;"><b style="color:var(--accent);">${escapeHtml(item.user)}</b> виграв <b style="color:var(--green);">+₴${formatNumber(item.amount)}</b> у ${escapeHtml(tr(item.game)||'')}</div>
         <div style="font-size:10px;color:var(--fg-4);">${getRelativeTime(item.time)}</div>
       </div>`).join('') || '<div style="color:var(--fg-4);font-size:12px;text-align:center;padding:12px;">Поки немає великих виграшів</div>';
   });
@@ -20129,11 +20227,11 @@ function ksTxRowHtml(t, cardLabel) {
   var kind = KS_TX_KINDS[dir] || KS_TX_KINDS.in;
   var date = new Date(t.ts || Date.now())
     .toLocaleString('uk-UA', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' });
-  var sub  = [t.subtitle, cardLabel, date].filter(Boolean).join(' · ');
+  var sub  = [tr(t.subtitle), cardLabel, date].filter(Boolean).join(' · ');
   return '<div class="ks-row">' +
     '<div class="ks-icn ' + kind.cls + '">' + ksIcon(kind.icon) + '</div>' +
     '<div class="ks-row-main">' +
-      '<div class="ks-row-title">' + ksEsc(t.title || (dir === 'in' ? 'Надходження' : 'Списання')) + '</div>' +
+      '<div class="ks-row-title">' + ksEsc(tr(t.title) || (dir === 'in' ? 'Надходження' : 'Списання')) + '</div>' +
       '<div class="ks-row-sub">' + ksEsc(sub) + '</div>' +
     '</div>' +
     '<div class="ks-row-value ' + kind.cls + '">' + kind.sign + formatNumber(Math.abs(t.amount || 0)) + ' ₴</div>' +
@@ -21958,7 +22056,7 @@ function renderFriendsFeed() {
           <div class="friend-feed-item" style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgb(var(--tint-rgb) / 0.05);">
             <div style="width:32px;height:32px;border-radius:50%;background:rgb(var(--info-rgb) / 0.15);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;color:var(--info);flex-shrink:0;">${escapeHtml(w.user[0].toUpperCase())}</div>
             <div style="flex:1;min-width:0;font-size:12px;">
-              <b>${escapeHtml(w.user)}</b> виграв <b style="color:var(--pos);">₴${formatNumber(w.amount)}</b> в ${escapeHtml(w.game||'')}
+              <b>${escapeHtml(w.user)}</b> виграв <b style="color:var(--pos);">₴${formatNumber(w.amount)}</b> в ${escapeHtml(tr(w.game)||'')}
             </div>
             <div style="font-size:10px;color:var(--fg-4);flex-shrink:0;">${timeAgoShort(w.time)}</div>
           </div>`).join('')}
@@ -23044,10 +23142,10 @@ function roomSecondsLeft(until) { return Math.max(0, Math.ceil((until - SlotDB.n
 // Підсумок для гравця: виграв / програв / нічия + сума
 function roomResultText(result, bet) {
   if (!result) return '';
-  const got = (result.payouts || {})[currentUser] || 0;
+  const got = (result.payouts || {})[currentUser] || 0, why = result.text ? ' · ' + tr(result.text) : '';
   if (result.draw) return `Нічия — ставку ₴${formatNumber(bet)} повернено`;
-  if ((result.winners || []).includes(currentUser)) return `Перемога! +₴${formatNumber(got)}${result.text ? ' · ' + result.text : ''}`;
-  return `Поразка — −₴${formatNumber(bet)}${result.text ? ' · ' + result.text : ''}`;
+  if ((result.winners || []).includes(currentUser)) return `Перемога! +₴${formatNumber(got)}${why}`;
+  return `Поразка — −₴${formatNumber(bet)}${why}`;
 }
 function roomAnnounce(result, bet, gameName) {
   if (!result) return;
@@ -24278,7 +24376,7 @@ function initMassGame(game) {
   const m = MASS[game] || (MASS[game] = { id: null, unwatch: null, timer: null, last: null, announced: false });
   const tiers = document.getElementById(game + 'Tiers');
   if (tiers && !tiers.childElementCount) {
-    tiers.innerHTML = MASS_TIERS.map((b) => `<button type="button" class="mass-tier" onclick="massQuick('${game}',${b})"><span>Вхід</span><b class="num">₴${formatNumber(b)}</b></button>`).join('');
+    tiers.innerHTML = MASS_TIERS.map((b) => `<button type="button" class="mass-tier" onclick="massQuick('${game}',${b})"><span>Внесок</span><b class="num">₴${formatNumber(b)}</b></button>`).join('');
   }
   if (!m.lobbyStop) m.lobbyStop = massLobbyInfo(game);
   if (!m.id) roomResume(game).then((id) => { if (id) massOpen(game, id); });
@@ -24293,7 +24391,7 @@ function massLobbyInfo(game) {
     document.querySelectorAll(`#${game}Tiers .mass-tier`).forEach((b, i) => {
       const n = by[MASS_TIERS[i]] || 0;
       b.classList.toggle('is-hot', n > 0);
-      b.querySelector('span').textContent = n ? `чекають: ${n}` : 'Вхід';
+      b.querySelector('span').textContent = n ? `чекають: ${n}` : 'Внесок';
     });
   }, () => {});
   return () => ref.off('value', cb);
@@ -24424,7 +24522,7 @@ function quizRender(u, m, fromTimer) {
     return;
   }
   if (head) head.textContent = pub.over ? 'Вікторину завершено' : `Питання ${Math.min(pub.i + 1, pub.n)} з ${pub.n}`;
-  if (pub.q && q && q.dataset.i !== String(pub.i)) { q.dataset.i = pub.i; q.textContent = pub.q.q; m.local.chosen = null; if (opts) opts.innerHTML = ''; }
+  if (pub.q && q && q.dataset.i !== String(pub.i)) { q.dataset.i = pub.i; q.textContent = tr(pub.q.q); m.local.chosen = null; if (opts) opts.innerHTML = ''; }
   if (pub.q && opts) {
     const my = priv && priv.answers ? priv.answers[pub.i] : -1;
     const chosen = my >= 0 ? my : m.local.chosen;
@@ -24432,7 +24530,7 @@ function quizRender(u, m, fromTimer) {
       let cls = 'qb-opt';
       if (chosen === k) cls += ' is-chosen';
       if (pub.q.a !== undefined) cls += k === pub.q.a ? ' is-right' : chosen === k ? ' is-wrong' : ' is-dim';
-      return `<button type="button" class="${cls}" ${chosen !== null && chosen !== undefined || pub.q.a !== undefined ? 'disabled' : ''} onclick="quizAnswer(${pub.i},${k})"><span class="qb-key">${'ABCD'[k]}</span>${escapeHtml(o)}</button>`;
+      return `<button type="button" class="${cls}" ${chosen !== null && chosen !== undefined || pub.q.a !== undefined ? 'disabled' : ''} onclick="quizAnswer(${pub.i},${k})"><span class="qb-key">${'ABCD'[k]}</span>${escapeHtml(tr(o))}</button>`;
     }).join('');
     if (opts.dataset.html !== html) { opts.dataset.html = html; opts.innerHTML = html; }
   }
@@ -24957,7 +25055,7 @@ function holdemRender(u, t) {
         <b>${escapeHtml(name)}${i === pub.dealer ? ' <span class="he-d">D</span>' : ''}</b>
         <span class="num">${formatNumber(pub.stacks[i])}</span>
         ${pub.bet && pub.bet[i] ? `<span class="he-bet num">${pub.bet[i]}</span>` : ''}
-        ${st ? `<small>${st}</small>` : ''}${sd ? `<small class="he-sd">${sd.name}</small>` : ''}${won ? `<small class="he-won num">${won}</small>` : ''}
+        ${st ? `<small>${st}</small>` : ''}${sd ? `<small class="he-sd">${tr(sd.name)}</small>` : ''}${won ? `<small class="he-won num">${won}</small>` : ''}
       </div>`;
     }).join('');
     if (wrap.dataset.html !== html) { wrap.dataset.html = html; wrap.innerHTML = html; }
@@ -25036,7 +25134,7 @@ function holdemRender(u, t) {
     const l = pub.last;
     const names = { fold: 'фолд', check: 'чек', call: 'колл', raise: 'рейз до', allin: 'олин' };
     st.innerHTML = pub.phase === 'show'
-      ? (pub.won ? pub.won.map((w, i) => (w > 0 ? `${escapeHtml(players[i])} забирає ${formatNumber(w)}${pub.showdown && pub.showdown[i] ? ' — ' + pub.showdown[i].name : ''}` : '')).filter(Boolean).join(' · ') : '')
+      ? (pub.won ? pub.won.map((w, i) => (w > 0 ? `${escapeHtml(players[i])} забирає ${formatNumber(w)}${pub.showdown && pub.showdown[i] ? ' — ' + tr(pub.showdown[i].name) : ''}` : '')).filter(Boolean).join(' · ') : '')
       : (myTurn ? '<b>Твій хід.</b> ' : `Ходить ${escapeHtml(players[pub.turn] || '')}. `) + (l && l.a ? `${escapeHtml(players[l.seat])}: ${names[l.a]}${l.a === 'raise' || l.a === 'call' ? ' ' + l.amount : ''}` : '');
   }
   if (myTurn && t.local.turnPing !== pub.until) { t.local.turnPing = pub.until; navigator.vibrate && navigator.vibrate(30); }
@@ -25638,7 +25736,7 @@ function grantSupport() {
     if(snap.val().isAdmin === true) return notify(nick + ' уже адмін — «Звернення» в нього є', 'info');
     db.ref('users/' + nick + '/role').set('support').then(() => {
       db.ref('pm/' + nick).push({ from: '👑 SlotOK', to: nick, ts: Date.now(),
-        text: 'Тобі видано роль підтримки: в адмін-панелі з’явилась вкладка «Звернення».' });
+        text: ukOnly('Тобі видано роль підтримки: в адмін-панелі з’явилась вкладка «Звернення».') });
       db.ref('users/' + nick + '/pmUnread').set(SlotDB.inc(1));
       logAdminAction('support_grant', '@' + nick);
       notify(nick + ' тепер у підтримці', 'success');
@@ -26744,7 +26842,7 @@ function spectateBar(game) {
   if (!g || g.querySelector('.sp-bar')) return;
   const bar = document.createElement('div');
   bar.className = 'sp-bar';
-  bar.innerHTML = `<span class="mass-chip sp-chip"><span class="ic i-eye" aria-hidden="true"></span>Ви глядач</span><span class="sp-count hidden" id="${game}WatchersBar"></span><button type="button" class="btn btn-ghost sp-exit" onclick="spectateStop()">Вийти</button>`;
+  bar.innerHTML = `<span class="mass-chip sp-chip"><span class="ic i-eye" aria-hidden="true"></span>Ви глядач</span><span class="sp-count hidden" id="${game}WatchersBar"></span><button type="button" class="btn btn-ghost sp-exit" onclick="spectateStop()">Закрити</button>`;
   g.insertBefore(bar, g.firstChild);
 }
 function spectateStop() {
@@ -26772,7 +26870,7 @@ function spectateDecorate(game, u) {
   if (st) {
     st.classList.remove('is-win', 'is-lose');
     st.textContent = u.meta.status === 'finished' && u.result
-      ? (u.result.draw ? 'Нічия' : 'Переміг(ли): ' + (u.result.winners || []).join(', ')) + (u.result.text ? ' · ' + u.result.text : '')
+      ? (u.result.draw ? 'Нічия' : 'Переміг(ли): ' + (u.result.winners || []).join(', ')) + (u.result.text ? ' · ' + tr(u.result.text) : '')
       : '';
   }
   const bar = document.getElementById(game + 'WatchersBar'), chip = document.getElementById(game + 'Watchers');
@@ -27082,6 +27180,7 @@ const winterNode = () => (WN.node && WN.node.id === WINTER.id ? WN.node : { f: 0
 const flakesWord = (n) => pluralUa(n, 'сніжинка', 'сніжинки', 'сніжинок');
 const flakesHtml = (n) => `<span class="wn-flakes num">${formatNumber(n)}<span class="ic i-snowflake" aria-hidden="true"></span></span>`;
 function pluralUa(n, one, few, many) {
+  if (APP_LANG !== 'uk') return Math.abs(n) === 1 ? one : many;
   const a = Math.abs(n) % 100, b = a % 10;
   return a > 10 && a < 20 ? many : b === 1 ? one : b > 1 && b < 5 ? few : many;
 }

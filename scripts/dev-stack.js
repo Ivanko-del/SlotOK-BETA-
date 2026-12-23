@@ -123,7 +123,7 @@ http.createServer((req, res) => {
     if (err) { res.statusCode = 404; return res.end(); }
     res.setHeader("Content-Type", TYPES[path.extname(file)] || "application/octet-stream");
     res.setHeader("Cache-Control", "no-store");
-    if (file === path.join(ROOT, "index.html")) buf = Buffer.from(String(buf).replace("<head>", "<head>" + DB_TAG));
+    if (["index.html", "en/index.html", "de/index.html"].includes(path.relative(ROOT, file))) buf = Buffer.from(String(buf).replace("<head>", "<head>" + DB_TAG));
     res.end(buf);
   });
 }).on("upgrade", onSocket).listen(PORT, HOST, () => console.log(`dev stack: http://localhost:${PORT} (власник: theivankoo / ${process.env.OWNER_PASSWORD})`));

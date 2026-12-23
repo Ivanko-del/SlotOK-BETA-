@@ -250,7 +250,7 @@ function consumeLuckyGame() {
   if(left === 0) {
     setTimeout(()=> notify('🎮 Везіння закінчилось — удачі у грі!','info'), 500);
   } else {
-    notify(`🍀 Везіння: ще ${left} удачлив${left===1?'а':'і'} гр${left===1?'а':'и'}!`, 'info');
+    notify(`🍀 Везіння діє: лишилось ігор — ${left}`, 'info');
   }
 }
 

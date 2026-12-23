@@ -485,7 +485,7 @@ function initChatAutoClear() {
         if(committed && !err) {
           db.ref('lobby_chat').remove();
           setTimeout(() => {
-            db.ref('lobby_chat').push({ system: true, text: '🧹 Чат очищено автоматично', time: Date.now() });
+            db.ref('lobby_chat').push({ system: true, text: ukOnly('🧹 Чат очищено автоматично'), time: Date.now() });
           }, 500);
         }
       });

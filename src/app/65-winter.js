@@ -20,6 +20,7 @@ const winterNode = () => (WN.node && WN.node.id === WINTER.id ? WN.node : { f: 0
 const flakesWord = (n) => pluralUa(n, 'сніжинка', 'сніжинки', 'сніжинок');
 const flakesHtml = (n) => `<span class="wn-flakes num">${formatNumber(n)}<span class="ic i-snowflake" aria-hidden="true"></span></span>`;
 function pluralUa(n, one, few, many) {
+  if (APP_LANG !== 'uk') return Math.abs(n) === 1 ? one : many;
   const a = Math.abs(n) % 100, b = a % 10;
   return a > 10 && a < 20 ? many : b === 1 ? one : b > 1 && b < 5 ? few : many;
 }

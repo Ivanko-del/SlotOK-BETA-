@@ -2,6 +2,24 @@
 <html lang="uk">
 <head>
   <meta charset="UTF-8" />
+  <script>
+    /* Мова: / — українська, /en/ — англійська, /de/ — німецька (збірка scripts/build-i18n.js).
+       Перше відкриття — за мовою браузера, далі — збережений вибір (setAppLang у src/app/00-i18n.js). */
+    (function () {
+      try {
+        var here = document.documentElement.lang, ls = localStorage, want = ls.getItem('slotok_lang');
+        if (!/^(uk|en|de)$/.test(want || '')) {
+          if (/bot|crawl|spider|slurp|preview|lighthouse/i.test(navigator.userAgent)) return;
+          var l = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'uk']).join(',').toLowerCase();
+          want = here !== 'uk' ? here
+            : ls.getItem('slotok_seen_version') || /(^|,)(uk|be|ru)/.test(l) ? 'uk'
+            : /^de/.test(l) ? 'de' : 'en';
+          ls.setItem('slotok_lang', want);
+        }
+        if (want !== here) location.replace((want === 'uk' ? '/' : '/' + want + '/') + location.search + location.hash);
+      } catch (e) {}
+    })();
+  </script>
   <link rel="manifest" href="/manifest.json">
   <link rel="icon" href="/icons/icon-192.png">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
@@ -15,6 +33,10 @@
   <meta name="description" content="Безкоштовна ігрова платформа на віртуальні гривні: покер Texas Hold'em у 3D, краш наживо, спільні колеса, бінго на 10+ гравців, дурень, лудо, сапер і морський бій. Без завантаження, прямо в браузері.">
   <meta name="robots" content="index, follow, max-image-preview:large">
   <link rel="canonical" href="https://slot-ok-beta.vercel.app/">
+  <link rel="alternate" hreflang="uk" href="https://slot-ok-beta.vercel.app/">
+  <link rel="alternate" hreflang="en" href="https://slot-ok-beta.vercel.app/en/">
+  <link rel="alternate" hreflang="de" href="https://slot-ok-beta.vercel.app/de/">
+  <link rel="alternate" hreflang="x-default" href="https://slot-ok-beta.vercel.app/en/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="SlotOK">
   <meta property="og:locale" content="uk_UA">
@@ -763,7 +785,7 @@
         <button type="button" class="cr-bet active" data-type="seven" onclick="setCrapsBet('seven',this)"><b>Сімка</b><span>рівно 7</span><em>×5.8</em></button>
         <button type="button" class="cr-bet" data-type="big" onclick="setCrapsBet('big',this)"><b>Велика</b><span>8–12</span><em>×2.3</em></button>
         <button type="button" class="cr-bet" data-type="doubles" onclick="setCrapsBet('doubles',this)"><b>Дубль</b><span>однакові</span><em>×5.8</em></button>
-        <button type="button" class="cr-bet" data-type="sum" onclick="setCrapsBet('sum',this)"><b>Точна сума</b><span><select id="crSum" onclick="event.stopPropagation()" onchange="setCrapsBet('sum',this.closest('.cr-bet'))" aria-label="Сума"></select></span><em id="crSumMult">×5.8</em></button>
+        <button type="button" class="cr-bet" data-type="sum" onclick="setCrapsBet('sum',this)"><b>Точна сума</b><span><select id="crSum" onclick="event.stopPropagation()" onchange="setCrapsBet('sum',this.closest('.cr-bet'))" aria-label="Сума кубиків"></select></span><em id="crSumMult">×5.8</em></button>
       </div>
       <input id="crBet" type="number" value="100">
       <button type="button" class="game-cta" id="crBtn" onclick="playCraps()"><span class="ic i-dice" aria-hidden="true"></span>Кинути кубики</button>
@@ -2611,6 +2633,18 @@
           <button type="button" class="btn btn-secondary" onclick="claimCashback()">Вивести ракебек</button>
         </div>
       </div>
+      <h2 class="settings-group-title">Мова</h2>
+      <div class="settings-section">
+        <div class="settings-row">
+          <span class="settings-icon"><span class="ic i-globe" aria-hidden="true"></span></span>
+          <span class="settings-text"><label class="settings-label" for="langSelect">Мова сайту</label><span class="settings-sub">Чат і повідомлення гравців не перекладаються</span></span>
+          <select id="langSelect" class="settings-select-inline" data-lang-select onchange="setAppLang(this.value)">
+            <option value="uk" lang="uk">Українська</option>
+            <option value="en" lang="en">English</option>
+            <option value="de" lang="de">Deutsch</option>
+          </select>
+        </div>
+      </div>
       <h2 class="settings-group-title">Валюта</h2>
       <div class="settings-section">
         <button type="button" class="settings-row is-link" onclick="openCurrencyPicker()" id="currencySettingBtn">
@@ -3786,6 +3820,14 @@
             <div class="auth-logo-name">SlotOK</div>
             <div class="auth-logo-sub">Ігрова платформа · віртуальні гривні</div>
           </div>
+          <span class="auth-lang">
+            <span class="ic i-globe" aria-hidden="true"></span>
+            <select data-lang-select onchange="setAppLang(this.value)" aria-label="Мова сайту">
+              <option value="uk" lang="uk">Українська</option>
+              <option value="en" lang="en">English</option>
+              <option value="de" lang="de">Deutsch</option>
+            </select>
+          </span>
         </div>
         <h1 class="auth-headline">Сідай за стіл.<br><span>Тут грають разом.</span></h1>
         <p class="auth-lead">Покер, колеса й Краш наживо, Бінго на 10+ гравців, дуелі 1 на 1 — і все на ігрових гривнях.</p>
@@ -3951,7 +3993,7 @@
           </div>
         </div>
         <p class="auth-about-links">Правила ігор:
-          <a href="/poker/">Покер</a> <a href="/durak/">Дурень</a> <a href="/morskyi-biy/">Морський бій</a> <a href="/saper/">Сапер</a> <a href="/bingo/">Бінго</a> <a href="/crash/">Краш</a>
+          <a href="/poker/">Покер</a> <a href="/durak/">Дурень</a> <a href="/morskyi-biy/">Морський бій</a> <a href="/saper/">Сапер</a> <a href="/bingo/">Бінго</a> <a href="/crash/">Краш</a> <a href="/snizhky/">Сніжки</a>
         </p>
       </section>
     </div>
@@ -4814,7 +4856,7 @@
     <div id="cf-panel-create">
       <div class="box">
         <div class="section-header">💰 Сума ставки</div>
-        <input type="number" id="cfBetInput" placeholder="Сума" style="text-align:center;">
+        <input type="number" id="cfBetInput" placeholder="Сума ставки" style="text-align:center;">
         <div class="section-header">🪙 Оберіть сторону</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
           <div id="cf-side-heads" onclick="selectCfSide('heads')" style="background:linear-gradient(135deg,var(--surface-1),color-mix(in srgb, var(--accent) 10%, var(--surface-1)));border:2px solid rgb(var(--accent-rgb) / 0.3);border-radius:var(--r-lg);padding:18px;text-align:center;cursor:pointer;transition:.15s;">
@@ -4857,7 +4899,7 @@
     <div id="rps-panel-create">
       <div class="box">
         <div class="section-header">💰 Ставка</div>
-        <input type="number" id="rpsBetInput" placeholder="Сума">
+        <input type="number" id="rpsBetInput" placeholder="Сума ставки">
         <button class="btn-gold" onclick="createRpsRoom()">✊ Знайти суперника</button>
       </div>
     </div>
@@ -4898,7 +4940,7 @@
     <div id="pd-panel-create">
       <div class="box">
         <div class="section-header">💰 Ставка</div>
-        <input type="number" id="pdBetInput" placeholder="Сума">
+        <input type="number" id="pdBetInput" placeholder="Сума ставки">
         <div class="section-header" style="margin-top:4px;">🔢 Вгадай число від 1 до 100</div>
         <input type="number" id="pdGuessInput" placeholder="Число (1–100)" min="1" max="100">
         <button class="btn-gold" onclick="createPdRoom()">🔮 Створити кімнату</button>

@@ -344,7 +344,7 @@ function renderPmInbox() {
       div.setAttribute('data-nick', name.toLowerCase());
       const previewText = msg.imgUrl ? '📷 Фото'
         : (msg.from !== currentUser && isAbusiveText(msg.text)) ? 'Повідомлення приховано фільтром'
-        : escapeHtml(msg.text || '');
+        : escapeHtml(trMsg(msg.text, msg.from) || '');
       const isUnread = msg.from !== currentUser && msg.ts > (lastRead[name] || 0);
       div.innerHTML = `<div class="pm-avatar" onclick="event.stopPropagation();openPublicProfile(${jsArg(name)})" title="Профіль ${escapeHtml(name)}">${escapeHtml(name[0].toUpperCase())}</div>
         <div style="flex:1;min-width:0;"><div style="font-weight:bold;font-size:13px;${isUnread?'color:#4a9eff;':''}"><span data-pn="${escapeHtml(name)}">${escapeHtml(name)}</span>${isUnread?' <span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--info);margin-left:4px;"></span>':''}</div>
@@ -561,7 +561,7 @@ function openPmThread(otherUser) {
       const textHtml = m.text
         ? (filtered
             ? `<div class="pm-filtered">Повідомлення приховано фільтром. <button type="button" class="link-btn" onclick="openPmReport(${jsArg(otherUser)})">Поскаржитись</button></div>`
-            : `<div style="font-size:14px;line-height:1.4;white-space:pre-wrap;word-break:break-word;">${escapeHtml(m.text)}</div>`)
+            : `<div style="font-size:14px;line-height:1.4;white-space:pre-wrap;word-break:break-word;">${escapeHtml(trMsg(m.text, m.from))}</div>`)
         : '';
       const imgHtml = m.imgUrl
         ? (isValidPmImgUrl && !filtered
@@ -701,7 +701,7 @@ function renderActivityFeed() {
     el.innerHTML = items.map(item => `
       <div class="feed-item">
         <div style="font-size:20px;">🎰</div>
-        <div style="flex:1;"><b style="color:var(--accent);">${escapeHtml(item.user)}</b> виграв <b style="color:var(--green);">+₴${formatNumber(item.amount)}</b> у ${escapeHtml(item.game||'')}</div>
+        <div style="flex:1;"><b style="color:var(--accent);">${escapeHtml(item.user)}</b> виграв <b style="color:var(--green);">+₴${formatNumber(item.amount)}</b> у ${escapeHtml(tr(item.game)||'')}</div>
         <div style="font-size:10px;color:var(--fg-4);">${getRelativeTime(item.time)}</div>
       </div>`).join('') || '<div style="color:var(--fg-4);font-size:12px;text-align:center;padding:12px;">Поки немає великих виграшів</div>';
   });

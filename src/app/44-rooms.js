@@ -151,10 +151,10 @@ function roomSecondsLeft(until) { return Math.max(0, Math.ceil((until - SlotDB.n
 // Підсумок для гравця: виграв / програв / нічия + сума
 function roomResultText(result, bet) {
   if (!result) return '';
-  const got = (result.payouts || {})[currentUser] || 0;
+  const got = (result.payouts || {})[currentUser] || 0, why = result.text ? ' · ' + tr(result.text) : '';
   if (result.draw) return `Нічия — ставку ₴${formatNumber(bet)} повернено`;
-  if ((result.winners || []).includes(currentUser)) return `Перемога! +₴${formatNumber(got)}${result.text ? ' · ' + result.text : ''}`;
-  return `Поразка — −₴${formatNumber(bet)}${result.text ? ' · ' + result.text : ''}`;
+  if ((result.winners || []).includes(currentUser)) return `Перемога! +₴${formatNumber(got)}${why}`;
+  return `Поразка — −₴${formatNumber(bet)}${why}`;
 }
 function roomAnnounce(result, bet, gameName) {
   if (!result) return;

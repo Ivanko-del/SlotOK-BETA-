@@ -11,7 +11,7 @@ const os = require("os");
 const path = require("path");
 
 const checks = [
-  ...["build-app", "build-landing", "build-icons", "build-css", "build-rules"].map((n) => [n + ".js", "--check"]),
+  ...["build-app", "build-landing", "build-icons", "build-css", "build-rules", "build-i18n"].map((n) => [n + ".js", "--check"]),
   ...fs.readdirSync(__dirname).filter((f) => /^selfcheck-.*\.js$/.test(f)).sort().map((f) => [f]),
 ];
 const only = process.argv.slice(2);

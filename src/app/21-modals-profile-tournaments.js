@@ -248,12 +248,12 @@ function adminManualDeposit() {
   if(!requireAdminPerm('finance')) return;
   var user = (document.getElementById('adminDepUser').value||'').trim();
   var amt  = parseInt(document.getElementById('adminDepAmt').value||0);
-  var note = (document.getElementById('adminDepNote').value||'Ручне нарахування').trim();
+  var note = (document.getElementById('adminDepNote').value||ukOnly('Ручне нарахування')).trim();
   if(!user||!amt) return notify('Введіть нік і суму','error');
   logAdminBalance('manual_deposit', user, amt, note);
   db.ref('users/'+user+'/balance').set(SlotDB.inc(amt));
   db.ref('users/'+user+'/history').push({text:(amt>0?'✅ ':'❌ ')+note+': '+(amt>0?'+':'')+amt+'₴', date:Date.now()});
-  db.ref('pm/'+user+'/'+db.ref().push().key).set({from:'🏦 Admin',to:user,text:(amt>0?'✅ Нараховано +'+amt+'₴':'⚠️ Списано '+Math.abs(amt)+'₴')+'. '+note,ts:Date.now()});
+  db.ref('pm/'+user+'/'+db.ref().push().key).set({from:'🏦 Admin',to:user,text:amt>0?ukOnly('✅ Нараховано +'+amt+'₴. '+note):ukOnly('⚠️ Списано '+Math.abs(amt)+'₴. '+note),ts:Date.now()});
   db.ref('users/'+user+'/pmUnread').set(SlotDB.inc(1));
   notify((amt>0?'✅':'⚠️')+' '+user+' '+(amt>0?'+':'')+amt+'₴','success');
 }
@@ -281,7 +281,7 @@ function adminGiveAllBonus() {
     Object.keys(users).forEach(function(u){
       if(users[u].isBot) return;
       batch['users/'+u+'/balance'] = (users[u].balance||0)+amt;
-      batch['pm/'+u+'/'+Date.now()+'_'+u] = {from:'🎁 SlotOK',to:u,text:'🎁 Бонус від адміна: +'+amt+'₴!',ts:Date.now()};
+      batch['pm/'+u+'/'+Date.now()+'_'+u] = {from:'🎁 SlotOK',to:u,text:ukOnly('🎁 Бонус від адміна: +'+amt+'₴!'),ts:Date.now()};
     });
     db.ref().update(batch).then(function(){
       Object.keys(users).forEach(function(u){
@@ -301,9 +301,9 @@ function adminForceJackpot() {
     logAdminBalance('force_jackpot', winner, amt, 'Джекпот призначено вручну');
     db.ref('users/'+winner+'/balance').set(SlotDB.inc(amt));
     db.ref('jackpot/amount').set(0);
-    db.ref('pm/'+winner+'/'+db.ref().push().key).set({from:'🎰 Jackpot',to:winner,text:'🎰 ДЖЕКПОТ! Вам нараховано ₴'+formatNumber(amt)+'!',ts:Date.now()});
+    db.ref('pm/'+winner+'/'+db.ref().push().key).set({from:'🎰 Jackpot',to:winner,text:ukOnly('🎰 ДЖЕКПОТ! Вам нараховано ₴'+formatNumber(amt)+'!'),ts:Date.now()});
     notifyBot('player-ping', null, { to: winner, kind: 'jackpot', ref: { amount: amt } });
-    db.ref('global_chat').push({user:'🎰 SlotOK',msg:'🎰 ДЖЕКПОТ! @'+winner+' виграв ₴'+formatNumber(amt)+'!',ts:Date.now()});
+    db.ref('global_chat').push({user:'🎰 SlotOK',msg:ukOnly('🎰 ДЖЕКПОТ! @'+winner+' виграв ₴'+formatNumber(amt)+'!'),ts:Date.now()});
     notify('🎰 Джекпот '+formatNumber(amt)+'₴ → '+winner,'success');
   });
 }
@@ -311,7 +311,7 @@ function adminSetMultiplier() {
   var h = parseInt(prompt('На скільки годин x2 виплати?')||0);
   if(!h||h<1) return;
   db.ref('casino_events/double_winnings').set({active:true,until:Date.now()+h*3600000,by:currentUser});
-  db.ref('global_chat').push({user:'🎉 SlotOK',msg:'🎉 x2 виплати на '+h+' год!',ts:Date.now()});
+  db.ref('global_chat').push({user:'🎉 SlotOK',msg:ukOnly('🎉 x2 виплати на '+h+' год!'),ts:Date.now()});
   notify('⚡ x2 подія на '+h+'г!','success');
 }
 function adminStartLottery() {
@@ -326,8 +326,8 @@ function adminStartLottery() {
     db.ref('users/'+winner+'/balance').set(SlotDB.inc(prize));
     db.ref('lottery_history').push({winner:winner,prize:prize,ts:Date.now()});
     db.ref('lottery/'+weekKey+'/drawn').set(true);
-    db.ref('pm/'+winner+'/'+db.ref().push().key).set({from:'🎟️ Лотерея',to:winner,text:'🎟️ ВИГРАШ! ₴'+formatNumber(prize)+'!',ts:Date.now()});
-    db.ref('global_chat').push({user:'🎟️',msg:'🎟️ ПЕРЕМОЖЕЦЬ: @'+winner+' — ₴'+formatNumber(prize)+'!',ts:Date.now()});
+    db.ref('pm/'+winner+'/'+db.ref().push().key).set({from:'🎟️ Лотерея',to:winner,text:ukOnly('🎟️ ВИГРАШ! ₴'+formatNumber(prize)+'!'),ts:Date.now()});
+    db.ref('global_chat').push({user:'🎟️',msg:ukOnly('🎟️ ПЕРЕМОЖЕЦЬ: @'+winner+' — ₴'+formatNumber(prize)+'!'),ts:Date.now()});
     notify('🎟️ '+winner+' — ₴'+formatNumber(prize),'success');
   });
 }
@@ -438,7 +438,7 @@ function addToWinFeed(game, amount, mult) {
   triggerWinReaction(amount, game);
   celebrateTieredWin(amount, mult, game);
   db.ref('win_feed').push({
-    user: currentUser, game, amount, mult: mult||1,
+    user: currentUser, game: ukText(game), amount, mult: mult||1,
     time: Date.now()
   });
   // Чистимо старі
@@ -468,7 +468,7 @@ function openPublicProfile(name) {
           <div class="avatar-large" data-pa="${escapeHtml(name)}">${av}</div>
           <div>
             <div style="font-size:22px;font-weight:bold;"><span data-pn="${escapeHtml(name)}">${escapeHtml(name)}</span></div>
-            <div style="color:var(--fg-3);font-size:13px;">${escapeHtml(d.tag||'Гравець')}</div>
+            <div style="color:var(--fg-3);font-size:13px;">${escapeHtml(tr(d.tag)||'Гравець')}</div>
           </div>
         </div>
         <div style="color:var(--fg-4);font-size:12px;margin-bottom:10px;">ID: ${d.id||'—'} • Реєстрація: ${d.regDate ? new Date(d.regDate).toLocaleDateString('uk-UA') : 'Невідомо'}</div>
@@ -923,14 +923,14 @@ function approveDeposit(id, user) {
   if(!requireAdminPerm('requests')) return;
   db.ref('deposit_requests/'+id).update({status:'done', approvedAt:Date.now(), approvedBy:currentUser});
   db.ref('users/'+user).update({supporter:true, supporterAt:Date.now()});
-  db.ref('pm/'+user+'/'+db.ref().push().key).set({from:'🏦 SlotOK', to:user, text:'Дякуємо за підтримку SlotOK! У вашому профілі з\'явився значок «Підтримав проєкт». Донат не змінює ігровий баланс.', ts:Date.now()});
+  db.ref('pm/'+user+'/'+db.ref().push().key).set({from:'🏦 SlotOK', to:user, text:ukOnly('Дякуємо за підтримку SlotOK! У вашому профілі з\'явився значок «Підтримав проєкт». Донат не змінює ігровий баланс.'), ts:Date.now()});
   db.ref('users/'+user+'/pmUnread').set(SlotDB.inc(1));
   notify('Донат підтверджено, гравцю '+user+' видано значок підтримки', 'success');
 }
 
 function rejectDeposit(id, user) {
   db.ref('deposit_requests/'+id).update({status:'rejected', rejectedAt:Date.now()});
-  if(user) db.ref('pm/'+user+'/'+db.ref().push().key).set({from:'🏦 SlotOK', to:user, text:'❌ Вашу заявку про донат не підтверджено. Зверніться до підтримки.', ts:Date.now()});
+  if(user) db.ref('pm/'+user+'/'+db.ref().push().key).set({from:'🏦 SlotOK', to:user, text:ukOnly('❌ Вашу заявку про донат не підтверджено. Зверніться до підтримки.'), ts:Date.now()});
   if(user) db.ref('users/'+user+'/pmUnread').set(SlotDB.inc(1));
   notify('Депозит відхилено', 'info');
 }

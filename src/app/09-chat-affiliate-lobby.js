@@ -18,7 +18,7 @@ function initChat() {
         ? (m.isVideo
             ? `<video src="${escapeHtml(m.imgUrl)}" style="max-width:220px;max-height:200px;border-radius:var(--r-lg);display:block;margin-bottom:4px;cursor:pointer;" controls muted playsinline data-fullscreen-toggle></video>`
             : `<img src="${escapeHtml(m.imgUrl)}" class="chat-img-msg" data-open-img="${escapeHtml(m.imgUrl)}">`)
-        : `<div class="chat-msg-text" style="${isMe?'color:#ddd;':''}">${escapeHtml(m.text||'')}</div>`;
+        : `<div class="chat-msg-text" style="${isMe?'color:#ddd;':''}">${escapeHtml(trMsg(m.text || m.msg, m.user)||'')}</div>`;
       const nameBadge = isAdmin ? ' <span style="background:var(--accent);color:var(--on-accent);font-size:8px;font-weight:900;padding:1px 5px;border-radius:var(--r-xs);">ADMIN</span>' : '';
       const headerHtml = showHeader
         ? `<div class="chat-msg-user" style="${isMe?'color:var(--accent);':''}${isAdmin?'color:#d4af37;':''}"><span data-pn="${escapeHtml(m.user)}">${escapeHtml(m.user)}</span>${nameBadge}</div>`

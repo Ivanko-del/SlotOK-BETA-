@@ -12,7 +12,7 @@ function updateUI() {
     document.getElementById('profileName').textContent = currentUser;
     document.getElementById('profileId').textContent = userData.id || '---';
     document.getElementById('profileEmail').textContent = (typeof getPrivateProfile === 'function' && getPrivateProfile('email')) || "-";
-    document.getElementById('profileTag').textContent = userData.tag || "Гравець";
+    document.getElementById('profileTag').textContent = tr(userData.tag) || "Гравець";
     document.getElementById('cashierUserId').textContent = userData.id || '---';
     const avDiv = document.getElementById('currentAvatar');
     if(userData.avatarUrl) {

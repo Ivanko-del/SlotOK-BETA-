@@ -106,3 +106,5 @@
 .lc-players li.is-out .num:last-child { color: var(--pos); font-weight: var(--fw-bold); }
 
 @media (prefers-reduced-motion: reduce) { .lc-mult, .game-cta.is-cashout { animation: none !important; } }
+/* тінь і нахил коліс виходять за край — екран від цього не ширшає */
+#tab-roulette { overflow-x: clip; }

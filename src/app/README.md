@@ -16,6 +16,7 @@
 
 | Файл | Що всередині (головне) |
 |---|---|
+| 00-i18n | мови: `tr()` — текст із сервера чи бази мовою сторінки, `ukText()`/`ukOnly()` — тексти, які підуть у базу для інших, вибір мови (`setAppLang`). Самі переклади — `src/i18n/`, збірка `npm run build:i18n` |
 | 01-core | ініціалізація, база (`SlotDB`), сесія, змінні, перевірка логіну, серверний вхід/ігри (`serverPlay`, `serverRound`, `serverReward`) |
 | 02-ui-admin-rights | `updateUI`, права адмінів, `notify`, `formatNumber`, `playSound`, `validateBet`, історія |
 | 03-bonus-deposit-withdraw | щоденний бонус, донат/поповнення, вивід |

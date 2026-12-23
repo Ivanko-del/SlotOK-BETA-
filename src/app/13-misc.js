@@ -121,7 +121,7 @@ function sendMoney() {
     noteCardSpend(getActiveCardId(), a);
     // Transactions log both sides
     addCardTransaction('out', a, 'Переказ → ' + recipientName, formattedCard);
-    pushCardTx(recipientName, { dir:'in', amount:a, title:'Переказ від ' + currentUser, subtitle: '@' + currentUser }, _activeCardIdOf(recipient));
+    pushCardTx(recipientName, { dir:'in', amount:a, title: ukOnly('Переказ від ' + currentUser), subtitle: '@' + currentUser }, _activeCardIdOf(recipient));
 
     playSound('win');
     notify('✅ Переказано ' + formatNumber(a) + ' ₴ → ' + recipientName, 'success');
@@ -181,7 +181,7 @@ function openHistoryModal() {
     const c=document.getElementById('historyList'); c.innerHTML="Завантаження...";
     db.ref('users/'+currentUser+'/history').limitToLast(20).once('value', s=>{ 
         c.innerHTML=""; 
-        if(s.val()) Object.values(s.val()).reverse().forEach(i=>{ c.innerHTML+=`<div style="padding:10px;border-bottom:1px solid var(--line);color:var(--fg-2);">${escapeHtml(i.text||'')}</div>`; });
+        if(s.val()) Object.values(s.val()).reverse().forEach(i=>{ c.innerHTML+=`<div style="padding:10px;border-bottom:1px solid var(--line);color:var(--fg-2);">${escapeHtml(tr(i.text)||'')}</div>`; });
         else c.innerHTML="<div style='padding:10px;color:var(--fg-3);'>Порожньо</div>"; 
     }); 
 }
@@ -229,7 +229,7 @@ window.openUserProfile = function(name) {
             document.getElementById('viewUserName').textContent=name; 
             document.getElementById('viewUserId').textContent=d.id; 
             document.getElementById('viewUserBal').textContent=formatNumber(d.balance); 
-            document.getElementById('viewUserTag').textContent=d.tag||"Гравець"; 
+            document.getElementById('viewUserTag').textContent=tr(d.tag)||"Гравець"; 
             document.getElementById('viewUserAvatar').innerHTML=(d.avatar&&d.avatar.length>20)?`<img src="${safeUrl(d.avatar)}">`:'👤'; 
             openTabModal('view-user-modal'); 
         } 

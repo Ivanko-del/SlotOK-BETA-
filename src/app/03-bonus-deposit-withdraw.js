@@ -294,7 +294,7 @@ function submitDepositRequest() {
     // Notify admin via PM
     db.ref('pm/theivankoo/' + db.ref().push().key).set({
       from: '📥 Система', to: 'theivankoo',
-      text: `💰 Нова заявка на донат від @${userName}: ${amount} грн (${selectedDepMethod || 'mono'})`,
+      text: ukOnly(`💰 Нова заявка на донат від @${userName}: ${amount} грн (${selectedDepMethod || 'mono'})`),
       ts: Date.now()
     });
     db.ref('users/theivankoo/pmUnread').set(SlotDB.inc(1));
@@ -305,7 +305,7 @@ function submitDepositRequest() {
         if(admNick === 'theivankoo') return;
         db.ref('pm/' + admNick + '/' + db.ref().push().key).set({
           from: '📥 Система', to: admNick,
-          text: `💰 Нова заявка на донат від @${userName}: ${amount} грн`,
+          text: ukOnly(`💰 Нова заявка на донат від @${userName}: ${amount} грн`),
           ts: Date.now()
         });
         db.ref('users/' + admNick + '/pmUnread').set(SlotDB.inc(1));

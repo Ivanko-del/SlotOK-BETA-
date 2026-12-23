@@ -91,8 +91,8 @@ function initAuthWinTicker() {
       return;
     }
     const renderItem = it => {
-      const emoji = AUTH_WIN_TICKER_GAME_EMOJI[it.game] || '🎰';
-      return `<span class="auth-win-ticker-item">${emoji} <span class="awt-user">${escapeHtml(it.user||'Гравець')}</span> виграв <b>+₴${formatNumber(it.amount)}</b> у ${escapeHtml(it.game||'')}</span>`;
+      const emoji = AUTH_WIN_TICKER_GAME_EMOJI[tr(it.game)] || '🎰';
+      return `<span class="auth-win-ticker-item">${emoji} <span class="awt-user">${escapeHtml(it.user||'Гравець')}</span> виграв <b>+₴${formatNumber(it.amount)}</b> у ${escapeHtml(tr(it.game)||'')}</span>`;
     };
     // Дублюємо список двічі підряд — так tickerScroll (0% → -50%) закільцьовується без "стрибка"
     const html = items.map(renderItem).join('') + items.map(renderItem).join('');

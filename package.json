@@ -8,9 +8,10 @@
     "build:rules": "node scripts/build-rules.js",
     "dev": "node scripts/dev-stack.js",
     "build:app": "node scripts/build-app.js",
-    "lint": "node --check app.js && node --check password.js && node --check emoji-icons.js && node --check sw.js && node --check src/icons/icons.js && for f in src/app/*.js api/*.js lib/*.js shared/*.js scripts/*.js; do node --check $f || exit 1; done",
+    "lint": "node --check app.js && node --check password.js && node --check emoji-icons.js && node --check sw.js && node --check src/icons/icons.js && for f in en/app.js de/app.js en/shared/*.js de/shared/*.js scripts/i18n/*.js src/app/*.js api/*.js lib/*.js shared/*.js scripts/*.js; do node --check $f || exit 1; done",
     "build:css": "node scripts/build-css.js",
     "build:icons": "node scripts/build-icons.js",
+    "build:i18n": "node scripts/build-i18n.js",
     "build:landing": "node scripts/build-landing.js"
   },
   "engines": {

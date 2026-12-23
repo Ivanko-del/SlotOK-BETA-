@@ -1220,11 +1220,11 @@ function ksTxRowHtml(t, cardLabel) {
   var kind = KS_TX_KINDS[dir] || KS_TX_KINDS.in;
   var date = new Date(t.ts || Date.now())
     .toLocaleString('uk-UA', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' });
-  var sub  = [t.subtitle, cardLabel, date].filter(Boolean).join(' · ');
+  var sub  = [tr(t.subtitle), cardLabel, date].filter(Boolean).join(' · ');
   return '<div class="ks-row">' +
     '<div class="ks-icn ' + kind.cls + '">' + ksIcon(kind.icon) + '</div>' +
     '<div class="ks-row-main">' +
-      '<div class="ks-row-title">' + ksEsc(t.title || (dir === 'in' ? 'Надходження' : 'Списання')) + '</div>' +
+      '<div class="ks-row-title">' + ksEsc(tr(t.title) || (dir === 'in' ? 'Надходження' : 'Списання')) + '</div>' +
       '<div class="ks-row-sub">' + ksEsc(sub) + '</div>' +
     '</div>' +
     '<div class="ks-row-value ' + kind.cls + '">' + kind.sign + formatNumber(Math.abs(t.amount || 0)) + ' ₴</div>' +

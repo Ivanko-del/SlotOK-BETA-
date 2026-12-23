@@ -48,7 +48,7 @@ function rejectWithdraw(id, user, amount) {
     db.ref('withdraw_requests/'+id).update({status:'rejected'});
     db.ref('users/'+user+'/withdraws/'+id).update({status:'rejected'});
     db.ref('users/'+user).update({pendingWithdraw: false});
-    db.ref('pm/'+user+'/'+db.ref().push().key).set({from:'🏦 SlotOK', to:user, text:`❌ Ваш запит на вивід ${amount}₴ відхилено. Кошти повернуто на баланс.`, ts:Date.now()});
+    db.ref('pm/'+user+'/'+db.ref().push().key).set({from:'🏦 SlotOK', to:user, text:ukOnly(`❌ Ваш запит на вивід ${amount}₴ відхилено. Кошти повернуто на баланс.`), ts:Date.now()});
     db.ref('users/'+user+'/pmUnread').set(SlotDB.inc(1));
     notify('❌ Вивід відхилено, ₴'+amount+' повернуто гравцю', 'success');
 }

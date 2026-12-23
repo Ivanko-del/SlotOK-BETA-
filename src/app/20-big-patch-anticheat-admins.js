@@ -35,7 +35,7 @@ function exportHistoryCSV() {
     if(!data) return notify('Історія порожня', 'error');
     var rows = [['Дата', 'Операція']];
     Object.values(data).sort(function(a,b){return a.date-b.date;}).forEach(function(h) {
-      rows.push([new Date(h.date).toLocaleString('uk-UA'), h.text]);
+      rows.push([new Date(h.date).toLocaleString('uk-UA'), tr(h.text)]);
     });
     var csv = rows.map(function(r){ return r.map(function(v){ return '"' + String(v).replace(/"/g, '""') + '"'; }).join(','); }).join('\n');
     var a = document.createElement('a');
@@ -102,7 +102,7 @@ function runGlobalSearch(q) {
       .slice(0, 15)
       .forEach(function(entry) {
         var nick = entry[0], u = entry[1];
-        results.push({type:'Гравець', icon:(u.avatar && u.avatar.length <= 8) ? u.avatar : '👤', name:nick, sub:u.tag||'',
+        results.push({type:'Гравець', icon:(u.avatar && u.avatar.length <= 8) ? u.avatar : '👤', name:nick, sub:tr(u.tag)||'',
           action:"showPlayerCard(" + jsArg(nick) + ");document.getElementById('globalSearchModal').remove()"});
       });
     showSearchResults(results, res);
@@ -447,7 +447,7 @@ function followPlayer(nick) {
       db.ref('users/' + currentUser + '/following/' + nick).set(Date.now());
       db.ref('pm/' + nick + '/' + db.ref().push().key).set({
         from: currentUser, to: nick, // від свого імені: службовий from гравцям пишуть лише адмін і сервер
-        text: '👥 @' + currentUser + ' підписався на вас!', ts: Date.now()
+        text: ukOnly('👥 @' + currentUser + ' підписався на вас!'), ts: Date.now()
       });
       db.ref('users/' + nick + '/pmUnread').set(SlotDB.inc(1));
       notify('✅ Ви підписались на ' + nick, 'success');
@@ -488,7 +488,7 @@ function showPlayerCard(nick, event) {
     card.innerHTML = '<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">'
       + avHtml
       + '<div><div style="font-weight:800;font-size:13px;">' + escapeHtml(nick) + '</div>'
-      + '<div style="font-size:10px;color:var(--fg-3);">' + escapeHtml(u.tag || 'Гравець') + '</div></div></div>'
+      + '<div style="font-size:10px;color:var(--fg-3);">' + escapeHtml(tr(u.tag) || 'Гравець') + '</div></div></div>'
       + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;font-size:10px;">'
       + '<div style="background:var(--bg);border-radius:var(--r-sm);padding:6px;text-align:center;"><div style="color:var(--accent);font-weight:800;">' + formatNumber(u.totalGames||0) + '</div><div style="color:var(--fg-4);">Ігор</div></div>'
       + '<div style="background:var(--bg);border-radius:var(--r-sm);padding:6px;text-align:center;"><div style="color:var(--pos);font-weight:800;">₴' + formatNumber(u.totalWagered||0) + '</div><div style="color:var(--fg-4);">Ставок</div></div>'
@@ -734,7 +734,7 @@ function antiCheatFlag(type, details, severity) {
   const icon = severity === 'high' ? '🔴' : severity === 'medium' ? '🟠' : '🟡';
   db.ref('pm/'+ADMIN_OWNER+'/'+db.ref().push().key).set({
     from: '🚩 Анти-чіт', to: ADMIN_OWNER,
-    text: `${icon} Підозріла активність @${currentUser}\nТип: ${type}\n${details}${severity === 'high' ? '\n⛔ Акаунт автоматично призупинено до перевірки' : ''}`,
+    text: ukOnly(`${icon} Підозріла активність @${currentUser}\nТип: ${type}\n${details}${severity === 'high' ? '\n⛔ Акаунт автоматично призупинено до перевірки' : ''}`),
     ts: Date.now()
   });
   db.ref('users/'+ADMIN_OWNER+'/pmUnread').set(SlotDB.inc(1));
@@ -856,7 +856,7 @@ function grantAdmin() {
     db.ref('users/' + nick).update({ isAdmin: true, role: 'admin', adminPerms: ADMIN_PRESET_DEFAULT });
     db.ref('pm/' + nick + '/' + db.ref().push().key).set({
       from: '👑 SlotOK', to: nick,
-      text: 'Тобі видано права адміністратора. Доступні розділи видно в адмін-панелі.', ts: Date.now()
+      text: ukOnly('Тобі видано права адміністратора. Доступні розділи видно в адмін-панелі.'), ts: Date.now()
     });
     db.ref('users/' + nick + '/pmUnread').set(SlotDB.inc(1));
     logAdminAction('admin_grant', `@${nick} — базові права`);
@@ -874,7 +874,7 @@ function revokeAdmin(nick) {
   if(!confirm('Зняти права адміна з ' + nick + '?')) return;
   db.ref('users/' + nick).update({ isAdmin: false, role: null, adminPerms: null });
   db.ref('pm/' + nick + '/' + db.ref().push().key).set({
-    from: '👑 SlotOK', to: nick, text: 'Права адміністратора знято.', ts: Date.now()
+    from: '👑 SlotOK', to: nick, text: ukOnly('Права адміністратора знято.'), ts: Date.now()
   });
   db.ref('users/' + nick + '/pmUnread').set(SlotDB.inc(1));
   logAdminAction('admin_revoke', `@${nick}`);
@@ -1046,7 +1046,7 @@ function startChatGiveaway(amount) {
   if (!amount || amount < 100) return notify('Мін. 100₴', 'error');
   _activeGiveaway = { amount: amount, participants: {}, startedBy: currentUser, endTime: Date.now() + 30000 };
   db.ref('global_chat').push({
-    user: '🎰 SlotOK', text: '🎁 РОЗІГРАШ ' + formatNumber(amount) + '₴! Напиши + щоб взяти участь! ⏰ 30 секунд!',
+    user: '🎰 SlotOK', text: ukOnly('🎁 РОЗІГРАШ ' + formatNumber(amount) + '₴! Напиши + щоб взяти участь! ⏰ 30 секунд!'),
     ts: Date.now(), avatar: '🏆',
   });
   notify('🎁 Розіграш запущено! 30 секунд...', 'info');
@@ -1062,14 +1062,14 @@ function finishGiveaway(g) {
   if (!g) return;
   var parts = Object.keys(g.participants);
   if (!parts.length) {
-    db.ref('global_chat').push({ user: '🎰 SlotOK', text: '😔 Розіграш завершено без учасників', ts: Date.now(), avatar: '🏆' });
+    db.ref('global_chat').push({ user: '🎰 SlotOK', text: ukOnly('😔 Розіграш завершено без учасників'), ts: Date.now(), avatar: '🏆' });
     return;
   }
   var winner = parts[Math.floor(Math.random() * parts.length)];
   db.ref('users/' + winner + '/balance').set(SlotDB.inc(g.amount));
   db.ref('global_chat').push({
     user: '🎰 SlotOK',
-    text: '🏆 Переможець розіграшу: @' + winner + ' виграв ' + formatNumber(g.amount) + '₴! 🎉',
+    text: ukOnly('🏆 Переможець розіграшу: @' + winner + ' виграв ' + formatNumber(g.amount) + '₴! 🎉'),
     ts: Date.now(), avatar: '🏆',
   });
   notify('🏆 Переможець: @' + winner, 'success');
@@ -1102,7 +1102,7 @@ function giftVip(toNick, days) {
     db.ref('users/' + toNick + '/vipGiftUntil').set(vipUntil);
     db.ref('pm/' + toNick + '/' + db.ref().push().key).set({
       from: currentUser, to: toNick,
-      text: '🎁 @' + currentUser + ' подарував тобі VIP на ' + days + ' днів! Насолоджуйся!',
+      text: ukOnly('🎁 @' + currentUser + ' подарував тобі VIP на ' + days + ' днів! Насолоджуйся!'),
       ts: Date.now()
     });
     db.ref('users/' + toNick + '/pmUnread').set(SlotDB.inc(1));

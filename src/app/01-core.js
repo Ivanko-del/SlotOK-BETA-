@@ -110,8 +110,9 @@ async function serverAuthCall(action, payload) {
       body: JSON.stringify(Object.assign({ action }, payload)),
     });
     let data = {};
-    try { data = await r.json(); } catch(e) {}
-    return { status: r.status, data: data || {} };
+    try { data = await r.json() || {}; } catch(e) {}
+    if(data.message) data.message = tr(data.message);
+    return { status: r.status, data };
   } catch(e) {
     return { status: 0, data: {} }; // мережа / локальний запуск без api
   }
@@ -183,7 +184,7 @@ async function serverPlay(game, bet, params) {
   try { data = await res.json(); } catch(e) {}
   if(res.status === 200) { serverProgress(data); return { mode: 'server', r: data }; }
   if(res.status === 503 && data.error === 'not_configured') return { mode: 'legacy' };
-  notify(data.message || 'Ставку не прийнято. Спробуй ще раз.', 'error');
+  notify(tr(data.message) || 'Ставку не прийнято. Спробуй ще раз.', 'error');
   return { mode: 'error' };
 }
 
@@ -226,6 +227,7 @@ async function serverApi(url, body) {
   try { data = await res.json(); } catch(e) {}
   if(res.status === 200) { serverProgress(data); return { mode: 'server', r: data }; }
   if(res.status === 503 && data.error === 'not_configured') return { mode: 'legacy' };
+  if(data.message) data.message = tr(data.message);
   notify(data.message || 'Не вдалося. Спробуй ще раз.', 'error');
   return { mode: 'error', status: res.status, r: data };
 }
@@ -241,7 +243,7 @@ function serverProgress(r) {
   _serverWagerCredit += p.wager;
   _serverWagerCreditAt = Date.now();
   if(p.vipUp) {
-    setTimeout(() => notify(`🎉 VIP підвищено до ${p.vipUp.icon} ${p.vipUp.name}!`, 'success'), 700);
+    setTimeout(() => notify(`🎉 VIP підвищено до ${p.vipUp.icon} ${tr(p.vipUp.name)}!`, 'success'), 700);
     notifyBot('player-ping', null, { to: currentUser, kind: 'vipup', ref: { name: p.vipUp.name, icon: p.vipUp.icon } });
   }
   if(p.bpLevelUp) showBpLevelUp(p.bpLevelUp);
@@ -274,7 +276,7 @@ function startDataSync() {
             migrateCardFreeze();
             retireLegacyExternalCard();
             syncClanBankListener();
-            if(userData.banned) { alert("ВАШ АКАУНТ ЗАБЛОКОВАНО!" + (userData.banReason ? "\nПричина: " + userData.banReason : "")); logout(); return; }
+            if(userData.banned) { alert("ВАШ АКАУНТ ЗАБЛОКОВАНО!" + (userData.banReason ? "\nПричина: " + tr(userData.banReason) : "")); logout(); return; }
             // Само-виключення — раніше цей прапорець лише встановлювався і ніде
             // й ніколи не перевірявся, тож гравець міг зайти назад одразу ж.
             // Перевіряємо тут (а не лише при явному вході), бо той самий шлях

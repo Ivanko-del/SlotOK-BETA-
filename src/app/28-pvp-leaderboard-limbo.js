@@ -774,7 +774,7 @@ function trackLbBigWin(amount) {
 // Публікуємо ставки в live_bets для Copy Trade
 function publishLiveBet(game, emoji, amount, detail) {
   if(!currentUser) return;
-  db.ref('live_bets').push({ user:currentUser, game, gameEmoji:emoji, amount, detail, ts:Date.now() });
+  db.ref('live_bets').push({ user:currentUser, game: ukText(game), gameEmoji:emoji, amount, detail, ts:Date.now() });
 }
 
 // ╔══════════════════════════════════════════════╗
