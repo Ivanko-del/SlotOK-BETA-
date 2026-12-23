@@ -17,4 +17,4 @@
 #leaguesBoard .list-row.is-mine { border-color: var(--accent); }
 .league-claim .btn { width: auto; margin: var(--sp-3) 0 0; }
 .league-card-btn { width: 100%; text-align: left; }
-#leagueCard { margin-bottom: var(--sp-4); }
+#leagueCard { padding: var(--sp-1); }

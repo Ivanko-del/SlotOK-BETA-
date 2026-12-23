@@ -124,19 +124,16 @@
     <a href="#" class="brand" onclick="switchTab('home');return false;" aria-label="SlotOK — на головну">
       <span class="brand-mark" aria-hidden="true">S</span><span class="brand-word">SlotOK</span>
     </a>
+    <button type="button" class="hdr-btn hdr-search" onclick="openGlobalSearch()" aria-label="Пошук ігор і гравців"><span class="ic i-search" aria-hidden="true"></span><span class="hdr-search-text">Знайти гру або гравця</span></button>
     <div class="header-actions">
-      <button type="button" class="hdr-btn" onclick="openGlobalSearch()" aria-label="Пошук ігор і гравців" title="Пошук"><span class="ic i-search" aria-hidden="true"></span></button>
       <div class="header-bal" role="button" tabindex="0" onclick="switchTab('cashier')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();switchTab('cashier');}" aria-label="Баланс. Відкрити Гаманець" title="Баланс — відкрити Гаманець">
         <span class="header-bal-label">Баланс</span>
         <span class="bal">₴ 0</span>
         <span class="header-bal-plus" aria-hidden="true"><span class="ic i-plus"></span></span>
       </div>
-      <button type="button" class="hdr-chip hdr-slotiky" onclick="switchTab('slotiky')" aria-label="Слотіки" title="Слотіки">
-        <span class="ic i-coin" aria-hidden="true"></span><span id="headerSlotiky">0</span>
-      </button>
-      <button type="button" class="hdr-chip hdr-currency" onclick="openCurrencyPicker()" id="headerCurrencyCode" title="Змінити валюту" aria-label="Змінити валюту">UAH</button>
+      <button type="button" class="hdr-btn" onclick="switchTab('notifications')" aria-label="Сповіщення" title="Сповіщення"><span class="ic i-bell" aria-hidden="true"></span><span id="notifNavBadge" class="nav-dot hidden" aria-label="Є нові"></span></button>
+      <button type="button" class="hdr-ava" onclick="switchTab('profile')" aria-label="Профіль" title="Профіль"><span class="ava" data-my-avatar data-pa="@me"></span></button>
     </div>
-    <div id="currencyRateLine" class="header-rates" aria-hidden="true"></div>
   </header>
 
   <div class="container" id="main" tabindex="-1">
@@ -153,43 +150,34 @@
       <!-- === ГОЛОВНА панель === -->
       <div class="home-panel active" id="hp-main">
         <div class="home-grid">
-        <div class="home-col-main">
-
-        <!-- ГЕРОЙ — баланс і головна дія -->
-        <section class="hero-card lux-hero anim-cascade" aria-label="Твій рахунок">
-          <div class="hero-top">
-            <div>
-              <div class="hero-label">Твій рахунок</div>
-              <div class="hero-balance" id="homeStatBalance">₴0</div>
+        <!-- Картка гравця: нік, VIP, прогрес (src/app/69-home.js) -->
+        <section class="player-card" id="playerCard" aria-label="Твій профіль">
+          <div class="pc-top">
+            <button type="button" class="pc-ava" onclick="switchTab('profile')" aria-label="Відкрити профіль"><span class="ava" data-my-avatar data-pa="@me"></span></button>
+            <div class="pc-id"><div class="pc-nick" id="homeNick" data-pn="@me">—</div><button type="button" class="pc-vip" onclick="switchTab('vip')"><span class="ic i-crown" aria-hidden="true"></span><span>VIP</span> <b id="homeVipLabel">—</b></button></div>
+            <div class="pc-cells">
+            <button type="button" class="pc-cell" onclick="openDailyBonus()"><span class="ic i-fire" aria-hidden="true"></span><b class="num" id="homeStreak">0</b><span>Серія днів</span></button>
+            <button type="button" class="pc-cell" onclick="switchTab('slotiky')"><span class="ic i-coin" aria-hidden="true"></span><b class="num" id="homeSlotiky">0</b><span>Слотіки</span></button>
             </div>
-            <button type="button" class="hero-vip" onclick="switchTab('vip')" aria-label="VIP-рівень">
-              <span class="ic i-crown" aria-hidden="true"></span>
-              <span class="hero-vip-tier" id="homeStatVip">—</span>
-              <span class="hero-vip-lbl">VIP</span>
-            </button>
           </div>
-          <div class="hero-actions">
-            <button type="button" class="btn btn-primary btn-lg" onclick="switchTab('lobby')"><span class="ic i-play" aria-hidden="true"></span>Грати</button>
-            <button type="button" class="btn btn-secondary btn-lg" onclick="switchTab('cashier')"><span class="ic i-plus" aria-hidden="true"></span>Поповнити</button>
+          <div class="pc-bars">
+            <button type="button" class="pc-bar" onclick="switchTab('vip')"><span class="progress-row"><span>VIP-рівень</span><span class="num" id="homeVipPct">0%</span></span><span class="progress"><span id="homeVipBar" class="progress-bar" style="width:0%;"></span></span></button>
+            <button type="button" class="pc-bar" onclick="switchTab('battlepass')"><span class="progress-row"><span>Battle Pass</span><span class="num" id="homeBpPct">Lv0</span></span><span class="progress"><span id="homeBpBar" class="progress-bar is-special" style="width:0%;"></span></span></button>
           </div>
-          <div class="hero-strip">
-            <button type="button" class="hero-cell" onclick="openDailyBonus()">
-              <span class="hero-cell-val" id="homeStatStreak">0🔥</span>
-              <span class="hero-cell-lbl">Серія днів</span>
-            </button>
-            <button type="button" class="hero-cell" onclick="switchTab('stats')">
-              <span class="hero-cell-val" id="homeStatBets">0</span>
-              <span class="hero-cell-lbl">Ставок</span>
-            </button>
-            <button type="button" class="hero-cell" onclick="switchTab('stats')">
-              <span class="hero-cell-val" id="homeStatWins">₴0</span>
-              <span class="hero-cell-lbl">Виграно</span>
-            </button>
+        </section>
+
+        <div class="home-col-main">
+        <!-- Вітрина: слайди з SHOWCASE у src/app/69-home.js -->
+        <section class="showcase" id="showcase" aria-roledescription="карусель" aria-label="Вітрина">
+          <div class="sc-track" id="scTrack" tabindex="0"></div>
+          <div class="sc-foot">
+            <div class="sc-dots" id="scDots"></div>
+            <span class="shelf-nav"><button type="button" class="shelf-arr" onclick="showcaseGo(SC.i-1,true)" aria-label="Назад"><span class="ic i-arrow-left" aria-hidden="true"></span></button><button type="button" class="shelf-arr" onclick="showcaseGo(SC.i+1,true)" aria-label="Далі"><span class="ic i-arrow-right" aria-hidden="true"></span></button></span>
           </div>
         </section>
 
         <!-- Щоденний бонус -->
-        <button type="button" id="dailyBonusBanner" class="hidden callout callout-pos anim-cascade" onclick="openDailyBonus()">
+        <button type="button" id="dailyBonusBanner" class="hidden callout callout-pos" onclick="openDailyBonus()">
           <span class="callout-ic"><span class="ic i-gift" aria-hidden="true"></span></span>
           <span class="callout-body">
             <span class="callout-title">Щоденний бонус готовий</span>
@@ -198,208 +186,76 @@
           <span class="ic i-chevron-right callout-go" aria-hidden="true"></span>
         </button>
 
-        <!-- Зимовий ярмарок (src/app/65-winter.js): з'являється сам за датами з shared/winter.js -->
-        <section id="winterCard" class="wn-card hidden anim-cascade" aria-label="Зимовий ярмарок"></section>
-
-        <!-- Щоденні місії з серією (src/app/57-missions.js): три місії доби, нагороди рахує сервер -->
-        <section id="missionsCard" class="panel missions-card hidden anim-cascade" aria-label="Щоденні місії"></section>
-        <!-- Рейтингові ліги (src/app/58-leagues.js) -->
-        <section id="leagueCard" class="panel hidden anim-cascade" aria-label="Рейтингові ліги"></section>
-
-        <!-- Mystery Box — тільки для нових гравців перші 24 год -->
-        <div id="mysteryBoxWidget" class="hidden anim-cascade" data-adult></div>
-
-        <!-- Швидкий старт: одна дія до гри -->
-        <div class="section-header"><span>Швидкий старт</span><button type="button" class="link-btn section-link" onclick="switchTab('lobby')">Усі ігри</button></div>
-        <div class="games-scroll quick-games" role="list">
-          <button type="button" role="listitem" class="game-thumb is-3d" onclick="openGame('plinko3d')"><span class="icon"><span class="ic i-pegs" aria-hidden="true"></span></span><span class="label">Plinko 3D</span></button>
-          <button type="button" role="listitem" class="game-thumb is-3d" onclick="openGame('slot5')"><span class="icon"><span class="ic i-cherry" aria-hidden="true"></span></span><span class="label">Слот 5×3</span></button>
-          <button type="button" role="listitem" class="game-thumb is-3d" onclick="openGame('match3')"><span class="icon"><span class="ic i-gem" aria-hidden="true"></span></span><span class="label">Три в ряд</span></button>
-          <button type="button" role="listitem" class="game-thumb is-3d" onclick="openGame('wheel3d')"><span class="icon"><span class="ic i-wheel" aria-hidden="true"></span></span><span class="label">Колесо 3D</span></button>
-          <button type="button" role="listitem" class="game-thumb is-3d" onclick="openGame('craps')"><span class="icon"><span class="ic i-dice" aria-hidden="true"></span></span><span class="label">Кубики 3D</span></button>
-          <button type="button" role="listitem" class="game-thumb" onclick="openGame('snowballs')"><span class="icon"><span class="ic i-snowflake" aria-hidden="true"></span></span><span class="label">Сніжки</span></button>
-          <button type="button" role="listitem" class="game-thumb" onclick="openGame('durak')"><span class="icon"><span class="ic i-cards" aria-hidden="true"></span></span><span class="label">Дурень</span></button>
-          <button type="button" role="listitem" class="game-thumb" onclick="openGame('battleship')"><span class="icon"><span class="ic i-ship" aria-hidden="true"></span></span><span class="label">Морський бій</span></button>
-          <button type="button" role="listitem" class="game-thumb" onclick="openGame('minesweeper')"><span class="icon"><span class="ic i-mine" aria-hidden="true"></span></span><span class="label">Сапер</span></button>
-          <button type="button" role="listitem" class="game-thumb" onclick="openGame('chess')"><span class="icon"><span class="ic i-chess-knight" aria-hidden="true"></span></span><span class="label">Шахи</span></button>
-          <button type="button" role="listitem" class="game-thumb" onclick="openGame('fourrow')"><span class="icon"><span class="ic i-grid" aria-hidden="true"></span></span><span class="label">Чотири в ряд</span></button>
-          <button type="button" role="listitem" class="game-thumb" onclick="openGame('crash')"><span class="icon">🚀</span><span class="label">Краш</span></button>
-          <button type="button" role="listitem" class="game-thumb" onclick="openGame('slots')"><span class="icon">🎰</span><span class="label">Слоти</span></button>
-          <button type="button" role="listitem" class="game-thumb" onclick="openGame('mines')"><span class="icon">💣</span><span class="label">Міни</span></button>
-          <button type="button" role="listitem" class="game-thumb" onclick="openGame('roulette')"><span class="icon">🎡</span><span class="label">Колеса LIVE</span></button>
-          <button type="button" role="listitem" class="game-thumb" onclick="openGame('blackjack')"><span class="icon">🃏</span><span class="label">Блекджек</span></button>
-          <button type="button" role="listitem" class="game-thumb" onclick="openGame('plinko')"><span class="icon">🔻</span><span class="label">Plinko</span></button>
-          <button type="button" role="listitem" class="game-thumb" onclick="openGame('tower')"><span class="icon">🗼</span><span class="label">Tower</span></button>
-          <button type="button" role="listitem" class="game-thumb" onclick="openGame('dice')"><span class="icon">🎲</span><span class="label">Dice</span></button>
-          <button type="button" role="listitem" class="game-thumb" onclick="openGame('hilo')"><span class="icon">🃏</span><span class="label">Hi-Lo</span></button>
-          <button type="button" role="listitem" class="game-thumb" onclick="switchTab('coinflip')"><span class="icon">🪙</span><span class="label">Coinflip</span></button>
-          <button type="button" role="listitem" class="game-thumb" onclick="switchTab('rps')"><span class="icon">✊</span><span class="label">Камінь</span></button>
-          <button type="button" role="listitem" class="game-thumb" onclick="switchTab('predict')"><span class="icon">🔮</span><span class="label">Прогноз</span></button>
-          <button type="button" role="listitem" class="game-thumb" onclick="switchTab('horseracing')"><span class="icon">🏇</span><span class="label">Скачки</span></button>
-          <button type="button" role="listitem" class="game-thumb" onclick="switchTab('balloon')"><span class="icon">🎈</span><span class="label">Balloon</span></button>
-          <button type="button" role="listitem" class="game-thumb" onclick="switchTab('quiz')"><span class="icon">🧠</span><span class="label">Вікторина</span></button>
-          <button type="button" role="listitem" class="game-thumb" onclick="switchTab('russianroulette')"><span class="icon">🔫</span><span class="label">Ризик</span></button>
-          <button type="button" role="listitem" class="game-thumb" onclick="switchTab('colorbet')"><span class="icon">🎨</span><span class="label">Колір</span></button>
-          <button type="button" role="listitem" class="game-thumb" onclick="switchTab('baccarat')"><span class="icon">🃏</span><span class="label">Бакара</span></button>
-          <button type="button" role="listitem" class="game-thumb" onclick="switchTab('videpoker')"><span class="icon">🎴</span><span class="label">Відеопокер</span></button>
-        </div>
-
-        <!-- Промо-карусель — авто-ротація + свайп -->
-        <div class="banner-carousel" id="bannerCarousel" aria-roledescription="карусель" aria-label="Акції">
-          <div class="banner-track" id="bannerTrack">
-            <div class="banner-slide tone-accent" role="button" tabindex="0" onclick="openDailyBonus()">
-              <div class="banner-deco">💎</div>
-              <div class="banner-inner">
-                <div>
-                  <div class="banner-kicker">Бонуси</div>
-                  <div class="banner-title">VIP-бонус</div>
-                  <div class="banner-sub">Щоденні подарунки в грі</div>
-                  <div class="banner-desc">Щоденні бонуси · Лут-бокси · Подарунки</div>
-                  
-                </div>
-                
-              </div>
-            </div>
-            <div class="banner-slide tone-special" role="button" tabindex="0" onclick="switchTab('battlepass')">
-              <div class="banner-deco">🎫</div>
-              <div class="banner-inner">
-                <div>
-                  <div class="banner-kicker">Сезон 3</div>
-                  <div class="banner-title">Battle Pass</div>
-                  <div class="banner-sub">50 рівнів нагород</div>
-                  <div class="banner-desc">Ексклюзивні скіни · Слотіки · Фріспіни</div>
-                  <div class="banner-pills"><span class="banner-pill">🏆 Преміум нагороди</span></div>
-                </div>
-                <div class="banner-stat-box"><div class="banner-stat-lbl">Рівень</div><div class="banner-stat-val" id="bannerBpLevel">1</div><div class="banner-stat-sub">Твій прогрес</div></div>
-              </div>
-            </div>
-            <div class="banner-slide tone-warn" role="button" tabindex="0" onclick="switchTab('tournaments')">
-              <div class="banner-deco">🏆</div>
-              <div class="banner-inner">
-                <div>
-                  <div class="banner-kicker">Турнір тижня</div>
-                  <div class="banner-title">Топ-10 з призами</div>
-                  <div class="banner-sub">Бали — за будь-яку гру</div>
-                  <div class="banner-desc">Нараховуються автоматично</div>
-                  <div class="banner-pills"><span class="banner-pill">💰 Фонд 50 000 ₴</span></div>
-                </div>
-                <div class="banner-stat-box"><div class="banner-stat-lbl">Місце</div><div class="banner-stat-val" id="bannerTourneyRank">—</div><div class="banner-stat-sub">У рейтингу</div></div>
-              </div>
-            </div>
-            <div class="banner-slide tone-info" role="button" tabindex="0" onclick="switchTab('leaderboard')">
-              <div class="banner-deco">🏅</div>
-              <div class="banner-inner">
-                <div>
-                  <div class="banner-kicker">Рейтинги</div>
-                  <div class="banner-title">Топ дня й тижня</div>
-                  <div class="banner-sub">Ставки, виграші, рекорди</div>
-                  <div class="banner-desc">Перше місце дня — 5 000 ₴</div>
-                  <div class="banner-pills"><span class="banner-pill">🥇 Щодня</span></div>
-                </div>
-                <div class="banner-stat-box"><div class="banner-stat-lbl">Твоє місце</div><div class="banner-stat-val" id="bannerLbRank">—</div><div class="banner-stat-sub">За добу</div></div>
-              </div>
-            </div>
-            <div class="banner-slide tone-pos" role="button" tabindex="0" onclick="switchTab('affiliate')">
-              <div class="banner-deco">🤝</div>
-              <div class="banner-inner">
-                <div>
-                  <div class="banner-kicker">Запроси друзів</div>
-                  <div class="banner-title">1% з кожної ставки</div>
-                  <div class="banner-sub">Довічно, з усіх ігор друга</div>
-                  <div class="banner-desc">Персональне посилання — у Профілі</div>
-                  <div class="banner-pills"><span class="banner-pill">📲 Поділитись</span></div>
-                </div>
-                <div class="banner-stat-box"><div class="banner-stat-lbl">Заробив</div><div class="banner-stat-val" id="bannerRefEarned">₴0</div><div class="banner-stat-sub">З рефералів</div></div>
-              </div>
-            </div>
-            <div class="banner-slide tone-neg" role="button" tabindex="0" onclick="switchTab('roulette')">
-              <div class="banner-deco">🎡</div>
-              <div class="banner-inner">
-                <div>
-                  <div class="banner-kicker">Наживо</div>
-                  <div class="banner-title">Глобальна рулетка</div>
-                  <div class="banner-sub">Один спін для всіх онлайн</div>
-                  <div class="banner-desc">Ставки — між раундами</div>
-                  <div class="banner-pills"><span class="banner-pill">Червоне/Чорне ×2</span><span class="banner-pill">🎯 Число ×35</span></div>
-                </div>
-                <div class="banner-stat-box"><div class="banner-stat-lbl">Останнє</div><div class="banner-stat-val" id="bannerRouletteLast">—</div><div class="banner-stat-sub">Випало</div></div>
-              </div>
-            </div>
-            <div class="banner-slide tone-neg" role="button" tabindex="0" onclick="switchTab('lootboxes')">
-              <div class="banner-deco">📦</div>
-              <div class="banner-inner">
-                <div>
-                  <div class="banner-kicker">Кейси</div>
-                  <div class="banner-title">Відкрий кейс</div>
-                  <div class="banner-sub">Шанс на 10 000 ₴</div>
-                  <div class="banner-desc">Гарантований приз у кожному</div>
-                  <div class="banner-pills"><span class="banner-pill">🎁 Від 500 ₴</span></div>
-                </div>
-                <div class="banner-stat-box"><div class="banner-stat-lbl">Шанс</div><div class="banner-stat-val">5%</div><div class="banner-stat-sub">На джекпот</div></div>
-              </div>
+        <!-- Полиці малює src/app/68-catalog.js з каталогу shared/games.js -->
+        <section class="shelf home-recent" data-shelf="recent" aria-label="Продовжити">
+          <div class="shelf-head"><h2 class="shelf-title">Продовжити</h2><span class="shelf-nav"><button type="button" class="shelf-arr" onclick="shelfMove(this,-1)" aria-label="Назад"><span class="ic i-arrow-left" aria-hidden="true"></span></button><button type="button" class="shelf-arr" onclick="shelfMove(this,1)" aria-label="Далі"><span class="ic i-arrow-right" aria-hidden="true"></span></button></span></div>
+          <div class="shelf-track" role="list"></div>
+        </section>
+        <section class="shelf home-tables" data-tables aria-label="Столи чекають на гравців">
+          <div class="shelf-head"><h2 class="shelf-title">Столи чекають на гравців</h2><span class="shelf-nav"><button type="button" class="shelf-arr" onclick="shelfMove(this,-1)" aria-label="Назад"><span class="ic i-arrow-left" aria-hidden="true"></span></button><button type="button" class="shelf-arr" onclick="shelfMove(this,1)" aria-label="Далі"><span class="ic i-arrow-right" aria-hidden="true"></span></button></span></div>
+          <div class="shelf-track tables-track" role="list"></div>
+          <div class="tables-empty">
+            <p>Зараз ніхто не чекає. Створи свій стіл — його побачать тут усі гравці.</p>
+            <div class="chips">
+              <button type="button" class="chip" onclick="openGame('durak')"><span class="ic i-cards" aria-hidden="true"></span>Дурень</button>
+              <button type="button" class="chip" onclick="openGame('snowballs')"><span class="ic i-snowflake" aria-hidden="true"></span>Сніжки</button>
+              <button type="button" class="chip" onclick="openGame('battleship')"><span class="ic i-ship" aria-hidden="true"></span>Морський бій</button>
             </div>
           </div>
-          <div class="banner-dots" id="bannerDots"></div>
-        </div>
+        </section>
+        <section class="shelf home-people" data-shelf="people" aria-label="З друзями">
+          <div class="shelf-head"><h2 class="shelf-title">З друзями</h2><button type="button" class="link-btn shelf-all" onclick="openLobby('people')">Усі</button><span class="shelf-nav"><button type="button" class="shelf-arr" onclick="shelfMove(this,-1)" aria-label="Назад"><span class="ic i-arrow-left" aria-hidden="true"></span></button><button type="button" class="shelf-arr" onclick="shelfMove(this,1)" aria-label="Далі"><span class="ic i-arrow-right" aria-hidden="true"></span></button></span></div>
+          <div class="shelf-track" role="list"></div>
+        </section>
+        <section class="shelf home-solo" data-shelf="solo" aria-label="Соло">
+          <div class="shelf-head"><h2 class="shelf-title">Соло</h2><button type="button" class="link-btn shelf-all" onclick="openLobby('solo')">Усі</button><span class="shelf-nav"><button type="button" class="shelf-arr" onclick="shelfMove(this,-1)" aria-label="Назад"><span class="ic i-arrow-left" aria-hidden="true"></span></button><button type="button" class="shelf-arr" onclick="shelfMove(this,1)" aria-label="Далі"><span class="ic i-arrow-right" aria-hidden="true"></span></button></span></div>
+          <div class="shelf-track" role="list"></div>
+        </section>
+        <section class="shelf home-casino adult-only" data-shelf="casino" aria-label="Казино · 18+">
+          <div class="shelf-head"><h2 class="shelf-title">Казино · 18+</h2><button type="button" class="link-btn shelf-all" onclick="openLobby('casino')">Усі</button><span class="shelf-nav"><button type="button" class="shelf-arr" onclick="shelfMove(this,-1)" aria-label="Назад"><span class="ic i-arrow-left" aria-hidden="true"></span></button><button type="button" class="shelf-arr" onclick="shelfMove(this,1)" aria-label="Далі"><span class="ic i-arrow-right" aria-hidden="true"></span></button></span></div>
+          <div class="shelf-track" role="list"></div>
+        </section>
 
-        <!-- Live-стрічка виграшів -->
-        <div class="live-ticker lux-live-ticker anim-cascade" aria-live="off" data-adult>
-          <span class="badge is-neg live-badge">LIVE</span>
-          <span id="winTicker" class="live-ticker-text"></span>
-        </div>
-
-        <!-- Швидкі дії -->
-        <div class="section-header"><span>Швидкі дії</span></div>
-        <div class="action-grid anim-cascade">
-          <button type="button" class="action-tile" style="--tone:var(--accent)" onclick="openDailyBonus()">
-            <span class="action-ic">🎁</span><span class="action-title">Бонус дня</span><span class="action-sub">Щоденна нагорода</span>
-          </button>
-          <button type="button" class="action-tile" style="--tone:var(--special)" onclick="switchTab('vip')">
-            <span class="action-ic">👑</span><span class="action-title">VIP-клуб</span><span class="action-sub">14 рівнів · кешбек</span>
-          </button>
-          <button type="button" class="action-tile" style="--tone:var(--warn)" onclick="switchTab('tournaments')">
-            <span class="action-ic">🏆</span><span class="action-title">Турніри</span><span class="action-sub" id="homeTournamentPrize">Топ-призи</span>
-          </button>
-        </div>
+        <!-- Події й нагороди -->
+        <section class="home-events" aria-label="Події й нагороди">
+          <div class="shelf-head"><h2 class="shelf-title">Події й нагороди</h2></div>
+          <div class="action-grid">
+            <button type="button" class="action-tile" style="--tone:var(--special)" onclick="switchTab('battlepass')"><span class="action-ic"><span class="ic i-ticket" aria-hidden="true"></span></span><span class="action-title">Battle Pass</span><span class="action-sub" id="evBattlePass">50 рівнів нагород</span></button>
+            <button type="button" class="action-tile" style="--tone:var(--warn)" onclick="switchTab('tournaments')"><span class="action-ic"><span class="ic i-trophy" aria-hidden="true"></span></span><span class="action-title">Турнір тижня</span><span class="action-sub" id="homeTournamentPrize">Фонд 50 000 ₴</span></button>
+            <button type="button" class="action-tile" style="--tone:var(--info)" onclick="switchTab('leaderboard')"><span class="action-ic"><span class="ic i-bar-chart" aria-hidden="true"></span></span><span class="action-title">Рейтинг дня</span><span class="action-sub" id="evRank">Перше місце — 5 000 ₴</span></button>
+            <button type="button" class="action-tile" style="--tone:var(--pos)" onclick="switchTab('affiliate')"><span class="action-ic"><span class="ic i-handshake" aria-hidden="true"></span></span><span class="action-title">Запроси друга</span><span class="action-sub" id="evReferral">1% з кожної ставки</span></button>
+          </div>
+        </section>
         </div><!-- /home-col-main -->
 
         <div class="home-col-side">
-        <!-- Прогрес -->
-        <div class="section-header"><span>Твій прогрес</span></div>
-        <div class="panel progress-card lux-progress-card anim-cascade">
-          <div class="progress-row"><span>👑 VIP · <b id="homeVipLabel">—</b></span><span class="num" id="homeVipPct">0%</span></div>
-          <div class="progress"><div id="homeVipBar" class="progress-bar" style="width:0%;"></div></div>
-          <div class="progress-row"><span>🎫 Battle Pass</span><span class="num" id="homeBpPct">Lv0</span></div>
-          <div class="progress"><div id="homeBpBar" class="progress-bar is-special" style="width:0%;"></div></div>
-        </div>
-
+        <!-- Зимовий ярмарок (src/app/65-winter.js): з'являється сам за датами з shared/winter.js -->
+        <section id="winterCard" class="wn-card hidden" aria-label="Зимовий ярмарок"></section>
+        <!-- Щоденні місії з серією (src/app/57-missions.js): три місії доби, нагороди рахує сервер -->
+        <section id="missionsCard" class="panel missions-card hidden" aria-label="Щоденні місії"></section>
+        <!-- Рейтингові ліги (src/app/58-leagues.js) -->
+        <section id="leagueCard" class="panel hidden" aria-label="Рейтингові ліги"></section>
+        <!-- Mystery Box — тільки для нових гравців перші 24 год -->
+        <div id="mysteryBoxWidget" class="hidden" data-adult></div>
         <!-- Стрічка друзів -->
-        <div id="friendsFeedWidget" class="hidden anim-cascade panel"></div>
+        <div id="friendsFeedWidget" class="hidden panel"></div>
 
-        <!-- Казино зараз -->
-        <div class="section-header"><span>Зараз у SlotOK</span></div>
-        <div class="panel stat-trio anim-cascade">
-          <div class="stat"><div class="stat-val tn-pos" id="casinoOnlineCount">—</div><div class="stat-lbl">Онлайн</div></div>
-          <div class="stat"><div class="stat-val tn-accent" id="casinoTodayWins">—</div><div class="stat-lbl">Виграшів</div></div>
-          <div class="stat"><div class="stat-val tn-info" id="casinoTotalPlayers">—</div><div class="stat-lbl">Гравців</div></div>
-        </div>
-
-        <div class="panel anim-cascade">
-          <div class="panel-head"><h3 class="panel-title is-sm">Активність</h3></div>
+        <section class="panel home-now" aria-label="Зараз у SlotOK">
+          <div class="panel-head"><h3 class="panel-title is-sm">Зараз у SlotOK</h3><button type="button" class="link-btn" onclick="openChat()">До чату</button></div>
+          <div class="stat-trio">
+            <div class="stat"><div class="stat-val tn-pos" id="casinoOnlineCount">—</div><div class="stat-lbl">Онлайн</div></div>
+            <div class="stat"><div class="stat-val tn-info" id="homeFriendsOnline">0</div><div class="stat-lbl">Друзів онлайн</div></div>
+            <div class="stat"><div class="stat-val" id="casinoTotalPlayers">—</div><div class="stat-lbl">Гравців</div></div>
+          </div>
           <div id="activityFeed"></div>
-        </div>
+        </section>
 
-        <button type="button" class="panel panel-link anim-cascade" onclick="switchTab('stats')">
-          <span class="panel-head"><span class="panel-title is-sm">Графік балансу</span><span class="panel-action">30 ігор <span class="ic i-chevron-right" aria-hidden="true"></span></span></span>
-          <canvas id="miniBalanceChart" height="50" style="width:100%;display:block;"></canvas>
-        </button>
-
-        <button type="button" class="panel panel-link anim-cascade" onclick="openEventCalendar()">
-          <span class="panel-head"><span class="panel-title is-sm">📆 Календар подій</span><span class="badge is-special" id="nextEventLabel">Завантаження…</span></span>
+        <button type="button" class="panel panel-link home-cal" onclick="openEventCalendar()">
+          <span class="panel-head"><span class="panel-title is-sm"><span class="ic i-calendar" aria-hidden="true"></span>Календар подій</span><span class="badge is-special" id="nextEventLabel">Завантаження…</span></span>
           <span id="eventCalendarMini" class="event-mini"></span>
         </button>
 
-        <button type="button" class="panel panel-link anim-cascade" onclick="switchHomeTab('news',document.getElementById('htb-news'));switchNewsTab('changelog')">
+        <button type="button" class="panel panel-link home-upd" onclick="switchHomeTab('news',document.getElementById('htb-news'));switchNewsTab('changelog')">
           <span class="panel-head"><span class="panel-title is-sm">Останнє оновлення</span><span class="panel-action">Усі <span class="ic i-chevron-right" aria-hidden="true"></span></span></span>
           <span id="homeLastUpdate" class="panel-text">Завантаження…</span>
         </button>
@@ -471,25 +327,9 @@
       </div>
     </div>
 
-    <!-- ЛОБІ (CASINO v2) -->
+    <!-- КАТАЛОГ ІГОР: плитки малює src/app/68-catalog.js з shared/games.js -->
     <div id="tab-lobby" class="screen hidden">
       <h1 class="screen-title">Ігри</h1>
-
-      <!-- Картка гри перед стартом -->
-      <div id="casinoGameModal" class="game-open-modal modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="casinoGameModalTitle" onclick="if(event.target===this)closeCasinoModal()">
-        <div class="dialog game-open-dialog">
-          <div class="game-open-header">
-            <span id="casinoGameModalTitle" class="dialog-title"></span>
-            <button type="button" class="close-btn" onclick="closeCasinoModal()" aria-label="Закрити"><span class="ic i-close" aria-hidden="true"></span></button>
-          </div>
-          <div class="game-open-body">
-            <div id="casinoGameModalEmoji" class="game-open-emoji"></div>
-            <div id="casinoGameModalName" class="game-open-name"></div>
-            <div id="casinoGameModalMeta" class="game-open-meta"></div>
-            <button type="button" class="btn btn-primary btn-lg game-open-play" id="casinoGameModalPlayBtn">Грати</button>
-          </div>
-        </div>
-      </div>
 
       <!-- Пошук і фільтри — липкі над сіткою -->
       <div class="lobby-tools">
@@ -499,225 +339,32 @@
           <input class="game-search-input" id="lobbySearch" type="search" placeholder="Знайти гру…" autocomplete="off" oninput="searchGames(this.value)">
         </label>
         <div class="chips lobby-filters" role="toolbar" aria-label="Фільтри ігор">
-          <button type="button" class="chip game-sort-btn active" aria-pressed="true" onclick="lobbySetMode('all',this)">Усі</button>
-          <button type="button" class="chip game-sort-btn" aria-pressed="false" onclick="lobbySetMode('hot',this)"><span class="ic i-fire" aria-hidden="true"></span>Популярні</button>
-          <button type="button" class="chip game-sort-btn" aria-pressed="false" onclick="lobbySetMode('new',this)"><span class="ic i-sparkle" aria-hidden="true"></span>Нові</button>
-          <button type="button" class="chip game-sort-btn" aria-pressed="false" onclick="lobbySetMode('fav',this)"><span class="ic i-heart" aria-hidden="true"></span>Обрані</button>
+          <button type="button" class="chip game-sort-btn active" data-mode="all" aria-pressed="true" onclick="lobbySetMode('all',this)">Усі</button>
+          <button type="button" class="chip game-sort-btn" data-mode="people" aria-pressed="false" onclick="lobbySetMode('people',this)"><span class="ic i-users" aria-hidden="true"></span>З друзями</button>
+          <button type="button" class="chip game-sort-btn" data-mode="solo" aria-pressed="false" onclick="lobbySetMode('solo',this)"><span class="ic i-user" aria-hidden="true"></span>Соло</button>
+          <button type="button" class="chip game-sort-btn" data-mode="new" aria-pressed="false" onclick="lobbySetMode('new',this)"><span class="ic i-sparkle" aria-hidden="true"></span>Нові</button>
+          <button type="button" class="chip game-sort-btn" data-mode="fav" aria-pressed="false" onclick="lobbySetMode('fav',this)"><span class="ic i-heart" aria-hidden="true"></span>Обрані</button>
+          <button type="button" class="chip game-sort-btn adult-only" data-mode="casino" aria-pressed="false" onclick="lobbySetMode('casino',this)">Казино</button>
           <span class="chips-sep" aria-hidden="true"></span>
-          <button type="button" class="chip casino-cat-btn" aria-pressed="false" onclick="filterCasinoGames('slots',this)">Слоти</button>
-          <button type="button" class="chip casino-cat-btn" aria-pressed="false" onclick="filterCasinoGames('cards',this)">Карти</button>
-          <button type="button" class="chip casino-cat-btn" aria-pressed="false" onclick="filterCasinoGames('crash',this)">Множник</button>
-          <button type="button" class="chip casino-cat-btn" aria-pressed="false" onclick="filterCasinoGames('pvp',this)">PvP</button>
-          <button type="button" class="chip casino-cat-btn" aria-pressed="false" onclick="filterCasinoGames('mini',this)">Міні</button>
+          <button type="button" class="chip casino-cat-btn" data-cat="cards" aria-pressed="false" onclick="filterCasinoGames('cards',this)">Карти</button>
+          <button type="button" class="chip casino-cat-btn" data-cat="board" aria-pressed="false" onclick="filterCasinoGames('board',this)">Настільні</button>
+          <button type="button" class="chip casino-cat-btn" data-cat="party" aria-pressed="false" onclick="filterCasinoGames('party',this)">Вечірка</button>
+          <button type="button" class="chip casino-cat-btn" data-cat="crash" aria-pressed="false" onclick="filterCasinoGames('crash',this)">Множник</button>
+          <button type="button" class="chip casino-cat-btn" data-cat="slots" aria-pressed="false" onclick="filterCasinoGames('slots',this)">Слоти й колеса</button>
+          <button type="button" class="chip casino-cat-btn" data-cat="mini" aria-pressed="false" onclick="filterCasinoGames('mini',this)">Удача</button>
         </div>
       </div>
 
-      <!-- Нещодавно грав -->
-      <div id="recentGamesSection" style="display:none;">
-        <div class="section-header"><span>Нещодавно грав</span></div>
-        <div class="recent-games-scroll chips" id="recentGamesRow"></div>
-      </div>
+        <section class="shelf lobby-tables" data-tables aria-label="Столи чекають на гравців">
+          <div class="shelf-head"><h2 class="shelf-title">Столи чекають на гравців</h2><span class="shelf-nav"><button type="button" class="shelf-arr" onclick="shelfMove(this,-1)" aria-label="Назад"><span class="ic i-arrow-left" aria-hidden="true"></span></button><button type="button" class="shelf-arr" onclick="shelfMove(this,1)" aria-label="Далі"><span class="ic i-arrow-right" aria-hidden="true"></span></button></span></div>
+          <div class="shelf-track tables-track" role="list"></div>
+        </section>
 
-      <!-- Усі ігри -->
-      <div class="section-header"><span id="lobbyGridTitle">Усі ігри</span><span class="section-count num" id="lobbyGridCount"></span></div>
-      <div class="casino-grid-3" id="casinoGamesGrid" role="list">
-        <div class="casino-game-card" data-cat="pvp" role="listitem" tabindex="0" onclick="openGame('bingo')" onkeydown="if(event.key==='Enter')this.click()">
-          <span class="casino-badge-new is-pvp">10+</span><div class="casino-game-card-img"><span class="ic i-grid" aria-hidden="true"></span></div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Бінго</div><div class="casino-game-card-prov">До 30 гравців</div></div>
-        </div>
-        <div class="casino-game-card" data-cat="pvp" role="listitem" tabindex="0" onclick="openGame('quizbattle')" onkeydown="if(event.key==='Enter')this.click()">
-          <span class="casino-badge-new is-pvp">10+</span><div class="casino-game-card-img"><span class="ic i-brain" aria-hidden="true"></span></div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Вікторина-баттл</div><div class="casino-game-card-prov">До 40 гравців</div></div>
-        </div>
-        <div class="casino-game-card" data-cat="pvp" role="listitem" tabindex="0" onclick="openGame('royale')" onkeydown="if(event.key==='Enter')this.click()">
-          <span class="casino-badge-new is-pvp">10+</span><div class="casino-game-card-img"><span class="ic i-swords" aria-hidden="true"></span></div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Королівська битва</div><div class="casino-game-card-prov">До 40 гравців</div></div>
-        </div>
-        <div class="casino-game-card is-3d" data-cat="cards" role="listitem" tabindex="0" onclick="openGame('holdem')" onkeydown="if(event.key==='Enter')this.click()">
-          <span class="casino-badge-new">NEW</span><span class="badge-3d">3D</span><div class="casino-game-card-img"><span class="ic i-spade" aria-hidden="true"></span></div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Покер Hold'em</div><div class="casino-game-card-prov">2–6 гравців</div></div>
-        </div>
-        <div class="casino-game-card" data-cat="pvp" role="listitem" tabindex="0" onclick="openGame('eights')" onkeydown="if(event.key==='Enter')this.click()">
-          <span class="casino-badge-new is-pvp">NEW</span><div class="casino-game-card-img"><span class="ic i-cards" aria-hidden="true"></span></div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Вісімка</div><div class="casino-game-card-prov">2–4 гравці</div></div>
-        </div>
-        <div class="casino-game-card" data-cat="pvp" role="listitem" tabindex="0" onclick="openGame('durak')" onkeydown="if(event.key==='Enter')this.click()">
-          <span class="casino-badge-new is-pvp">NEW</span><div class="casino-game-card-img"><span class="ic i-cards" aria-hidden="true"></span></div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Дурень онлайн</div><div class="casino-game-card-prov">2–4 гравці</div></div>
-        </div>
-        <div class="casino-game-card" data-cat="pvp" role="listitem" tabindex="0" onclick="openGame('snowballs')" onkeydown="if(event.key==='Enter')this.click()">
-          <span class="casino-badge-new is-pvp">NEW</span><div class="casino-game-card-img"><span class="ic i-snowflake" aria-hidden="true"></span></div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Сніжки</div><div class="casino-game-card-prov">2–6 гравців</div></div>
-        </div>
-        <div class="casino-game-card" data-cat="pvp" role="listitem" tabindex="0" onclick="openGame('ludo')" onkeydown="if(event.key==='Enter')this.click()">
-          <span class="casino-badge-new is-pvp">NEW</span><div class="casino-game-card-img"><span class="ic i-dice" aria-hidden="true"></span></div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Лудо</div><div class="casino-game-card-prov">2–4 гравці</div></div>
-        </div>
-        <div class="casino-game-card" data-cat="crash" role="listitem" tabindex="0" onclick="openGame('livecrash')" onkeydown="if(event.key==='Enter')this.click()">
-          <span class="casino-badge-new">LIVE</span><div class="casino-game-card-img"><span class="ic i-rocket" aria-hidden="true"></span></div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Краш наживо</div><div class="casino-game-card-prov">Для всіх разом</div></div>
-        </div>
-        <div class="casino-game-card" data-cat="pvp" role="listitem" tabindex="0" onclick="openGame('minesweeper')" onkeydown="if(event.key==='Enter')this.click()">
-          <span class="casino-badge-new is-pvp">NEW</span><div class="casino-game-card-img"><span class="ic i-mine" aria-hidden="true"></span></div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Сапер</div><div class="casino-game-card-prov">Соло · дуель онлайн</div></div>
-        </div>
-        <div class="casino-game-card" data-cat="pvp" role="listitem" tabindex="0" onclick="openGame('battleship')" onkeydown="if(event.key==='Enter')this.click()">
-          <span class="casino-badge-new is-pvp">NEW</span><div class="casino-game-card-img"><span class="ic i-ship" aria-hidden="true"></span></div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Морський бій</div><div class="casino-game-card-prov">Бот · онлайн 1×1</div></div>
-        </div>
-        <div class="casino-game-card is-3d" data-cat="pvp" role="listitem" tabindex="0" onclick="openGame('fourrow')" onkeydown="if(event.key==='Enter')this.click()">
-          <span class="casino-badge-new is-pvp">NEW</span><span class="badge-3d">3D</span><div class="casino-game-card-img"><span class="ic i-grid" aria-hidden="true"></span></div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Чотири в ряд</div><div class="casino-game-card-prov">Онлайн 1×1 · ліга</div></div>
-        </div>
-        <div class="casino-game-card is-3d" data-cat="mini" role="listitem" tabindex="0" onclick="openGame('plinko3d')" onkeydown="if(event.key==='Enter')this.click()">
-          <span class="casino-badge-new">NEW</span><span class="badge-3d">3D</span><div class="casino-game-card-img"><span class="ic i-pegs" aria-hidden="true"></span></div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Plinko 3D</div><div class="casino-game-card-prov">Міні-гра</div></div>
-        </div>
-        <div class="casino-game-card is-3d" data-cat="slots" role="listitem" tabindex="0" onclick="openGame('wheel3d')" onkeydown="if(event.key==='Enter')this.click()">
-          <span class="casino-badge-new">NEW</span><span class="badge-3d">3D</span><div class="casino-game-card-img"><span class="ic i-wheel" aria-hidden="true"></span></div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Колесо удачі 3D</div><div class="casino-game-card-prov">Колесо</div></div>
-        </div>
-        <div class="casino-game-card is-3d" data-cat="cards" role="listitem" tabindex="0" onclick="openGame('craps')" onkeydown="if(event.key==='Enter')this.click()">
-          <span class="casino-badge-new">NEW</span><span class="badge-3d">3D</span><div class="casino-game-card-img"><span class="ic i-dice" aria-hidden="true"></span></div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Кубики 3D</div><div class="casino-game-card-prov">Кості</div></div>
-        </div>
-        <div class="casino-game-card is-3d" data-cat="slots" role="listitem" tabindex="0" onclick="openGame('slot5')" onkeydown="if(event.key==='Enter')this.click()">
-          <span class="casino-badge-new">NEW</span><span class="badge-3d">3D</span><div class="casino-game-card-img"><span class="ic i-cherry" aria-hidden="true"></span></div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Слот 5×3</div><div class="casino-game-card-prov">Слот</div></div>
-        </div>
-        <div class="casino-game-card is-3d" data-cat="mini" role="listitem" tabindex="0" onclick="openGame('match3')" onkeydown="if(event.key==='Enter')this.click()">
-          <span class="casino-badge-new">NEW</span><span class="badge-3d">3D</span><div class="casino-game-card-img"><span class="ic i-gem" aria-hidden="true"></span></div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Три в ряд</div><div class="casino-game-card-prov">Каскади</div></div>
-        </div>
-        <div class="casino-game-card" data-cat="slots" role="listitem" tabindex="0" onclick="openGame('slots')" onkeydown="if(event.key==='Enter')this.click()">
-          <span class="casino-badge-hot">HOT</span><div class="casino-game-card-img">🎰</div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Classic 777</div><div class="casino-game-card-prov">Слот</div></div>
-        </div>
-        <div class="casino-game-card" data-cat="slots" role="listitem" tabindex="0" onclick="openGame('diamond')" onkeydown="if(event.key==='Enter')this.click()">
-          <span class="casino-badge-new">NEW</span><div class="casino-game-card-img">💎</div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Diamond Rush</div><div class="casino-game-card-prov">Слот</div></div>
-        </div>
-        <div class="casino-game-card" data-cat="crash" role="listitem" tabindex="0" onclick="openGame('crash')" onkeydown="if(event.key==='Enter')this.click()">
-          <span class="casino-badge-hot">HOT</span><div class="casino-game-card-img">🚀</div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Crash</div><div class="casino-game-card-prov">Множник</div></div>
-        </div>
-        <div class="casino-game-card" data-cat="mini" role="listitem" tabindex="0" onclick="openGame('mines')" onkeydown="if(event.key==='Enter')this.click()">
-          <span class="casino-badge-hot">HOT</span><div class="casino-game-card-img">💣</div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Mines</div><div class="casino-game-card-prov">Міні-гра</div></div>
-        </div>
-        <div class="casino-game-card" data-cat="cards" role="listitem" tabindex="0" onclick="openGame('blackjack')" onkeydown="if(event.key==='Enter')this.click()">
-          <span class="casino-badge-new">NEW</span><div class="casino-game-card-img">🃏</div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Blackjack</div><div class="casino-game-card-prov">Карти</div></div>
-        </div>
-        <div class="casino-game-card" data-cat="mini" role="listitem" tabindex="0" onclick="openGame('plinko')" onkeydown="if(event.key==='Enter')this.click()">
-          <span class="casino-badge-new">NEW</span><div class="casino-game-card-img">🔻</div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Plinko</div><div class="casino-game-card-prov">Міні-гра</div></div>
-        </div>
-        <div class="casino-game-card" data-cat="mini" role="listitem" tabindex="0" onclick="openGame('dice')" onkeydown="if(event.key==='Enter')this.click()">
-          <span class="casino-badge-new">NEW</span><div class="casino-game-card-img">🎲</div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Dice Roll</div><div class="casino-game-card-prov">Міні-гра</div></div>
-        </div>
-        <div class="casino-game-card" data-cat="slots" role="listitem" tabindex="0" onclick="openGame('fortune')" onkeydown="if(event.key==='Enter')this.click()">
-          <div class="casino-game-card-img">🎡</div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Колесо Фортуни</div><div class="casino-game-card-prov">Слот</div></div>
-        </div>
-        <div class="casino-game-card" data-cat="cards" role="listitem" tabindex="0" onclick="openGame('poker')" onkeydown="if(event.key==='Enter')this.click()">
-          <div class="casino-game-card-img">♠️</div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Video Poker</div><div class="casino-game-card-prov">Карти</div></div>
-        </div>
-        <div class="casino-game-card" data-cat="mini" role="listitem" tabindex="0" onclick="openGame('hilo')" onkeydown="if(event.key==='Enter')this.click()">
-          <div class="casino-game-card-img">🃏</div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Hi-Lo Cards</div><div class="casino-game-card-prov">Міні-гра</div></div>
-        </div>
-        <div class="casino-game-card" data-cat="slots" role="listitem" tabindex="0" onclick="openGame('scratch')" onkeydown="if(event.key==='Enter')this.click()">
-          <div class="casino-game-card-img">🎟️</div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Скретч</div><div class="casino-game-card-prov">Слот</div></div>
-        </div>
-        <div class="casino-game-card" data-cat="mini" role="listitem" tabindex="0" onclick="openGame('limbo')" onkeydown="if(event.key==='Enter')this.click()">
-          <div class="casino-game-card-img">🎯</div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Limbo</div><div class="casino-game-card-prov">Міні-гра</div></div>
-        </div>
-        <div class="casino-game-card" data-cat="crash" role="listitem" tabindex="0" onclick="openGame('tower')" onkeydown="if(event.key==='Enter')this.click()">
-          <span class="casino-badge-hot">HOT</span><div class="casino-game-card-img">🗼</div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Tower Climb</div><div class="casino-game-card-prov">Множник</div></div>
-        </div>
-        <div class="casino-game-card" data-cat="slots" role="listitem" tabindex="0" onclick="openGame('roulette')" onkeydown="if(event.key==='Enter')this.click()">
-          <span class="casino-badge-new">LIVE</span><div class="casino-game-card-img">🎡</div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Колеса удачі</div><div class="casino-game-card-prov">5 коліс для всіх разом</div></div>
-        </div>
-        <div class="casino-game-card" data-cat="cards" role="listitem" tabindex="0" onclick="openGame('keno')" onkeydown="if(event.key==='Enter')this.click()">
-          <div class="casino-game-card-img">🔢</div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Keno</div><div class="casino-game-card-prov">Карти</div></div>
-        </div>
-        <div class="casino-game-card" data-cat="mini" role="listitem" tabindex="0" onclick="openGame('monopoly')" onkeydown="if(event.key==='Enter')this.click()">
-          <span class="casino-badge-hot">HOT</span><div class="casino-game-card-img">🎩</div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Магнат</div><div class="casino-game-card-prov">Міні-гра</div></div>
-        </div>
-        <div class="casino-game-card" data-cat="cards" role="listitem" tabindex="0" onclick="openGame('cardgame')" onkeydown="if(event.key==='Enter')this.click()">
-          <span class="casino-badge-new">NEW</span><div class="casino-game-card-img">🃏</div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Карти (Дурень)</div><div class="casino-game-card-prov">Карти</div></div>
-        </div>
-        <div class="casino-game-card" data-cat="mini" role="listitem" tabindex="0" onclick="openGame('chests')" onkeydown="if(event.key==='Enter')this.click()">
-          <div class="casino-game-card-img">📦</div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Magic Chests</div><div class="casino-game-card-prov">Міні-гра</div></div>
-        </div>
-        <div class="casino-game-card" data-cat="pvp" role="listitem" tabindex="0" onclick="switchTab('coinflip')" onkeydown="if(event.key==='Enter')this.click()">
-          <span class="casino-badge-new is-pvp">PvP</span><div class="casino-game-card-img">🪙</div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Coinflip</div><div class="casino-game-card-prov">PvP-дуель</div></div>
-        </div>
-        <div class="casino-game-card" data-cat="pvp" role="listitem" tabindex="0" onclick="switchTab('rps')" onkeydown="if(event.key==='Enter')this.click()">
-          <span class="casino-badge-new is-pvp">PvP</span><div class="casino-game-card-img">✊</div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Камінь-Ножиці</div><div class="casino-game-card-prov">PvP-дуель</div></div>
-        </div>
-        <div class="casino-game-card" data-cat="pvp" role="listitem" tabindex="0" onclick="switchTab('predict')" onkeydown="if(event.key==='Enter')this.click()">
-          <span class="casino-badge-new is-pvp">PvP</span><div class="casino-game-card-img">🔮</div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Prediction Duel</div><div class="casino-game-card-prov">PvP-дуель</div></div>
-        </div>
-        <div class="casino-game-card" data-cat="crash" role="listitem" tabindex="0" onclick="openGame('double')" onkeydown="if(event.key==='Enter')this.click()">
-          <span class="casino-badge-new">NEW</span><div class="casino-game-card-img">🎰</div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Double</div><div class="casino-game-card-prov">Множник</div></div>
-        </div>
-        <div class="casino-game-card" data-cat="crash" role="listitem" tabindex="0" onclick="openGame('dragon')" onkeydown="if(event.key==='Enter')this.click()">
-          <span class="casino-badge-new">NEW</span><div class="casino-game-card-img">🐉</div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Dragon Tower</div><div class="casino-game-card-prov">Множник</div></div>
-        </div>
-        <div class="casino-game-card" data-cat="mini" role="listitem" tabindex="0" onclick="openGame('sicbo')" onkeydown="if(event.key==='Enter')this.click()">
-          <span class="casino-badge-new">NEW</span><div class="casino-game-card-img">🎲</div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Sic Bo</div><div class="casino-game-card-prov">Міні-гра</div></div>
-        </div>
-        <div class="casino-game-card" data-cat="cards" role="listitem" tabindex="0" onclick="openGame('cardwar')" onkeydown="if(event.key==='Enter')this.click()">
-          <span class="casino-badge-new">NEW</span><div class="casino-game-card-img">⚔️</div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Card War</div><div class="casino-game-card-prov">Карти</div></div>
-        </div>
-        <div class="casino-game-card" data-cat="cards" role="listitem" tabindex="0" onclick="openGame('chess')" onkeydown="if(event.key==='Enter')this.click()">
-          <span class="casino-badge-new">NEW</span><div class="casino-game-card-img">♟️</div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Шахи</div><div class="casino-game-card-prov">Карти</div></div>
-        </div>
-        <div class="casino-game-card" data-cat="crash" role="listitem" tabindex="0" onclick="switchTab('balloon')" onkeydown="if(event.key==='Enter')this.click()">
-          <span class="casino-badge-new">NEW</span><div class="casino-game-card-img">🎈</div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Balloon Pop</div><div class="casino-game-card-prov">Множник</div></div>
-        </div>
-        <div class="casino-game-card" data-cat="mini" role="listitem" tabindex="0" onclick="switchTab('russianroulette')" onkeydown="if(event.key==='Enter')this.click()">
-          <span class="casino-badge-new">NEW</span><div class="casino-game-card-img">🔫</div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Рулетка Ризику</div><div class="casino-game-card-prov">Міні-гра</div></div>
-        </div>
-        <div class="casino-game-card" data-cat="pvp" role="listitem" tabindex="0" onclick="switchTab('quiz')" onkeydown="if(event.key==='Enter')this.click()">
-          <span class="casino-badge-new">NEW</span><div class="casino-game-card-img">🧠</div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Quiz Battle</div><div class="casino-game-card-prov">PvP-дуель</div></div>
-        </div>
-        <div class="casino-game-card" data-cat="mini" role="listitem" tabindex="0" onclick="switchTab('horseracing')" onkeydown="if(event.key==='Enter')this.click()">
-          <span class="casino-badge-new">NEW</span><div class="casino-game-card-img">🏇</div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Horse Racing</div><div class="casino-game-card-prov">Міні-гра</div></div>
-        </div>
-        <div class="casino-game-card" data-cat="mini" role="listitem" tabindex="0" onclick="switchTab('colorbet')" onkeydown="if(event.key==='Enter')this.click()">
-          <span class="casino-badge-new">NEW</span><div class="casino-game-card-img">🎨</div>
-          <div class="casino-game-card-info"><div class="casino-game-card-name">Color Bet</div><div class="casino-game-card-prov">Міні-гра</div></div>
-        </div>
-      </div>
+      <div id="lobbyGrid"></div>
       <div class="empty-state hidden" id="lobbyEmpty">
         <span class="ic i-search" aria-hidden="true"></span>
-        <div class="empty-state-title">Нічого не знайдено</div>
-        <div>Спробуй іншу назву або скинь фільтри.</div>
+        <div class="empty-state-title"></div>
+        <div class="empty-state-text"></div>
         <button type="button" class="btn btn-secondary btn-inline" onclick="lobbyReset()">Скинути фільтри</button>
       </div>
 
@@ -2013,7 +1660,7 @@
         <div class="ks-panel-body">
           <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;">
             <div style="position:relative;flex-shrink:0;">
-              <div id="currentAvatar" data-pa="@me" onclick="document.getElementById('avatarInput').click()"
+              <div id="currentAvatar" data-my-avatar data-pa="@me" onclick="document.getElementById('avatarInput').click()"
                 style="width:64px;height:64px;border-radius:var(--r-lg);background:var(--ks-surface-3);border:1px solid var(--ks-line-2);display:flex;align-items:center;justify-content:center;font-size:30px;cursor:pointer;overflow:hidden;">👤</div>
               <div onclick="document.getElementById('avatarInput').click()"
                 style="position:absolute;bottom:-4px;right:-4px;width:24px;height:24px;background:var(--ks-acc);border-radius:var(--r-md);display:flex;align-items:center;justify-content:center;cursor:pointer;border:2px solid var(--ks-surface);color:var(--on-accent);">
@@ -2155,12 +1802,15 @@
 
       <div class="section-header"><span>Система</span></div>
       <nav class="list menu-group" aria-label="Система">
+          <button type="button" class="list-row menu-item" onclick="switchTab('profile')"><span class="menu-ic"><span class="ic i-user" aria-hidden="true"></span></span><span class="list-row-main"><span class="list-row-title">Профіль</span></span><span class="ic i-chevron-right list-row-end" aria-hidden="true"></span></button>
+          <button type="button" class="list-row menu-item" onclick="switchTab('notifications')"><span class="menu-ic"><span class="ic i-bell" aria-hidden="true"></span></span><span class="list-row-main"><span class="list-row-title">Сповіщення</span></span><span class="ic i-chevron-right list-row-end" aria-hidden="true"></span></button>
           <button type="button" class="list-row menu-item" onclick="switchTab('settings')"><span class="menu-ic">⚙️</span><span class="list-row-main"><span class="list-row-title">Налаштування</span><span class="list-row-sub">Тема, звук, сповіщення</span></span><span class="ic i-chevron-right list-row-end" aria-hidden="true"></span></button>
           <button type="button" class="list-row menu-item" onclick="openRulesModal()"><span class="menu-ic">📜</span><span class="list-row-main"><span class="list-row-title">Правила та політика</span></span><span class="ic i-chevron-right list-row-end" aria-hidden="true"></span></button>
           <button type="button" class="list-row menu-item" onclick="installPWA()"><span class="menu-ic">📱</span><span class="list-row-main"><span class="list-row-title">Встановити застосунок</span></span><span class="ic i-chevron-right list-row-end" aria-hidden="true"></span></button>
       </nav>
       <div class="section-header"><span>Спілкування</span></div>
       <nav class="list menu-group" aria-label="Спілкування">
+          <button type="button" class="list-row menu-item" onclick="openChat()"><span class="menu-ic"><span class="ic i-chat" aria-hidden="true"></span></span><span class="list-row-main"><span class="list-row-title">Глобальний чат</span></span><span class="ic i-chevron-right list-row-end" aria-hidden="true"></span></button>
           <button type="button" class="list-row menu-item" onclick="switchTab('pm')"><span class="menu-ic">✉️</span><span class="list-row-main"><span class="list-row-title">Приватні повідомлення</span></span> <span id="pmBadge" class="tab-badge hidden">!</span><span class="ic i-chevron-right list-row-end" aria-hidden="true"></span></button>
           <button type="button" class="list-row menu-item" onclick="switchTab('friends');friendsRender()"><span class="menu-ic">🤝</span><span class="list-row-main"><span class="list-row-title">Друзі</span><span class="list-row-sub">Запити, запрошення за стіл</span></span><span class="badge is-accent friends-badge hidden"></span><span class="ic i-chevron-right list-row-end" aria-hidden="true"></span></button>
           <button type="button" class="list-row menu-item" onclick="switchTab('clans')"><span class="menu-ic">🛡️</span><span class="list-row-main"><span class="list-row-title">Клани</span></span><span class="ic i-chevron-right list-row-end" aria-hidden="true"></span></button>
@@ -3842,12 +3492,12 @@
         <p class="auth-lead">Покер, колеса й Краш наживо, Бінго на 10+ гравців, дуелі 1 на 1 — і все на ігрових гривнях.</p>
 
         <div class="auth-show" aria-hidden="true">
-          <div class="auth-show-card" style="--i:0"><span class="ic i-spade"></span><b>Покер 3D</b><small>2–6 гравців</small></div>
-          <div class="auth-show-card" style="--i:1"><span class="ic i-rocket"></span><b>Краш наживо</b><small>один політ на всіх</small></div>
-          <div class="auth-show-card" style="--i:2"><span class="ic i-wheel"></span><b>Колеса</b><small>кожні 5–60 хв</small></div>
-          <div class="auth-show-card" style="--i:3"><span class="ic i-ticket"></span><b>Бінго</b><small>10+ гравців</small></div>
-          <div class="auth-show-card" style="--i:4"><span class="ic i-mine"></span><b>Сапер</b><small>соло й онлайн</small></div>
-          <div class="auth-show-card" style="--i:5"><span class="ic i-ship"></span><b>Морський бій</b><small>1 на 1</small></div>
+          <div class="auth-show-card" style="--i:0"><img src="/covers/snowballs.svg" alt="" width="300" height="400" decoding="async"><b>Сніжки</b><small>2–6 гравців</small></div>
+          <div class="auth-show-card" style="--i:1"><img src="/covers/durak.svg" alt="" width="300" height="400" decoding="async"><b>Дурень онлайн</b><small>2–4 гравці</small></div>
+          <div class="auth-show-card" style="--i:2"><img src="/covers/battleship.svg" alt="" width="300" height="400" decoding="async"><b>Морський бій</b><small>1 на 1</small></div>
+          <div class="auth-show-card" style="--i:3"><img src="/covers/quizbattle.svg" alt="" width="300" height="400" decoding="async"><b>Вікторина-баттл</b><small>до 40 гравців</small></div>
+          <div class="auth-show-card" style="--i:4"><img src="/covers/chess.svg" alt="" width="300" height="400" decoding="async"><b>Шахи</b><small>бот і онлайн</small></div>
+          <div class="auth-show-card" style="--i:5"><img src="/covers/minesweeper.svg" alt="" width="300" height="400" decoding="async"><b>Сапер</b><small>соло й онлайн</small></div>
         </div>
 
         <div class="auth-live" role="status">
@@ -4164,15 +3814,24 @@
   </div>
 
   <nav class="bottom-nav" aria-label="Основна навігація">
-    <button type="button" class="nav-item" onclick="switchTab('home', this)"><span class="ic i-home nav-ic" aria-hidden="true"></span><span class="nav-label">Головна</span></button>
-    <button type="button" class="nav-item" onclick="switchTab('lobby', this)"><span class="ic i-slot nav-ic" aria-hidden="true"></span><span class="nav-label">Ігри</span></button>
-    <button type="button" class="nav-item" onclick="switchTab('cashier', this)"><span class="ic i-wallet nav-ic" aria-hidden="true"></span><span class="nav-label">Гаманець</span></button>
-    <button type="button" class="nav-item" onclick="switchTab('notifications', this)">
-      <span class="ic i-bell nav-ic" aria-hidden="true"></span><span class="nav-label">Сповіщення</span>
-      <span id="notifNavBadge" class="nav-notif-dot hidden" aria-label="Є нові"></span>
-    </button>
-    <button type="button" class="nav-item" onclick="switchTab('profile', this)"><span class="ic i-user nav-ic" aria-hidden="true"></span><span class="nav-label">Профіль</span></button>
-    <button type="button" class="nav-item" onclick="switchTab('more', this)"><span class="ic i-menu nav-ic" aria-hidden="true"></span><span class="nav-label">Ще</span></button>
+    <button type="button" class="nav-item" data-nav="home" onclick="switchTab('home')"><span class="ic i-home nav-ic" aria-hidden="true"></span><span class="nav-label">Головна</span></button>
+    <button type="button" class="nav-item" data-nav="lobby" onclick="switchTab('lobby')"><span class="ic i-game-pad nav-ic" aria-hidden="true"></span><span class="nav-label">Ігри</span></button>
+    <button type="button" class="nav-item" data-nav="friends" onclick="switchTab('friends')"><span class="ic i-users nav-ic" aria-hidden="true"></span><span class="nav-label">Друзі</span><span class="friends-badge nav-badge hidden">0</span></button>
+    <button type="button" class="nav-item" data-nav="cashier" onclick="switchTab('cashier')"><span class="ic i-wallet nav-ic" aria-hidden="true"></span><span class="nav-label">Гаманець</span></button>
+    <!-- Лише на широкій бічній панелі (від 1200px) -->
+    <div class="nav-extra">
+      <div class="nav-group">Спільнота</div>
+      <button type="button" class="nav-item" data-nav="chat" onclick="openChat()"><span class="ic i-chat nav-ic" aria-hidden="true"></span><span class="nav-label">Чат</span></button>
+      <button type="button" class="nav-item" data-nav="clans" onclick="switchTab('clans')"><span class="ic i-shield nav-ic" aria-hidden="true"></span><span class="nav-label">Клани</span></button>
+      <button type="button" class="nav-item" data-nav="leagues" onclick="openLeagues()"><span class="ic i-medal nav-ic" aria-hidden="true"></span><span class="nav-label">Ліги</span></button>
+      <button type="button" class="nav-item" data-nav="leaderboard" onclick="switchTab('leaderboard')"><span class="ic i-bar-chart nav-ic" aria-hidden="true"></span><span class="nav-label">Рейтинги</span></button>
+      <button type="button" class="nav-item" data-nav="tournaments" onclick="switchTab('tournaments')"><span class="ic i-trophy nav-ic" aria-hidden="true"></span><span class="nav-label">Турніри</span></button>
+      <div class="nav-group">Нагороди</div>
+      <button type="button" class="nav-item" data-nav="battlepass" onclick="switchTab('battlepass')"><span class="ic i-ticket nav-ic" aria-hidden="true"></span><span class="nav-label">Battle Pass</span></button>
+      <button type="button" class="nav-item" data-nav="vip" onclick="switchTab('vip')"><span class="ic i-crown nav-ic" aria-hidden="true"></span><span class="nav-label">VIP-клуб</span></button>
+      <button type="button" class="nav-item" data-nav="slotiky" onclick="switchTab('slotiky')"><span class="ic i-shopping-bag nav-ic" aria-hidden="true"></span><span class="nav-label">Магазин</span></button>
+    </div>
+    <button type="button" class="nav-item" data-nav="more" onclick="switchTab('more')"><span class="ic i-menu nav-ic" aria-hidden="true"></span><span class="nav-label">Ще</span></button>
   </nav>
 
     <!-- ═══════════════════════════════════ -->
@@ -5086,6 +4745,8 @@
   <script defer src="shared/winter.js"></script>
   <!-- Рейтингові ліги (ігри, ліги, сезон) — той самий файл читає сервер (lib/leagues.js) -->
   <script defer src="shared/leagues.js"></script>
+  <!-- Каталог ігор: назви, полиці, позначки -->
+  <script defer src="shared/games.js"></script>
   <!-- Main app -->
   <!-- База в браузері: шляхи й сортування — shared/tree.js, клієнт — db-client.js -->
   <script defer src="shared/tree.js"></script>

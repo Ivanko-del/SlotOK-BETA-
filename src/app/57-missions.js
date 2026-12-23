@@ -31,7 +31,7 @@ function openMissions() {
 // Видима Головна (сама картка може бути прихована, поки немає даних) + відкрита вкладка браузера + є вхід.
 function missionsVisible() {
   const el = missionsEl();
-  return !!(currentUser && !_ms.off && el && document.visibilityState === 'visible' && el.parentElement && el.parentElement.offsetParent !== null);
+  return !!(currentUser && !_ms.off && el && document.visibilityState === 'visible' && homeShown());
 }
 
 function missionsDetach() {

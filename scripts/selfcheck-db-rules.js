@@ -343,6 +343,10 @@ async function rooms(ns, alice, bob, anon) {
   assert.strictEqual(await alice.get("rooms/rps/r1"), OK, "лобі кімнат видно");
   assert.strictEqual(await alice.put("rooms/rps/r1/status", "finished"), NO, "кімнату міняє лише сервер");
   assert.strictEqual(await alice.post("rooms/rps", { status: "waiting" }), NO, "фальшиву кімнату не створити");
+  await admin.put("tables_open/all/r1", { game: "rps", status: "waiting" });
+  assert.strictEqual(await alice.get("tables_open/all"), OK, "відкриті столи видно всім, хто ввійшов");
+  assert.strictEqual(await anon.get("tables_open/all"), NO);
+  assert.strictEqual(await alice.put("tables_open/all/r1/status", "playing"), NO, "список столів веде сервер");
   assert.strictEqual(await alice.get("room_private/r1/alice"), OK, "своє приватне видно");
   assert.strictEqual(await bob.get("room_private/r1/alice"), NO, "чуже приватне — ні");
   assert.strictEqual(await anon.get("room_private/r1/alice"), NO);

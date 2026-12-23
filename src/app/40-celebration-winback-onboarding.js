@@ -166,10 +166,10 @@ async function claimWelcomeBackBonus(bonus) {
 // ╚══════════════════════════════════════════════════════════════╝
 
 const ONBOARDING_STEPS = [
-  { selector: '.nav-item[onclick*="lobby"]', title: '🎰 Тут всі ігри', text: 'Понад 40 ігор. Казино — з 18 років, решта — для всіх. Обирай будь-яку і починай грати!' },
-  { selector: '.nav-item[onclick*="cashier"]', title: '<span class="ic i-wallet" aria-hidden="true"></span> Гаманець', text: 'Тут ігровий баланс, донат на підтримку проєкту, кешбек і твоя картка — її вигляд можна змінити, скінів понад сотню.' },
-  { selector: '#homeStatVip', title: '💎 VIP та бонуси', text: 'Щоденний бонус росте з кожним днем поспіль. Не пропускай візити!' },
-  { selector: '.nav-item[onclick*="profile"]', title: '👤 Твій профіль', text: 'Статистика в реальному часі, досягнення і налаштування — все тут.' },
+  { selector: '.nav-item[data-nav="lobby"]', title: '🎮 Тут усі ігри', text: 'Понад 50 ігор. Казино — з 18 років, решта — для всіх. Обирай будь-яку і починай грати!' },
+  { selector: '.nav-item[data-nav="cashier"]', title: '<span class="ic i-wallet" aria-hidden="true"></span> Гаманець', text: 'Тут ігровий баланс, донат на підтримку проєкту, кешбек і твоя картка — її вигляд можна змінити, скінів понад сотню.' },
+  { selector: '#playerCard', title: '💎 Твій прогрес', text: 'VIP-рівень, Battle Pass і серія днів. Щоденний бонус росте з кожним днем поспіль.' },
+  { selector: '.hdr-ava', title: '👤 Твій профіль', text: 'Статистика в реальному часі, досягнення і налаштування — все тут.' },
 ];
 let _onboardStepIdx = 0;
 
@@ -202,6 +202,7 @@ function showOnboardStep() {
   const target = document.querySelector(step.selector);
   if(!target) { _onboardStepIdx++; showOnboardStep(); return; }
 
+  target.scrollIntoView({ block: 'nearest', behavior: 'instant' });
   const rect = target.getBoundingClientRect();
   const spotlight = document.createElement('div');
   spotlight.id = 'onboardSpotlight';
@@ -253,12 +254,11 @@ function renderMysteryBoxWidget() {
   if(!canClaimMysteryBox()) { el.innerHTML = ''; el.classList.add('hidden'); return; }
   el.classList.remove('hidden');
   el.innerHTML = `
-    <div class="mystery-box-card anim-press" onclick="openMysteryBox()">
-      <div class="mystery-box-icon">🎁</div>
-      <div style="font-family:var(--font-display);font-weight:900;color:var(--special);font-size:15px;margin-top:8px;">MYSTERY BOX</div>
-      <div style="font-size:11px;color:var(--fg-3);margin-top:4px;">Ексклюзивно для нових гравців · 24 години</div>
-      <div style="font-size:10px;color:var(--fg-3);margin-top:6px;">Натисни щоб відкрити 🔓</div>
-    </div>`;
+    <button type="button" class="callout" style="--tone-rgb:var(--special-rgb)" onclick="openMysteryBox()">
+      <span class="callout-ic"><span class="ic i-package" aria-hidden="true"></span></span>
+      <span class="callout-body"><span class="callout-title">Mystery Box</span><span class="callout-sub">Ексклюзивно для нових гравців · 24 години</span></span>
+      <span class="ic i-chevron-right callout-go" aria-hidden="true"></span>
+    </button>`;
 }
 
 function openMysteryBox() {

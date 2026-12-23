@@ -675,6 +675,10 @@
         ]
       }
     },
+    "tables_open": {
+      ".read": "auth != null",
+      ".write": false
+    },
     "missions": {
       ".read": false,
       ".write": false,

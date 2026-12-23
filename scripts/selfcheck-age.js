@@ -22,10 +22,17 @@ const root = path.join(__dirname, "..");
   const both = A.TEEN_GAMES.filter((g) => A.ADULT_GAMES.includes(g));
   assert.deepStrictEqual(both, [], "гра не може бути в обох списках");
   const known = new Set([...A.TEEN_GAMES, ...A.ADULT_GAMES]);
+  // Каталог: кожна гра має вікову позначку, полицю, обидві обкладинки й екран.
+  const { GAMES, GAME_CATS } = require("../shared/games");
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
-  const cards = [...html.matchAll(/class="(?:casino-game-card|game-thumb)[^>]*onclick="(?:openGame|switchTab)\('([\w-]+)'/g)].map((m) => m[1]);
-  assert.ok(cards.length > 50, "картки ігор знайдено");
-  for (const g of cards) assert.ok(known.has(g), `гра ${g} без вікової позначки в shared/age.js`);
+  assert.ok(GAMES.length > 50, "каталог ігор на місці");
+  assert.strictEqual(new Set(GAMES.map((g) => g.id)).size, GAMES.length, "гра в каталозі двічі");
+  for (const { id, cat } of GAMES) {
+    assert.ok(known.has(id), `гра ${id} без вікової позначки в shared/age.js`);
+    assert.ok(GAME_CATS[cat], `гра ${id}: невідома полиця ${cat}`);
+    assert.ok(html.includes(`id="tab-${id}"`), `гра ${id} без екрана в index.html`);
+    for (const f of [`${id}.svg`, `${id}-wide.svg`]) assert.ok(fs.existsSync(path.join(root, "covers", f)), `немає обкладинки covers/${f}`);
+  }
   for (const g of Object.keys(require("../lib/room-games").ROOM_GAMES)) assert.ok(known.has(g), `кімната ${g} без вікової позначки`);
   for (const g of Object.keys(require("../lib/games").GAMES)) assert.ok(A.isAdultGame(g), `${g} (api/play) має бути з 18`);
   for (const g of Object.keys(require("../lib/sessions").SESSION_GAMES)) assert.ok(A.isAdultGame(g), `${g} (api/round) має бути з 18`);

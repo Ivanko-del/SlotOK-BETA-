@@ -30,8 +30,8 @@ body.lp {
   background: var(--surface-1); border: var(--bw) solid var(--fg); border-radius: var(--r-xl);
   box-shadow: 6px 6px 0 0 rgb(var(--accent-rgb) / .75);
 }
-.lp-hero-ic { width: 48px; height: 48px; color: var(--accent); margin-bottom: var(--sp-3); }
-.lp-hero h1 { font-size: var(--fs-3xl); line-height: 1.05; margin: 0 0 var(--sp-3); }
+.lp-cover { display: block; max-width: none; width: calc(100% + 2 * var(--sp-5)); height: auto; aspect-ratio: 960 / 320; object-fit: cover; margin: calc(-1 * var(--sp-6)) calc(-1 * var(--sp-5)) var(--sp-5); border-bottom: var(--bw) solid var(--ink-shadow); border-radius: calc(var(--r-xl) - 2px) calc(var(--r-xl) - 2px) 0 0; }
+.lp-hero h1 { font-size: clamp(1.25rem, 6.2vw, var(--fs-3xl)); line-height: 1.05; margin: 0 0 var(--sp-3); overflow-wrap: anywhere; }
 .lp-lead { font-size: var(--fs-lg); color: var(--fg-2); margin: 0 0 var(--sp-5); line-height: var(--lh-body); }
 .lp-cta { width: auto; margin: 0; display: inline-flex; align-items: center; gap: var(--sp-2); padding: 0 var(--sp-6); text-decoration: none; }
 .lp-cta .ic { width: 20px; height: 20px; }

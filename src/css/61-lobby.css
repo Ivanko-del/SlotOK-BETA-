@@ -1,8 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════
-   ЛОББІ (#tab-lobby): липкий пошук + один ряд фільтрів → сітка ігор.
-   Від відкриття сайту до раунду: «Ігри» → картка гри → гра (2 дії).
-   Відтінок плитки задає категорія (data-cat), щоб сітку було легко
-   «читати» кольором, а не лише текстом.
+   КАТАЛОГ (#tab-lobby) і все, що показує ігри: плитка з обкладинкою
+   (.game-tile), полиця (.shelf), картка живого столу (.table-card).
+   Розмітку малює src/app/68-catalog.js, обкладинки — covers/*.svg.
    ═══════════════════════════════════════════════════════════════════ */
 
 .screen-title {
@@ -26,98 +25,128 @@
 .section-count { margin-left: var(--sp-2); color: var(--fg-4); letter-spacing: 0; }
 .section-header .section-count { order: 3; }
 
-/* ── Сітка ігор ─────────────────────────────────────────────────── */
-.casino-grid-3 {
-  display: grid; gap: var(--sp-3);
-  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-  margin-bottom: var(--stack);
+/* ── Плитка гри ─────────────────────────────────────────────────── */
+.game-tile { position: relative; min-width: 0; }
+.gt-open {
+  position: relative; display: grid; justify-items: start; align-content: start; gap: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; text-align: left;
+  --btn-bg: transparent; --btn-bd: transparent; --btn-sh: none; border: 0; border-radius: var(--r-lg);
 }
-@media (min-width: 600px) { .casino-grid-3 { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); } }
-@media (min-width: 1200px) { .casino-grid-3 { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--sp-4); } }
-
-.casino-game-card {
-  --tone: var(--accent); --tone-rgb: var(--accent-rgb);
-  position: relative; display: flex; flex-direction: column; min-width: 0;
-  background: var(--surface-1); border: var(--bw) solid var(--line); border-radius: var(--r-lg);
-  overflow: hidden; cursor: pointer;
-  transition: transform var(--dur-1) var(--ease-out), box-shadow var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out);
+.gt-cover {
+  position: relative; display: block; width: 100%; aspect-ratio: 300 / 316; margin-bottom: var(--sp-2); overflow: hidden;
+  background: var(--surface-3); border: var(--bw) solid var(--ink-shadow); border-radius: var(--r-lg); box-shadow: var(--sh-1);
+  transition: transform var(--dur-1) var(--ease-out), box-shadow var(--dur-1) var(--ease-out);
 }
-.casino-game-card[data-cat="slots"] { --tone: var(--accent); --tone-rgb: var(--accent-rgb); }
-.casino-game-card[data-cat="cards"] { --tone: var(--info); --tone-rgb: var(--info-rgb); }
-.casino-game-card[data-cat="crash"] { --tone: var(--neg); --tone-rgb: var(--neg-rgb); }
-.casino-game-card[data-cat="pvp"] { --tone: var(--special); --tone-rgb: var(--special-rgb); }
-.casino-game-card[data-cat="mini"] { --tone: var(--primary); --tone-rgb: var(--primary-rgb); }
+.gt-cover img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; transition: transform var(--dur-3) var(--ease-out); }
 @media (hover: hover) {
-  .casino-game-card:hover { border-color: var(--fg); transform: translate(-2px, -2px); box-shadow: 4px 4px 0 0 rgb(var(--tone-rgb) / .8); }
+  .gt-open:hover .gt-cover { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 0 rgb(var(--accent-rgb) / .9); }
+  .gt-open:hover .gt-cover img { transform: scale(1.04); }
 }
-.casino-game-card:active { transform: translate(1px, 1px); box-shadow: none; }
-.casino-game-card:focus-visible { outline: var(--bw-strong) solid var(--primary); outline-offset: 2px; }
-.casino-game-card-img {
-  position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3;
-  font-size: clamp(34px, 9vw, 46px); line-height: 1; color: var(--tone);
-  background:
-    radial-gradient(circle, rgb(var(--tone-rgb) / .2) 1.2px, transparent 1.6px) 0 0 / 9px 9px,
-    color-mix(in srgb, var(--tone) 10%, var(--surface-1));
-  border-bottom: 1px solid var(--line);
+.gt-open:active:not(:disabled) { transform: none; box-shadow: none; }
+.gt-open:active .gt-cover { transform: translate(1px, 1px); box-shadow: none; }
+.gt-open:focus-visible { outline: 0; }
+.gt-open:focus-visible .gt-cover { outline: var(--bw-strong) solid var(--primary); outline-offset: 2px; }
+.gt-name {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  font-size: var(--fs-sm); font-weight: var(--fw-bold); line-height: 1.2; color: var(--fg); white-space: normal; overflow-wrap: anywhere;
 }
-.casino-game-card-img .ic { width: 1.1em; height: 1.1em; }
-.casino-game-card-info { padding: var(--sp-2) var(--sp-3) var(--sp-3); }
-.casino-game-card-name { font-size: var(--fs-sm); font-weight: var(--fw-bold); color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.casino-game-card-prov { font-size: var(--fs-xs); color: var(--fg-3); margin-top: 1px; }
-.casino-badge-hot, .casino-badge-new {
-  position: absolute; top: var(--sp-2); right: var(--sp-2); z-index: 1;
-  padding: 2px 6px; border-radius: var(--r-xs); border: 1px solid var(--ink-shadow);
-  font-size: 10px; font-weight: var(--fw-black); letter-spacing: .04em; line-height: 1.3;
+.gt-note { font-size: var(--fs-xs); font-weight: var(--fw-regular); color: var(--fg-3); line-height: 1.3; white-space: normal; margin-top: 2px; }
+.gt-badge {
+  position: absolute; left: var(--sp-2); bottom: var(--sp-2); padding: 2px 7px; border-radius: var(--r-xs);
+  background: var(--paper); color: var(--paper-ink); border: 1px solid var(--paper-ink);
+  font-size: var(--fs-2xs); font-weight: var(--fw-black); line-height: 1.3;
 }
-.casino-badge-hot { background: var(--accent); color: var(--on-accent); }
-.casino-badge-hot.is-live { background: var(--neg); color: var(--on-neg); }
-.casino-badge-new { background: var(--surface-1); color: var(--fg); }
-.casino-badge-new.is-pvp { background: var(--special); color: var(--on-special); }
+.gt-badge.is-new { background: var(--accent); color: var(--on-accent); }
+.gt-badge.is-live { background: var(--neg); color: var(--on-neg); }
 
-/* Обране — серце в кутку картки */
-.fav-heart-btn {
-  position: absolute; top: var(--sp-1); left: var(--sp-1); z-index: 2;
-  width: 36px; height: 36px; min-height: 0; margin: 0; padding: 0;
-  --btn-bg: rgb(var(--surface-1-rgb) / .85); --btn-bd: transparent; --btn-sh: none; --btn-fg: var(--fg-2);
-  border-radius: 50%;
+/* Обране — серце в кутку обкладинки */
+.gt-fav {
+  position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; min-height: 0; margin: 0; padding: 0;
+  --btn-bg: var(--paper); --btn-bd: var(--paper-ink); --btn-sh: none; --btn-fg: var(--paper-ink); border-radius: 50%;
 }
-.fav-heart-btn .ic { width: 18px; height: 18px; }
-.fav-heart-btn .fav-on { display: none; }
-.fav-heart-btn.active { --btn-fg: var(--neg); }
-.fav-heart-btn.active .fav-on { display: inline-block; }
-.fav-heart-btn.active .fav-off { display: none; }
+.gt-fav::before { content: ''; position: absolute; inset: -6px; }
+.gt-fav .ic { width: 18px; height: 18px; }
+.gt-fav .fav-on, .gt-fav[aria-pressed="true"] .fav-off { display: none; }
+.gt-fav[aria-pressed="true"] { --btn-fg: var(--paper-red); }
+.gt-fav[aria-pressed="true"] .fav-on { display: inline-block; }
+
+.tiles-grid {
+  display: grid; gap: var(--sp-4) var(--sp-3); margin-bottom: var(--sp-6);
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+}
+@media (min-width: 600px) { .tiles-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--sp-5) var(--sp-4); } }
+@media (min-width: 1200px) { .tiles-grid { grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); } }
+
+/* ── Полиця: гортається пальцем або стрілками ───────────────────── */
+.shelf { min-width: 0; }
+.shelf-head { display: flex; align-items: center; gap: var(--sp-3); min-height: 36px; margin-bottom: var(--sp-3); }
+.shelf-title { margin: 0; font-family: var(--font-display); font-size: var(--fs-lg); font-weight: var(--fw-black); letter-spacing: var(--ls-display); line-height: 1.2; color: var(--fg); }
+.shelf-all { flex: none; margin-left: auto; font-size: var(--fs-sm); }
+.shelf-nav { display: none; gap: var(--sp-1); margin-left: auto; }
+.shelf-all + .shelf-nav { margin-left: 0; }
+.shelf-arr {
+  width: 36px; height: 36px; min-height: 0; margin: 0; padding: 0;
+  --btn-bg: var(--surface-1); --btn-bd: var(--line-strong); --btn-sh: none; --btn-fg: var(--fg); border-radius: 50%;
+}
+.shelf-arr .ic { width: 18px; height: 18px; }
+@media (hover: hover) and (min-width: 768px) { .shelf-nav { display: flex; } }
+.shelf-track {
+  display: grid; grid-auto-flow: column; grid-auto-columns: 124px; gap: var(--sp-3);
+  overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; overscroll-behavior-x: contain;
+  margin: 0 calc(-1 * var(--gutter)); padding: 3px var(--gutter) var(--sp-2); scroll-padding-inline: var(--gutter);
+}
+.shelf-track::-webkit-scrollbar { display: none; }
+.shelf-track > * { scroll-snap-align: start; }
+@media (min-width: 768px) {
+  .shelf-track { grid-auto-columns: 148px; gap: var(--sp-4); margin: 0 -6px; padding-inline: 6px; scroll-padding-inline: 6px; }
+}
+
+/* ── Живі столи ─────────────────────────────────────────────────── */
+.tables-track { grid-auto-columns: minmax(276px, 300px); }
+.table-card {
+  display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 0 var(--sp-3); align-items: stretch; overflow: hidden;
+  background: var(--surface-1); border: var(--bw) solid var(--line-strong); border-radius: var(--r-lg);
+}
+.table-cover { grid-row: 1 / 3; width: 76px; height: 100%; min-height: 132px; object-fit: cover; object-position: top; border-right: var(--bw) solid var(--ink-shadow); }
+.table-main { min-width: 0; padding: var(--sp-3) var(--sp-3) var(--sp-2) 0; display: grid; gap: 2px; align-content: start; }
+.table-game { font-weight: var(--fw-bold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.table-host, .table-state { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: var(--fs-xs); color: var(--fg-3); }
+.table-host > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.table-host .ic, .table-seats .ic { width: 14px; height: 14px; flex: none; color: var(--pos); }
+.table-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); margin-top: var(--sp-1); font-size: var(--fs-sm); font-weight: var(--fw-bold); }
+.table-seats { display: inline-flex; align-items: center; gap: 4px; }
+.seats { display: inline-flex; gap: 4px; }
+.seats i { width: 12px; height: 12px; border-radius: 50%; border: var(--bw) solid var(--line-strong); }
+.seats i.is-on { background: var(--pos); border-color: var(--pos); }
+.table-card .btn { grid-column: 2; justify-self: start; align-self: end; width: auto; margin: 0 var(--sp-3) var(--sp-3) 0; }
+.tables-empty {
+  padding: var(--sp-4); border: var(--bw) dashed var(--line-strong); border-radius: var(--r-lg);
+}
+.tables-empty.hidden { display: none; }
+.tables-empty p { margin: 0 0 var(--sp-3); font-size: var(--fs-sm); color: var(--fg-2); max-width: 56ch; }
+.lobby-tables { margin-bottom: var(--sp-5); }
 
 /* Вимкнена адміном гра */
 .game-card-disabled { opacity: .45; filter: grayscale(1); pointer-events: none; }
 .game-card-disabled-admin { outline: var(--bw) dashed var(--neg); outline-offset: -3px; }
 .game-disabled-badge {
-  position: absolute; left: var(--sp-2); right: var(--sp-2); bottom: var(--sp-2); z-index: 2;
+  position: absolute; left: var(--sp-2); right: var(--sp-2); top: var(--sp-2); z-index: 2;
   padding: 2px 6px; border-radius: var(--r-xs); background: var(--neg); color: var(--on-neg);
   font-size: var(--fs-2xs); font-weight: var(--fw-bold); text-align: center;
 }
 
-/* ── Сесія, джекпот, стрічка ───────────────────────────────────── */
+/* ── Сесія, стрічка ───────────────────────────────────── */
 .stat-quad { display: grid; grid-template-columns: repeat(4, 1fr); padding: var(--sp-3) var(--sp-1); }
-.jackpot-strip { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); }
-.jackpot-num { font-size: var(--fs-2xl); font-weight: var(--fw-bold); line-height: 1.1; margin: var(--sp-1) 0; }
-.jackpot-play-btn { min-width: 112px; }
 .wins-feed { margin-bottom: var(--stack); }
 .win-feed-row { animation: rise-in var(--dur-3) var(--ease-out); }
 .win-feed-avatar { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 50%; background: var(--surface-3); font-size: 18px; }
 .win-feed-amount { color: var(--pos); font-weight: var(--fw-bold); white-space: nowrap; }
-.recent-games-scroll { margin-bottom: var(--sp-2); }
 
-/* ── Картка гри перед стартом ──────────────────────────────────── */
-.game-open-modal { display: none; }
-.game-open-modal:not(.hidden) { display: flex; }
-.game-open-header { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-bottom: var(--sp-4); }
-.game-open-header .dialog-title { margin: 0; }
-.game-open-body { display: grid; justify-items: center; gap: var(--sp-2); text-align: center; }
-.game-open-emoji {
-  display: grid; place-items: center; width: 112px; height: 112px; margin-bottom: var(--sp-2);
-  font-size: 64px; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface-2));
-  border: var(--bw) solid var(--ink-shadow); border-radius: var(--r-xl); box-shadow: var(--sh-misreg);
-}
-.game-open-name { font-family: var(--font-display); font-size: var(--fs-xl); font-weight: var(--fw-bold); }
-.game-open-meta { color: var(--fg-3); font-size: var(--fs-sm); margin-bottom: var(--sp-3); }
-.game-open-play { width: 100%; }
+/* ── Пошук ігор і гравців (шапка) ──────────────────────────────── */
+.search-modal input[type="search"]::-webkit-search-cancel-button { display: none; }
+.search-modal { align-items: flex-start; padding-top: max(var(--sp-4), env(safe-area-inset-top, 0px)); }
+.search-dialog { width: 100%; max-width: 560px; max-height: calc(100dvh - var(--sp-8)); overflow-y: auto; padding: var(--sp-4); }
+.search-top { display: flex; align-items: center; gap: var(--sp-2); }
+.search-top .game-search-wrap { flex: 1; }
+.search-top .close-btn { flex: none; margin: 0; }
+.search-row { width: 100%; }
+.search-cover { width: 40px; height: 44px; flex: none; object-fit: cover; object-position: top; border-radius: var(--r-sm); border: 1px solid var(--ink-shadow); }

@@ -33,7 +33,7 @@
       "headers": [{ "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }]
     },
     {
-      "source": "/(index.html|app.js|db-client.js|style.css|password.js|emoji-icons.js|shared/tree.js|shared/rewards.js|shared/age.js|shared/shop.js|shared/missions.js|shared/winter.js|shared/leagues.js)",
+      "source": "/(index.html|app.js|db-client.js|style.css|password.js|emoji-icons.js|shared/tree.js|shared/rewards.js|shared/age.js|shared/shop.js|shared/missions.js|shared/winter.js|shared/leagues.js|shared/games.js)",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }]
     },
     {
@@ -45,7 +45,7 @@
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
     },
     {
-      "source": "/icons/(.*)",
+      "source": "/(icons|covers)/(.*)",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800, stale-while-revalidate=86400" }]
     }
   ]

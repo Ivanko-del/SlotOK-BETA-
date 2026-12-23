@@ -124,7 +124,7 @@ setInterval(() => { if(!_lg.ref) leaguesWatch(); }, 5000);
 // Картка на Головній (показується лише коли сервер відповів).
 async function leagueCardRender() {
   const el = document.getElementById('leagueCard');
-  if(!el || !currentUser || document.visibilityState !== 'visible' || !el.parentElement || el.parentElement.offsetParent === null) return;
+  if(!el || !currentUser || document.visibilityState !== 'visible' || !homeShown()) return;
   const st = await leagueLoad(false);
   if(!st) return;
   el.classList.remove('hidden');

@@ -14,14 +14,7 @@ function updateUI() {
     document.getElementById('profileEmail').textContent = (typeof getPrivateProfile === 'function' && getPrivateProfile('email')) || "-";
     document.getElementById('profileTag').textContent = tr(userData.tag) || "Гравець";
     document.getElementById('cashierUserId').textContent = userData.id || '---';
-    const avDiv = document.getElementById('currentAvatar');
-    if(userData.avatarUrl) {
-      avDiv.innerHTML = `<img src="${safeUrl(userData.avatarUrl)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;
-    } else if(userData.avatar && userData.avatar.length > 2) {
-      avDiv.innerHTML = `<img src="${safeUrl(userData.avatar)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;
-    } else {
-      avDiv.innerHTML = escapeHtml(userData.avatar || '👤');
-    }
+    renderPlayerCard();
     if(userData.bioInput) {
       const bio = document.getElementById('bioInput');
       if(bio && !bio.value) bio.value = userData.bioInput;
@@ -68,13 +61,6 @@ function updateUI() {
       loadMyWithdraws();
       loadMyDeposits();
     }
-    const hb = document.getElementById('homeStatBalance');
-    const hv = document.getElementById('homeStatVip');
-    const hs = document.getElementById('homeStatStreak');
-    if(hb) animateNumberText(hb, userData.balance||0, '₴');
-    if(hs) hs.textContent = (userData.dailyStreak||0) + '🔥';
-    const vipLevel = getVipLevel ? getVipLevel(userData.totalWagered||0) : null;
-    if(hv) hv.textContent = vipLevel ? vipLevel.name : 'Немає';
     refreshCasinoCounters();
 } // end updateProfileUI
 

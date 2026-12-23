@@ -244,7 +244,7 @@ function page(p, L) {
   <meta property="og:url" content="${url}">
   <meta property="og:title" content="${esc(T(p.h1))} — SlotOK">
   <meta property="og:description" content="${esc(T(p.description))}">
-  <meta property="og:image" content="${SITE}/icons/og-image.jpg">
+  <meta property="og:image" content="${SITE}/icons/og-image${L.id === "uk" ? "" : "-" + L.id}.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
@@ -262,7 +262,7 @@ function page(p, L) {
   <main class="lp-main">
     <nav class="lp-crumbs" aria-label="${esc(T("Навігація"))}"><a href="${home}">SlotOK</a> <span aria-hidden="true">/</span> ${esc(T(p.short))}</nav>
     <div class="lp-hero">
-      <span class="lp-hero-ic ic i-${p.icon}" aria-hidden="true"></span>
+      <img class="lp-cover" src="/covers/${p.game}-wide.svg" alt="" width="960" height="400" fetchpriority="high">
       <h1>${esc(T(p.h1))}</h1>
       <p class="lp-lead">${esc(T(p.lead))}</p>
       <a class="btn btn-primary btn-lg lp-cta" href="${play}"><span class="ic i-play" aria-hidden="true"></span> ${esc(T("Грати безкоштовно"))}</a>

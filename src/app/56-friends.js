@@ -57,7 +57,7 @@ function friendsSubscribe() {
     const cb = ref.on('value', (s) => { FR[key] = s.val() || {}; after(); }, () => { FR.dead = true; friendsRetrySoon(); });
     FR.refs.push({ ref, cb });
   };
-  watch('friends', 'friends', () => { window.FRIENDS_LIST = Object.keys(FR.friends); friendsRender(); });
+  watch('friends', 'friends', () => { window.FRIENDS_LIST = Object.keys(FR.friends); friendsRender(); renderPlayerCard(); tablesRender(); });
   watch('friend_requests', 'requests', friendsOnRequests);
   watch('room_invites', 'invites', () => { friendsRender(); friendsInvitePopups(); });
 }
@@ -76,7 +76,7 @@ function friendsRetrySoon() {
 // Новий вхідний запит — короткий тост, а не лише лічильник у меню «Ще».
 function friendsOnRequests() {
   const now = Object.keys(FR.requests);
-  if (FR.reqLoaded) now.filter((n) => !FR.reqSeen[n]).forEach((n) => notify(n + ' хоче додати тебе в друзі — Ще → Друзі', 'info'));
+  if (FR.reqLoaded) now.filter((n) => !FR.reqSeen[n]).forEach((n) => notify(n + ' хоче додати тебе в друзі — дивись у «Друзях»', 'info'));
   FR.reqSeen = Object.fromEntries(now.map((n) => [n, 1]));
   FR.reqLoaded = true;
   friendsRender();
@@ -271,10 +271,12 @@ async function friendsOpenRoomLink() {
   const players = Object.keys(room.players || {});
   if (players.includes(currentUser)) { try { openGame(game); } catch (e) { /* ігровий екран */ } return; }
   if (players.length >= room.size) return notify('За цим столом уже немає місць', 'error');
-  const ok = await confirmAction({
+  if (await friendsConfirmJoin(game, room)) await friendsJoinRoom(game, id);
+}
+function friendsConfirmJoin(game, room) {
+  return confirmAction({
     title: 'Приєднатись до столу?',
     text: `${frGameName(game)} · господар ${room.host || '?'} · ставка ₴${formatNumber(room.bet)}. Ставку буде списано одразу після підтвердження.`,
     confirm: 'Приєднатись · ₴' + formatNumber(room.bet),
   });
-  if (ok) await friendsJoinRoom(game, id);
 }

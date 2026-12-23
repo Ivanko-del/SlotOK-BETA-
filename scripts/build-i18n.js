@@ -25,7 +25,7 @@ const LANGS = [
   { id: "de", col: 1, locale: "de-DE", og: "de_DE" },
 ];
 // спільні з сервером файли, у яких є тексти для екрана (решта вантажиться з /shared/)
-const SHARED = ["rewards", "age", "shop", "missions", "winter", "leagues"].map((n) => `shared/${n}.js`);
+const SHARED = ["rewards", "age", "shop", "missions", "winter", "leagues", "games"].map((n) => `shared/${n}.js`);
 const RT_MARK = "const I18N_RT = null; /* i18n-runtime */";
 // виклики в app.js, чиї тексти лягають у базу й потім показуються через tr()
 const STORED = new Set(["addToHistory", "addToWinFeed", "publishLiveBet", "addCardTransaction", "pushCardTx", "ukOnly"]);
@@ -127,6 +127,7 @@ function buildHtml(html, L) {
   s = once(s, '<html lang="uk">', `<html lang="${L.id}">`);
   s = once(s, `<link rel="canonical" href="${SITE}">`, `<link rel="canonical" href="${SITE}${L.id}/">`);
   s = once(s, `property="og:url" content="${SITE}"`, `property="og:url" content="${SITE}${L.id}/"`);
+  s = s.replaceAll("/icons/og-image.jpg", `/icons/og-image-${L.id}.jpg`);
   s = once(s, 'content="uk_UA"', `content="${L.og}"`);
   s = s.replace(/(<script type="application\/ld\+json">)([\s\S]*?)(<\/script>)/, (_, a, json, b) => {
     const ld = JSON.parse(json);

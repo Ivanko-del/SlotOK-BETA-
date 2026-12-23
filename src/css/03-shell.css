@@ -37,17 +37,32 @@
   /* «зсув друку»: другий відбиток кольору під словом */
   text-shadow: 1.5px 1.5px 0 rgb(var(--primary-rgb) / .6);
 }
-.header-actions { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
-.hdr-btn, .hdr-chip {
-  width: auto; margin: 0; min-height: 40px; box-shadow: none;
-  padding: 0 var(--sp-3); border-radius: var(--r-md);
-  --btn-bg: var(--surface-1); --btn-bd: var(--line); --btn-fg: var(--fg-2);
-  font-size: var(--fs-sm); font-weight: var(--fw-semibold);
+.header-actions { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; margin-left: auto; }
+.hdr-btn {
+  position: relative; width: 40px; min-height: 40px; margin: 0; padding: 0; box-shadow: none; flex: none;
+  --btn-bg: var(--surface-1); --btn-bd: var(--line); --btn-fg: var(--fg-2); border-radius: var(--r-md);
 }
-.hdr-btn { width: 40px; padding: 0; }
 .hdr-btn .ic { width: 20px; height: 20px; }
-.hdr-slotiky { --btn-fg: var(--special); gap: var(--sp-1); font-family: var(--font-mono); }
-.hdr-currency { font-family: var(--font-mono); letter-spacing: .02em; }
+.hdr-search { margin-left: auto; }
+.hdr-search + .header-actions { margin-left: 0; }
+.hdr-search-text { display: none; }
+.hdr-ava {
+  width: 40px; height: 40px; min-height: 0; margin: 0; padding: 0; flex: none;
+  --btn-bg: transparent; --btn-bd: transparent; --btn-sh: none; border-radius: 50%;
+}
+/* Аватар гравця: картинка або емодзі */
+.ava {
+  display: grid; place-items: center; width: 36px; height: 36px; overflow: hidden; border-radius: 50%;
+  background: var(--surface-3); color: var(--fg); font-size: 19px; line-height: 1;
+}
+[data-my-avatar] img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+/* Крапка «є нове» */
+.nav-dot {
+  position: absolute; width: 10px; height: 10px; border-radius: 50%;
+  background: var(--neg); border: 2px solid var(--bg); box-sizing: content-box;
+}
+.nav-dot.hidden { display: none; }
+.hdr-btn .nav-dot { top: 4px; right: 4px; }
 
 /* Баланс — найпомітніший елемент шапки */
 .header-bal {
@@ -71,11 +86,15 @@
 }
 .header-bal-plus .ic { width: 16px; height: 16px; }
 .header-bal.bal-pulse { animation: press-shift var(--dur-4) var(--ease-out); }
-.header-rates { display: none; }
 
-@media (max-width: 380px) {
+@media (max-width: 400px) {
   .brand-word { display: none; }
-  .hdr-currency { display: none; }
+  .header { gap: var(--sp-2); }
+  .header-actions { gap: var(--sp-1); }
+}
+@media (max-width: 350px) {
+  .header-bal { padding-right: var(--sp-3); }
+  .header-bal-plus { display: none; }
 }
 @media (min-width: 560px) {
   .header-bal-label { display: inline; }
@@ -113,7 +132,7 @@ body > .screen, .container ~ .screen {
 /* ── Нижня панель ───────────────────────────────────────────────── */
 .bottom-nav {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-nav);
-  display: grid; grid-template-columns: repeat(6, 1fr); align-items: stretch;
+  display: grid; grid-template-columns: repeat(5, 1fr); align-items: stretch;
   height: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
   padding: 0 max(var(--sp-1), env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(var(--sp-1), env(safe-area-inset-left, 0px));
   background: var(--bg);
@@ -146,11 +165,13 @@ body > .screen, .container ~ .screen {
 .nav-item { isolation: isolate; }
 @media (hover: hover) { .nav-item:hover:not(.active) { color: var(--fg); } }
 .nav-item:focus-visible { outline: var(--bw-strong) solid var(--primary); outline-offset: -4px; border-radius: var(--r-md); }
-.nav-notif-dot {
-  position: absolute; top: 6px; left: calc(50% + 8px);
-  width: 10px; height: 10px; border-radius: 50%;
-  background: var(--neg); border: 2px solid var(--bg);
+.nav-badge {
+  position: absolute; top: 5px; left: calc(50% + 8px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--r-pill);
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--neg); color: var(--on-neg); font-size: 10px; font-weight: var(--fw-bold); line-height: 1;
 }
+.nav-badge.hidden { display: none; }
+.nav-extra { display: none; }
 
 /* ── Сплеш ──────────────────────────────────────────────────────── */
 #loading-overlay {
@@ -192,7 +213,9 @@ body > .screen, .container ~ .screen {
   .nav-item { border-radius: var(--r-md); font-size: var(--fs-2xs); }
   .nav-item.active::before { top: 10px; }
   .header { padding-top: var(--sp-3); padding-bottom: var(--sp-3); }
-  .header-rates { display: none; }
+  /* Пошук — поле на всю вільну ширину */
+  .hdr-search { flex: 1; width: auto; max-width: 420px; justify-content: flex-start; gap: var(--sp-2); margin: 0 auto 0 var(--sp-4); padding: 0 var(--sp-3); }
+  .hdr-search-text { display: inline; color: var(--fg-3); font-size: var(--fs-sm); font-weight: var(--fw-regular); }
   .full-modal, .pm-thread-fullscreen { left: 0; }
 }
 
@@ -200,20 +223,23 @@ body > .screen, .container ~ .screen {
 @media (min-width: 1200px) {
   body { padding-left: var(--rail-w); }
   .bottom-nav {
-    width: var(--rail-w); grid-auto-rows: 52px; gap: var(--sp-1);
-    padding: var(--sp-6) var(--sp-3);
+    width: var(--rail-w); grid-auto-rows: auto; gap: 2px; overflow-y: auto; scrollbar-width: thin;
+    padding: var(--sp-4) var(--sp-3);
   }
   .nav-item {
     flex-direction: row; justify-content: flex-start; gap: var(--sp-3);
-    padding: 0 var(--sp-3); font-size: var(--fs-md); font-weight: var(--fw-semibold);
+    height: 48px; color: var(--fg-2); padding: 0 var(--sp-3); font-size: var(--fs-md); font-weight: var(--fw-semibold);
   }
   .nav-item.active::before { top: 50%; left: 6px; margin: -16px 0 0; width: 36px; height: 32px; }
   .nav-item.active { color: var(--fg); background: var(--surface-1); }
-  .nav-notif-dot { top: 12px; left: 30px; }
-  .header-rates {
-    display: block; position: absolute; right: var(--gutter); bottom: 2px; max-width: 360px;
-    font-family: var(--font-mono); font-size: var(--fs-2xs); color: var(--fg-4);
-    overflow: hidden; white-space: nowrap; text-overflow: ellipsis; pointer-events: none;
+  .nav-badge { position: static; margin-left: auto; }
+  .nav-extra { display: grid; gap: 2px; }
+  .nav-extra .nav-item { min-height: 40px; height: 40px; font-size: var(--fs-sm); color: var(--fg-2); }
+  .nav-extra .nav-ic { width: 20px; height: 20px; }
+  .nav-extra .nav-item.active::before { top: 50%; left: 6px; width: 32px; height: 28px; margin-top: -14px; }
+  .nav-group {
+    padding: var(--sp-3) var(--sp-3) var(--sp-1); font-size: var(--fs-2xs); font-weight: var(--fw-bold);
+    letter-spacing: var(--ls-caps); text-transform: uppercase; color: var(--fg-4);
   }
 }
 

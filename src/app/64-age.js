@@ -31,8 +31,7 @@ function applyAgeGate() {
   });
   // Кнопки категорій, у яких для цього гравця не лишилось жодної гри.
   document.querySelectorAll('.casino-cat-btn').forEach(btn => {
-    const m = /filterCasinoGames\('(\w+)'/.exec(btn.getAttribute('onclick') || '');
-    if(m) btn.classList.toggle('adult-only', !document.querySelector(`.casino-game-card[data-cat="${m[1]}"]:not(.adult-only)`));
+    btn.classList.toggle('adult-only', !GAMES.some(g => g.cat === btn.dataset.cat && !isAdultGame(g.id)));
   });
 }
 
@@ -40,7 +39,7 @@ const _ageSwitchTab = switchTab;
 switchTab = function (id, el) {
   if(!ageAllows(id)) return;
   const r = _ageSwitchTab.apply(this, arguments);
-  try { applyAgeGate(); if(id === 'lobby') applyLobbyFilters(); } catch(e) { console.error('age gate:', e); }
+  try { applyAgeGate(); } catch(e) { console.error('age gate:', e); }
   return r;
 };
 SlotAuth.onChange(() => applyAgeGate());

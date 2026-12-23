@@ -182,8 +182,6 @@ function updateVipUI() {
   const nextVip = VIP_LEVELS[Math.min(vip.index + 1, VIP_LEVELS.length - 1)];
   
   // Значок у профілі
-  const slotikyHeaderEl = document.getElementById('headerSlotiky');
-  if(slotikyHeaderEl) slotikyHeaderEl.textContent = formatNumber(userData.slotiky||0);
   const badge = document.getElementById('profileVipBadge');
   if(badge) badge.innerHTML = `<span class="vip-badge vip-${vip.class}">${vip.icon} ${vip.name}</span>`;
 
@@ -722,24 +720,22 @@ function claimQuest(questId, pathSuffix, reward) {
 // ОНОВЛЕННЯ switchTab + ІНТЕГРАЦІЯ КВЕСТІВ
 // ============================================
 const _origSwitchTab = switchTab;
-// Яка nav-кнопка відповідає якому табу
-const NAV_TAB_MAP = {
-  home:0, lobby:1, cashier:2, notifications:3, profile:4, settings:5, more:5,
-  slots:1, roulette:1, crash:1, mines:1, fortune:1, poker:1, blackjack:1,
-  scratch:1, chests:1, plinko:1, keno:1, dice:1, hilo:1, tower:1,
-  cardgame:1, monopoly:1, 'monopoly-mp':1,
-  tournaments:5, referrals:5, vip:5, quests:5, lootboxes:5,
-  winter:0, hourly:5, clans:5, leaderboard:5, slotiky:5,
-  achievements:5, battlepass:5, stats:5, bank:5, admin:4,
-  baccarat:1, videpoker:1,
-  pm:5, themes:5,
-  coinflip:1, rps:1, predict:1,
-  limbo:1, dragon:1, sicbo:1, cardwar:1,
-  plinko3d:1, wheel3d:1, craps:1, slot5:1, match3:1, minesweeper:1, battleship:1, fourrow:1, livecrash:1, bingo:1, quizbattle:1, royale:1, eights:1, durak:1, ludo:1, snowballs:1, holdem:1,
-  balloon:1, russianroulette:1, quiz:5, horseracing:1, colorbet:1, chat:5,
-  autobet:5, insurance:5, copytrade:5,
-  lottery:5, investpool:5,
-};
+// Пункт меню для вкладки: власний, якщо він зараз видимий (широка бічна панель),
+// інакше — розділ, до якого вона належить.
+const NAV_PARENT = { winter: 'home', 'monopoly-mp': 'lobby', pm: 'friends', profile: null, notifications: null };
+let _navTab = 'home';
+function navMark(id) {
+  _navTab = id;
+  const wide = matchMedia('(min-width: 1200px)').matches ? '' : ':not(.nav-extra *)';
+  const find = (nav) => document.querySelector(`[data-nav="${nav}"]${wide}`);
+  const item = find(id) || find(id in NAV_PARENT ? NAV_PARENT[id] : gameById(id) ? 'lobby' : 'more');
+  document.querySelectorAll('[data-nav]').forEach((b) => {
+    b.classList.toggle('active', b === item);
+    if(b === item) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
+}
+matchMedia('(min-width: 1200px)').addEventListener('change', () => navMark(_navTab));
+navMark(_navTab);
 
 // Кеш вимкнених ігор — оновлюється в реальному часі, дозволяє
 // синхронну перевірку прямо всередині switchTab без await
@@ -749,12 +745,13 @@ function startDisabledGamesWatcher() {
   db.ref('site_config/disabledGames').on('value', snap => {
     _disabledGamesCache = snap.val() || {};
     updateDisabledGameCardsUI();
+    renderShowcase();
+    tablesRender();
   });
 }
 
-// Знаходить ВСІ картки ігор по всьому DOM (лобі, каруселі, "Ще") через
-// їхній власний onclick="openGame('id')"/"switchTab('id')" — без потреби
-// вручну редагувати кожну з 30+ карток руками
+// Усі кнопки, що відкривають гру (плитки каталогу, полиці, «Ще»), знаходимо за
+// їхнім onclick="openGame('id')"/"switchTab('id')"; підпис «Вимкнено» — лише на плитці.
 function updateDisabledGameCardsUI() {
   const amAdmin = isAdminUser();
   const selectors = document.querySelectorAll('[onclick*="openGame("], [onclick*="switchTab("]');
@@ -762,46 +759,21 @@ function updateDisabledGameCardsUI() {
     const match = el.getAttribute('onclick').match(/(?:openGame|switchTab)\('(\w+)'\)/);
     if(!match) return;
     const gameId = match[1];
-    if(!ADMIN_TOGGLEABLE_GAMES.some(g => g.id === gameId)) return; // не гра — пропускаємо
+    if(!gameById(gameId)) return; // не гра — пропускаємо
     const isOff = !!_disabledGamesCache[gameId];
     // Гравцям — повністю заблокована і затемнена картка.
     // Адміну — тільки позначка "вимкнено", клік лишається робочим (щоб міг зайти й перевірити/увімкнути).
     el.classList.toggle('game-card-disabled', isOff && !amAdmin);
     el.classList.toggle('game-card-disabled-admin', isOff && amAdmin);
     let badge = el.querySelector('.game-disabled-badge');
-    if(isOff && !badge) {
-      badge = document.createElement('div');
+    if(isOff && !badge && el.classList.contains('gt-open')) {
+      badge = document.createElement('span');
       badge.className = 'game-disabled-badge';
       badge.textContent = amAdmin ? '🔒 Вимкнено (тільки ти бачиш)' : '🔒 Вимкнено';
-      el.style.position = el.style.position || 'relative';
       el.appendChild(badge);
     } else if(!isOff && badge) {
       badge.remove();
     }
-  });
-}
-
-// Додає сердечко "Улюблене" на кожну картку гри в лобі — знаходить картки так само,
-// як updateDisabledGameCardsUI(), щоб не залежати від того, скільки їх намальовано в HTML
-function renderFavoriteHearts() {
-  document.querySelectorAll('.casino-game-card').forEach(el => {
-    const match = (el.getAttribute('onclick') || '').match(/(?:openGame|switchTab)\('(\w+)'\)/);
-    if(!match) return;
-    const gameId = match[1];
-    let heart = el.querySelector('.fav-heart-btn');
-    if(!heart) {
-      heart = document.createElement('button');
-      heart.type = 'button';
-      heart.className = 'fav-heart-btn';
-      heart.setAttribute('aria-label', 'Додати в обрані');
-      heart.innerHTML = '<span class="ic i-heart fav-off" aria-hidden="true"></span><span class="ic i-heart-fill fav-on" aria-hidden="true"></span>';
-      heart.setAttribute('onclick', `toggleFavorite('${gameId}', this)`);
-      heart.addEventListener('keydown', e => e.stopPropagation());
-      el.appendChild(heart);
-    }
-    const isFav = favoriteGames.includes(gameId);
-    heart.classList.toggle('active', isFav);
-    heart.setAttribute('aria-pressed', isFav ? 'true' : 'false');
   });
 }
 
@@ -823,7 +795,7 @@ function showAdminBypassBanner(gameId) {
 // 3D-нахили й паралакс карток прибрано в редизайні «Нічна друкарня»:
 // пласка мова друку замість «скла» й об'єму (DESIGN_SYSTEM.md).
 
-function switchTab(id, el) {
+function switchTab(id) {
   // Переписка ПМ висить поверх усього (у <body>) — закриваємо при виході
   if(id !== 'pm') try { pmThreadForceClose(); } catch(e) {}
   // Kill-switch: якщо гру вимкнено адміном — не пускаємо звичайних гравців
@@ -858,16 +830,7 @@ function switchTab(id, el) {
   } catch(e) { console.error('switchTab hide error:', e); }
 
   try {
-    const navItems = document.querySelectorAll('.nav-item');
-    navItems.forEach(n => { n.classList.remove('active'); n.removeAttribute('aria-current'); });
-    let activeNav = null;
-    if(el && el.classList && el.classList.contains('nav-item')) {
-      activeNav = el;
-    } else {
-      const navIdx = NAV_TAB_MAP[id];
-      if(navIdx !== undefined && navItems[navIdx]) activeNav = navItems[navIdx];
-    }
-    if(activeNav) { activeNav.classList.add('active'); activeNav.setAttribute('aria-current', 'page'); }
+    navMark(id);
   } catch(e) { console.error('switchTab nav error:', e); }
 
   // Stop crash if leaving
@@ -921,8 +884,9 @@ function switchTab(id, el) {
   if(id==='monopoly-mp')  safe(() => loadMpRooms());
   if(id==='notifications') safe(() => renderNotifs());
   if(id==='settings')     safe(() => { loadSettings(); updateRGLossWarnUI(); updateRakebackUI(); });
-  if(id==='home')         safe(() => { initHomeTab(); updateHomeStats(); renderHomeProgressBars(); updateDisabledGameCardsUI(); renderFavoriteHearts(); });
-  if(id==='lobby')        safe(() => { updateDisabledGameCardsUI(); renderFavoriteHearts(); });
+  if(id==='home')         safe(() => { initHomeTab(); renderHomeProgressBars(); });
+  if(id==='lobby')        safe(() => applyLobbyFilters());
+  if(id==='friends')      safe(() => friendsRender());
   if(id==='baccarat')     safe(() => initBaccarat());
   if(id==='videpoker')    safe(() => initVideoPoker());
   if(id==='pm')           safe(() => {

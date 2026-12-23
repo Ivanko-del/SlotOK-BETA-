@@ -245,24 +245,6 @@
 }
 .pay-row > span.m3-mini .ic { width: 18px; height: 18px; color: var(--bg); }
 
-/* ── Картки в лоббі та на головній ──────────────────────────────── */
-.casino-game-card.is-3d { position: relative; }
-.badge-3d {
-  position: absolute; top: var(--sp-2); right: var(--sp-2); z-index: 1;
-  padding: 1px 6px; border-radius: var(--r-xs);
-  font-family: var(--font-display); font-size: var(--fs-2xs); font-weight: var(--fw-black); letter-spacing: .04em;
-  color: var(--on-primary); background: var(--primary); border: 1px solid var(--ink-shadow);
-}
-.casino-game-card.is-3d .casino-game-card-img .ic { transform: perspective(300px) rotateY(-14deg) rotateX(8deg); transition: transform var(--dur-3) var(--ease-premium); }
-@media (hover: hover) {
-  .casino-game-card.is-3d:hover .casino-game-card-img .ic { transform: perspective(300px) rotateY(14deg) rotateX(-6deg) scale(1.08); }
-}
-.game-thumb.is-3d { position: relative; }
-.game-thumb.is-3d::after {
-  content: "3D"; position: absolute; top: 2px; right: 2px; padding: 0 4px; border-radius: var(--r-xs);
-  font-size: 9px; font-weight: var(--fw-black); color: var(--on-primary); background: var(--primary);
-}
-
 /* ── Менше руху ─────────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   .m3-tile .m3-chip, .s5-face .ic, .s5-line, .game3d .game-result.is-win, .g3d-loading { animation-duration: 1ms !important; animation-delay: 0ms !important; }

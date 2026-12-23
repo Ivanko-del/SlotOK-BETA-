@@ -51,46 +51,39 @@ function exportHistoryCSV() {
 // 3. ГЛОБАЛЬНИЙ ПОШУК
 var _searchDebounce = null;
 function openGlobalSearch() {
-  var ex = document.getElementById('globalSearchModal');
-  if(ex) { ex.remove(); return; }
-  var m = document.createElement('div');
+  if(document.getElementById('globalSearchModal')) return closeGlobalSearch();
+  const m = document.createElement('div');
   m.id = 'globalSearchModal';
-  m.style.cssText = 'position:fixed;inset:0;background:rgb(var(--recess-rgb) / calc(0.96 * var(--recess-k)));z-index:9997;padding:16px;overflow-y:auto;';
-  m.innerHTML = '<div style="display:flex;gap:10px;margin-bottom:14px;align-items:center;">'
-    + '<div style="position:relative;flex:1;"><span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:16px;">🔍</span>'
-    + '<input id="globalSearchInput" placeholder="Пошук гравців, ігор..." style="padding-left:40px;font-size:15px;" oninput="onGlobalSearch(this.value)"></div>'
-    + '<button onclick="document.getElementById(\'globalSearchModal\').remove()" style="background:rgb(var(--tint-rgb) / 0.06);border:1px solid var(--line);border-radius:var(--r-md);padding:10px 14px;color:var(--fg-3);cursor:pointer;">✕</button></div>'
-    + '<div id="searchResults" style="color:var(--fg-4);text-align:center;padding:30px;font-size:13px;">Введіть запит</div>';
+  m.className = 'modal-backdrop search-modal';
+  m.setAttribute('role', 'dialog');
+  m.setAttribute('aria-modal', 'true');
+  m.setAttribute('aria-label', 'Пошук');
+  m.innerHTML = `<div class="dialog search-dialog">
+      <div class="search-top">
+        <label class="game-search-wrap"><span class="ic i-search game-search-icon" aria-hidden="true"></span><span class="sr-only">Пошук ігор і гравців</span>
+          <input class="game-search-input" id="globalSearchInput" type="search" placeholder="Гра або нік гравця" autocomplete="off" maxlength="40" oninput="onGlobalSearch(this.value)"></label>
+        <button type="button" class="close-btn" onclick="closeGlobalSearch()" aria-label="Закрити"><span class="ic i-close" aria-hidden="true"></span></button>
+      </div>
+      <div id="searchResults" aria-live="polite"></div>
+    </div>`;
+  m.addEventListener('click', (e) => { if(e.target === m) closeGlobalSearch(); });
+  m.addEventListener('keydown', (e) => { if(e.key === 'Escape') closeGlobalSearch(); });
   document.body.appendChild(m);
-  setTimeout(function() { var el = document.getElementById('globalSearchInput'); if(el) el.focus(); }, 100);
+  onGlobalSearch('');
+  document.getElementById('globalSearchInput').focus();
 }
+function closeGlobalSearch() { document.getElementById('globalSearchModal')?.remove(); }
+// Ігри — одразу, гравці — із затримкою (запит до бази).
 function onGlobalSearch(query) {
   clearTimeout(_searchDebounce);
-  var res = document.getElementById('searchResults');
-  if(!res) return;
-  if(query.length < 2) { res.innerHTML = '<div style="color:var(--fg-4);text-align:center;padding:20px;">Мін. 2 символи</div>'; return; }
-  _searchDebounce = setTimeout(function() { runGlobalSearch(query); }, 400);
+  const q = query.trim(), ql = q.toLowerCase();
+  const games = (ql ? GAMES.filter((g) => gameMatches(g, ql)) : recentlyPlayed.map(gameById).filter(Boolean).concat(GAMES.filter((g) => !recentlyPlayed.includes(g.id)))).filter(gameAllowed).slice(0, ql ? 12 : 6);
+  showSearchResults(games, null, q);
+  if(q.length < 2 || !db) return;
+  _searchDebounce = setTimeout(() => runGlobalSearch(q, games), 350);
 }
-function runGlobalSearch(q) {
-  var res = document.getElementById('searchResults');
-  if(!res) return;
-  var ql = q.toLowerCase();
-  var results = [];
-  var gamesList = [
-    {name:'Слоти 🎰',tab:'slots'},{name:'Краш 🚀',tab:'crash'},{name:'Майнер 💣',tab:'mines'},
-    {name:'Dice 🎲',tab:'dice'},{name:'Plinko 🔻',tab:'plinko'},{name:'Блекджек 🃏',tab:'blackjack'},
-    {name:'Рулетка 🎡',tab:'roulette'},{name:'Coinflip 🪙',tab:'coinflip'},{name:'Hi-Lo 🃏',tab:'hilo'},
-    {name:'Limbo 🌀',tab:'limbo'},{name:'Tower 🗼',tab:'tower'},{name:'Keno 🔢',tab:'keno'},
-    {name:'Скачки 🏇',tab:'horseracing'},{name:'Quiz 🧠',tab:'quiz'},{name:'Balloon 🎈',tab:'balloon'},
-    {name:'Бакара 🃏',tab:'baccarat'},{name:'Відеопокер 🎴',tab:'videpoker'},
-  ];
-  gamesList.filter(function(g){ return g.name.toLowerCase().indexOf(ql) >= 0 || g.tab.toLowerCase().indexOf(ql) >= 0; }).forEach(function(g) {
-    results.push({type:'Гра', icon:'🎮', name:g.name, action:"switchTab('" + g.tab + "');document.getElementById('globalSearchModal').remove()"});
-  });
-  if(!db) {
-    showSearchResults(results, res);
-    return;
-  }
+function runGlobalSearch(q, games) {
+  const ql = q.toLowerCase();
   // Пошук за початком ніку (ключі в базі чутливі до регістру — пробуємо кілька
   // варіантів). Раніше читали перші 100 користувачів цілком і шукали серед них:
   // важко, а гравці далі за алфавітом не знаходились зовсім.
@@ -99,26 +92,22 @@ function runGlobalSearch(q) {
   Promise.all(variants.map(function(v) {
     return db.ref('users').orderByKey().startAt(v).endAt(v + '\uf8ff').limitToFirst(15).once('value').then(function(s) { return s.val() || {}; }).catch(function() { return {}; });
   })).then(function(parts) {
-    var users = Object.assign.apply(null, [{}].concat(parts));
-    Object.entries(users).filter(function(entry){ return entry[0].toLowerCase().indexOf(ql) >= 0 && !entry[1].isBot && entry[0] !== currentUser; })
-      .slice(0, 15)
-      .forEach(function(entry) {
-        var nick = entry[0], u = entry[1];
-        results.push({type:'Гравець', icon:(u.avatar && u.avatar.length <= 8) ? u.avatar : '👤', name:nick, sub:tr(u.tag)||'',
-          action:"showPlayerCard(" + jsArg(nick) + ");document.getElementById('globalSearchModal').remove()"});
-      });
-    showSearchResults(results, res);
+    const input = document.getElementById('globalSearchInput');
+    if(!input || input.value.trim() !== q) return; // уже шукають інше
+    const users = Object.assign.apply(null, [{}].concat(parts));
+    showSearchResults(games, Object.entries(users).filter(([n, u]) => n.toLowerCase().includes(ql) && !u.isBot && n !== currentUser).slice(0, 12), q);
   });
 }
-function showSearchResults(results, res) {
-  if(!results.length) { res.innerHTML = '<div style="color:var(--fg-4);text-align:center;padding:20px;">😔 Нічого не знайдено</div>'; return; }
-  res.innerHTML = results.slice(0,20).map(function(r) {
-    return '<div onclick="' + r.action + '" style="display:flex;align-items:center;gap:12px;padding:12px;background:rgb(var(--tint-rgb) / 0.04);border:1px solid rgb(var(--tint-rgb) / 0.07);border-radius:var(--r-lg);margin-bottom:8px;cursor:pointer;">'
-      + '<div style="width:40px;height:40px;border-radius:var(--r-md);background:rgb(var(--accent-rgb) / 0.1);display:flex;align-items:center;justify-content:center;font-size:20px;">' + escapeHtml(r.icon) + '</div>'
-      + '<div style="flex:1;"><div style="font-weight:700;font-size:14px;">' + escapeHtml(r.name) + '</div>' + (r.sub ? '<div style="font-size:11px;color:var(--fg-3);">' + escapeHtml(r.sub) + '</div>' : '') + '</div>'
-      + '<div style="font-size:9px;color:var(--fg-4);background:rgb(var(--tint-rgb) / 0.04);border-radius:var(--r-sm);padding:3px 8px;">' + r.type + '</div>'
-      + '</div>';
-  }).join('');
+function showSearchResults(games, players, q) {
+  const res = document.getElementById('searchResults');
+  if(!res) return;
+  const gameRows = games.map((g) => `<button type="button" class="list-row search-row" onclick="closeGlobalSearch();openGame('${g.id}')">
+      <img class="search-cover" src="${coverUrl(g.id)}" alt="" width="300" height="400"><span class="list-row-main"><span class="list-row-title">${escapeHtml(g.name)}</span><span class="list-row-sub">${escapeHtml(g.note)}</span></span></button>`).join('');
+  const playerRows = (players || []).map(([nick, u]) => `<button type="button" class="list-row search-row" onclick="closeGlobalSearch();showPlayerCard(${jsArg(nick)})">
+      <span class="ava" data-pa="${escapeHtml(nick)}">${escapeHtml(u.avatar && u.avatar.length <= 8 ? u.avatar : '👤')}</span><span class="list-row-main"><span class="list-row-title" data-pn="${escapeHtml(nick)}">${escapeHtml(nick)}</span>${u.tag ? `<span class="list-row-sub">${escapeHtml(tr(u.tag))}</span>` : ''}</span></button>`).join('');
+  res.innerHTML = (gameRows ? `<div class="section-header"><span>${q ? 'Ігри' : 'Спробуй'}</span></div><div class="list">${gameRows}</div>` : '')
+    + (playerRows ? `<div class="section-header"><span>Гравці</span></div><div class="list">${playerRows}</div>` : '')
+    || `<div class="empty-state"><span class="ic i-search" aria-hidden="true"></span><div class="empty-state-title">${players ? 'Нічого не знайдено' : 'Шукаємо гравців…'}</div></div>`;
 }
 
 // 7. КРИПТО-СИМУЛЯТОР — прибрано (v121). Портфель жив лише в localStorage,
