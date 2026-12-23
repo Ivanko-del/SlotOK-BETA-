@@ -51,6 +51,12 @@ create or replace function rt.is_root(p_top text) returns boolean language sql i
   select p_top = any (array['global_chat','lobby_chat','online','announcement',
     'support_chats','deposit_requests','withdraw_requests','password_reset_requests','feedback']);
 $$;
+-- Службові журнали, яких браузер не читає (а win_feed — опитує): без сповіщень.
+create or replace function rt.is_quiet(p_top text) returns boolean language sql immutable set search_path = '' as $$
+  select p_top = any (array['win_feed','op_seen','user_secrets','notify_rate','game_rounds','game_sessions','room_state','room_of',
+    'room_paid','live_open','live_paid','league_done','bot_config','telegram_state','telegram_links','telegram_link_tokens',
+    'promo_redemptions','chat_rate']);
+$$;
 -- Канал, який слухає підписник шляху: верхній вузол або «вузол/ключ».
 create or replace function rt.bucket(p_path text) returns text language sql immutable set search_path = '' as $$
   select case when strpos(p_path, '/') = 0 then p_path
@@ -94,7 +100,26 @@ begin
   end loop;
 end $$;
 
--- p_reqs: [{ p: шлях, m: tree|ver|exists|keys|by, c: поле, t: true — віддати канал }]
+-- Останні p_n прямих дітей за порядком шляхів (стрічки чатів). Для ключів push
+-- це те саме, що порядок ключів; для довільних — ні, тож api/db.js їх так не читає.
+create or replace function rt.last_keys(p_path text, p_n integer) returns setof text language plpgsql stable set search_path = '' as $$
+declare
+  lo text collate "C" := p_path || '/';
+  hi text collate "C" := p_path || '0';
+  cur text collate "C";
+  k text;
+begin
+  for i in 1 .. least(p_n, 500) loop
+    select n.path into cur from rt.nodes n where n.path >= lo and n.path < hi order by n.path desc limit 1;
+    exit when cur is null;
+    k := split_part(substr(cur, length(p_path) + 2), '/', 1);
+    return next k;
+    -- «ключ» як листок лежить перед «ключ-щось», а «ключ/…» — після.
+    hi := p_path || '/' || k || case when cur = p_path || '/' || k then '' else '/' end;
+  end loop;
+end $$;
+
+-- p_reqs: [{ p: шлях, m: tree|ver|exists|keys|by|last, c: поле, n: скільки, t: true — віддати канал }]
 create or replace function public.rt_read(p_reqs jsonb) returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare
   q jsonb; p text; m text; d jsonb; e text; out jsonb := '[]';
@@ -112,10 +137,14 @@ begin
       e := rt.etag(p, 'tree');
     elsif m = 'keys' then
       select coalesce(jsonb_agg(distinct k), '[]') into d from rt.keys(p) k;
+    elsif m = 'last' then
+      select coalesce(jsonb_agg(distinct k), '[]') into d from rt.last_keys(p, (q->>'n')::int) k;
     elsif m = 'by' then
-      select coalesce(jsonb_agg(jsonb_build_array(t.k, n.val)), '[]') into d
-        from (select distinct k from rt.keys(p) k) t
-        left join rt.nodes n on n.path = p || '/' || t.k || case when coalesce(q->>'c', '') = '' then '' else '/' || (q->>'c') end;
+      -- Поле-об'єкт позначаємо {}: у сортуванні воно стоїть після всіх, а не там, де порожнє.
+      select coalesce(jsonb_agg(jsonb_build_array(t.k, coalesce(n.val,
+          case when exists (select 1 from rt.nodes s where s.path >= t.f || '/' and s.path < t.f || '0') then '{}'::jsonb end))), '[]') into d
+        from (select distinct k, p || '/' || k || case when coalesce(q->>'c', '') = '' then '' else '/' || (q->>'c') end as f from rt.keys(p) k) t
+        left join rt.nodes n on n.path = t.f;
     end if;
     out := out || jsonb_build_array(jsonb_strip_nulls(jsonb_build_object('d', d, 'e', e,
       't', case when (q->>'t')::boolean then rt.topic(rt.bucket(p)) end)));
@@ -124,6 +153,9 @@ begin
 end $$;
 
 -- ── запис ──
+-- Файл можна виконувати повторно: тип результату rt.apply колись змінився, а
+-- create or replace такого не дозволяє.
+drop function if exists rt.apply(jsonb, bigint);
 -- p_sets: [{ p: шлях, r: [[хвіст, значення], …] }] — замінити вузол цілком
 -- (порожнє r — видалити). Значення-об'єкт {".sv": …} — час або приріст.
 -- Повертає [[шлях, значення], …] лише для серверних значень (час, приріст).
@@ -159,7 +191,7 @@ begin
 
   -- Сповіщення: канал «вузол/ключ» і, для стрічок, канал усього вузла.
   for b in
-    select k.bucket, jsonb_agg(distinct c.p) as paths from (select jsonb_array_elements_text(changed) as p) c
+    select k.bucket, jsonb_agg(distinct c.p) as paths from (select x as p from jsonb_array_elements_text(changed) x where not rt.is_quiet(split_part(x, '/', 1))) c
       cross join lateral (
         select rt.bucket(c.p) as bucket
         union select split_part(c.p, '/', 1) where rt.is_root(split_part(c.p, '/', 1))
@@ -235,17 +267,24 @@ end $$;
 -- ── прибирання журналів (раз на годину) ──
 -- Рахуємо вік за версією рядка: rt.ticks пам'ятає, яка версія була в який час.
 create or replace function rt.prune() returns integer language plpgsql set search_path = '' as $$
-declare r record; edge bigint; n int; total int := 0;
+declare r record; edge bigint; n int; total int := 0; last_win text collate "C";
 begin
   insert into rt.ticks (ver) select last_value from rt.ver on conflict do nothing;
   for r in select * from (values ('game_rounds', interval '2 days'), ('notify_rate', interval '1 day'), ('op_seen', interval '1 day'),
-    ('live_paid', interval '7 days'), ('win_feed', interval '30 days')) t(top, keep) loop
+    ('live_paid', interval '7 days')) t(top, keep) loop
     select max(ver) into edge from rt.ticks where at < now() - r.keep;
     continue when edge is null;
     delete from rt.nodes where path >= r.top || '/' and path < r.top || '0' and ver <= edge;
     get diagnostics n = row_count;
     total := total + n;
   end loop;
+  -- Стрічка виграшів: лишаємо останні 300 (ключі push — за часом).
+  select min(k collate "C") into last_win from rt.last_keys('win_feed', 300) k;
+  if last_win is not null then
+    delete from rt.nodes where path >= 'win_feed/' and path < 'win_feed/' || last_win;
+    get diagnostics n = row_count;
+    total := total + n;
+  end if;
   delete from rt.ticks where at < now() - interval '60 days';
   return total;
 end $$;

@@ -8,7 +8,8 @@
 //        → { d: вузол|null, e: etag, t: канал Realtime } | { same: true, t }
 //   { o: "set", w: [[шлях, значення], …] }  атомарний запис (null — видалити)
 //        → { ok: true, v, x: [[шлях, значення]] }  x — порахований час/приріст
-//   { o: "tx", p, e, d }      записати d, якщо вузол досі має etag e
+//        + n — номер запису: повтор після обриву мережі не спрацює вдруге
+//   { o: "tx", p, e, d, n? }  записати d, якщо вузол досі має etag e
 //        → { ok: true, … } | { stale: true, d, e }
 //   { o: "session", id, w }   що записати, коли вкладка зникне (onDisconnect)
 //        → { ok: true, ttl }
@@ -31,6 +32,7 @@ const MAX_LEAVES = 4000;
 const SESSION_TTL = 150; // с без «пульсу» — вважаємо, що гравець пішов
 // Куди можна писати «після зникнення» (решті це не потрібно).
 const DISCONNECT_PATHS = /^(online|room_watchers|mp_rooms|card_rooms|pvp_[a-z]+)\//;
+const PUSH_KEY = /^-[\w-]{19}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 class Bad extends Error {}
@@ -94,7 +96,12 @@ async function getAll(uid, items, now) {
   let v = items.map(verdict);
   const rule = v.flatMap((x) => x.need || []);
   const want = items.filter((it, i) => v[i].ok || v[i].need);
-  const dataReq = want.map((it) => (it.q ? { p: it.p, m: "by", c: it.q.by === "child" ? it.q.c : "", t: true } : { p: it.p, m: "tree", t: true }));
+  const dataReq = want.map((it) => {
+    if (!it.q) return { p: it.p, m: "tree", t: true };
+    // «Останні N за ключем» (чати) — без перегляду всієї стрічки.
+    if (it.q.by === "key" && it.q.last <= 500 && !it.q.start && !it.q.end && !it.q.equal && !it.q.first) return { p: it.p, m: "last", n: it.q.last, t: true };
+    return { p: it.p, m: "by", c: it.q.by === "child" ? it.q.c : "", t: true };
+  });
   const seen = new Map();
   for (const n of rule) seen.set(n.m + ":" + n.p, n);
   const ruleReq = [...seen.values()];
@@ -106,6 +113,10 @@ async function getAll(uid, items, now) {
     if (v[i].need) v[i] = await decide(store, () => verdict(items[i]));
     out.push(v[i].ok ? null : { err: "denied" });
   }
+  // Швидкий шлях годиться лише для ключів push: у решти порядок інший — читаємо звичайним.
+  const odd = want.filter((it, i) => dataReq[i].m === "last" && it.res.d.some((k) => !PUSH_KEY.test(k)));
+  if (odd.length) (await readMany(odd.map((it) => ({ p: it.p, m: "by", c: "", t: true })))).forEach((r, i) => { odd[i].res = r; });
+  want.forEach((it, i) => { if (dataReq[i].m === "last" && !odd.includes(it)) it.res.d = it.res.d.map((k) => [k]); });
   // Запити (orderBy/limit): відібрали ключі за полем — дочитуємо лише їх.
   const picks = [];
   items.forEach((it, i) => {
@@ -127,23 +138,30 @@ async function getAll(uid, items, now) {
 }
 
 // ── запис ──
-async function write(uid, writes, extraChecks) {
+async function write(uid, writes, extraChecks, n) {
+  // Номер запису лягає в базу разом із самим записом. Браузер, що не дочекався
+  // відповіді й повторив, отримає «вже зроблено», а не другий приріст балансу.
+  const seen = uid && n !== undefined ? `op_seen/${uid}/${opId(n)}` : null;
+  const all = seen ? [...writes, [seen, Date.now()]] : writes;
   for (let i = 0; i < 8; i++) {
     const store = new Store();
     const v = await decide(store, () => RULES.canWrite(uid, store, writes, Date.now()));
     if (!v.ok) return { err: "denied", p: v.path };
-    const r = await commit(writes, [...store.checks(), ...(extraChecks || [])]);
+    const r = await commit(all, [...(seen ? [{ p: seen, m: "exists", e: "f" }] : []), ...store.checks(), ...(extraChecks || [])]);
     if (r.ok) return { ok: true, v: r.v, x: r.x };
+    if (seen && r.p === seen) return { ok: true, dup: true };
     if (extraChecks && extraChecks.some((c) => c.p === r.p)) return { stale: true };
     await new Promise((res) => setTimeout(res, Math.random() * 20 * (i + 1)));
   }
   return { err: "busy" };
 }
 
+const opId = (n) => { if (typeof n !== "string" || !/^[\w-]{8,40}$/.test(n)) throw new Bad("номер запису"); return n; };
+
 async function transaction(uid, op, now) {
   const p = cleanPath(op.p);
   if (typeof op.e !== "string" || op.e.length > 60) throw new Bad("etag");
-  const r = await write(uid, cleanWrites([[p, op.d === undefined ? null : op.d]]), [{ p, m: "tree", e: op.e }]);
+  const r = await write(uid, cleanWrites([[p, op.d === undefined ? null : op.d]]), [{ p, m: "tree", e: op.e }], op.n);
   if (!r.stale) return r;
   const [fresh] = await getAll(uid, [{ p }], now);
   return fresh.err ? fresh : { stale: true, d: fresh.d, e: fresh.e };
@@ -208,7 +226,7 @@ module.exports = async (req, res) => {
         for (const g of group) if (!g.p) out[g.i] = { err: "denied" };
         const real = group.filter((g) => g.p);
         if (real.length) (await getAll(uid, real, now)).forEach((r, j) => { out[real[j].i] = r; });
-      } else if (op.o === "set") out[i] = await guarded(async () => write(uid, cleanWrites(op.w)));
+      } else if (op.o === "set") out[i] = await guarded(async () => write(uid, cleanWrites(op.w), null, op.n));
       else if (op.o === "tx") out[i] = await guarded(() => transaction(uid, op, now));
       else if (op.o === "session") out[i] = await guarded(() => session(uid, op, now));
       else out[i] = { err: "bad" };

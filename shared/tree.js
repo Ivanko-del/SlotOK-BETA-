@@ -233,6 +233,12 @@ const TREE = (function () {
     return out;
   }
 
+  // Вузли, на зміни в яких можна підписатись цілком (той самий список — у
+  // rt.is_root, supabase/migrations). Решту вузлів верхнього рівня браузер
+  // опитує раз на кілька секунд.
+  const ROOTS = ['global_chat', 'lobby_chat', 'online', 'announcement', 'support_chats',
+    'deposit_requests', 'withdraw_requests', 'password_reset_requests', 'feedback'];
+
   // ── push-ключі: 8 символів часу + 12 випадкових, сортуються за часом ──
   const CHARS = '-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz';
   let lastTime = 0;
@@ -250,7 +256,7 @@ const TREE = (function () {
   }
 
   return {
-    BAD_KEY, segs, clean, join, badPath, covers, rel, normalize, toVal, get, set, flatten, unflatten,
+    BAD_KEY, ROOTS, segs, clean, join, badPath, covers, rel, normalize, toVal, get, set, flatten, unflatten,
     resolve, hasServerValue, compareKeys, compareValues, orderVal, select, query, cleanQuery, pushId, isObj,
   };
 })();

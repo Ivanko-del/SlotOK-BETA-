@@ -10,7 +10,9 @@ const TREE = require("../shared/tree.js");
 
 const URL_ = "http://supabase.test";
 const KEY = "sb_secret_test";
-const ROOTS = new Set(["global_chat", "lobby_chat", "online", "announcement", "support_chats", "deposit_requests", "withdraw_requests", "password_reset_requests", "feedback"]);
+const ROOTS = new Set(TREE.ROOTS);
+// rt.is_quiet: службові журнали, про зміни в яких браузеру не повідомляємо.
+const QUIET = new Set(["win_feed", "op_seen", "user_secrets", "notify_rate", "game_rounds", "game_sessions", "room_state", "room_of", "room_paid", "live_open", "live_paid", "league_done", "bot_config", "telegram_state", "telegram_links", "telegram_link_tokens", "promo_redemptions", "chat_rate"]);
 const bucket = (p) => p.split("/").slice(0, 2).join("/");
 const topic = (b) => "rt-" + crypto.createHash("sha256").update("memdb:" + b).digest("hex").slice(0, 40);
 
@@ -42,19 +44,21 @@ function createMemDb(box = {}) {
   }
 
   function apply(sets) {
-    const now = Date.now(), x = [], buckets = new Map();
+    const now = Date.now(), solved = new Set(), buckets = new Map();
     ver++;
     for (const { p, r } of sets) {
       if (!p) throw new Error("порожній шлях");
       const raw = TREE.unflatten(r || []);
       const value = raw === null ? null : TREE.resolve(raw, now, (rel) => node(TREE.join(p, rel)));
-      for (const [rel, v] of TREE.flatten(raw)) if (TREE.isObj(v)) x.push([TREE.join(p, rel), TREE.get(value, rel)]);
+      for (const [rel, v] of TREE.flatten(raw)) if (TREE.isObj(v)) solved.add(TREE.join(p, rel));
       put(p, value);
       const top = p.split("/")[0];
+      if (QUIET.has(top)) continue;
       for (const b of new Set([bucket(p), ...(ROOTS.has(top) ? [top] : [])])) buckets.set(b, [...(buckets.get(b) || []), p]);
     }
     if (box.onChange) for (const [b, paths] of buckets) box.onChange(topic(b), { v: ver, p: [...new Set(paths)] });
-    return x;
+    // Кінцеві значення: той самий шлях в одному записі могли змінити двічі.
+    return [...solved].map((p) => [p, node(p)]).filter(([, v]) => v !== null && !TREE.isObj(v));
   }
 
   function finish(id) {
@@ -68,14 +72,15 @@ function createMemDb(box = {}) {
   const FN = {
     rt_read: ({ p_reqs }) => ({
       v: ver,
-      r: p_reqs.map(({ p, m = "tree", c, t }) => {
+      r: p_reqs.map(({ p, m = "tree", c, t, n: count }) => {
         const out = {};
         const n = node(p);
         if (m === "tree") { out.d = TREE.flatten(n); out.e = etag(p, "tree"); }
         else if (m === "exists") out.e = etag(p, "exists");
         else if (m === "ver") out.e = etag(p, "tree");
         else if (m === "keys") out.d = TREE.isObj(n) ? Object.keys(n).sort() : [];
-        else if (m === "by") out.d = TREE.isObj(n) ? Object.keys(n).map((k) => { const v = TREE.get(n[k], c || ""); return [k, TREE.isObj(v) ? null : v]; }) : [];
+        else if (m === "last") out.d = TREE.isObj(n) ? Object.keys(n).map((k) => [k, Buffer.from(TREE.isObj(n[k]) ? k + "/" : k)]).sort((a, b) => Buffer.compare(a[1], b[1])).slice(-count).map((x) => x[0]) : [];
+        else if (m === "by") out.d = TREE.isObj(n) ? Object.keys(n).map((k) => { const v = TREE.get(n[k], c || ""); return [k, TREE.isObj(v) ? {} : v]; }) : [];
         if (t) out.t = topic(bucket(p));
         return out;
       }),
@@ -136,4 +141,4 @@ function failWriteOnce(box, part) {
 /** Заголовок входу гравця для викликів api/* у тестах. */
 const authFor = (nick) => ({ authorization: "Bearer " + require("../lib/session").createSession(nick) });
 
-module.exports = { createMemDb, installMemDb, failWriteOnce, authFor, URL_, KEY };
+module.exports = { QUIET, createMemDb, installMemDb, failWriteOnce, authFor, URL_, KEY };
