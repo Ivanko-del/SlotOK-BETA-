@@ -1,7 +1,7 @@
 // ============================================================
 // SlotOK — онлайн-кімнати на сервері (lib/rooms.js + lib/room-games/*)
 //
-// POST /api/room  Authorization: Bearer <Firebase ID token>
+// POST /api/room  Authorization: Bearer <сесія>
 //   { action: "create", game, bet, size?, opts? }  — нова кімната, ставка списується
 //   { action: "join",   id }                       — увійти (ставка списується)
 //   { action: "quick",  game, bet }                — масові ігри: у найближчу гру з цією ставкою
@@ -17,11 +17,13 @@
 // кораблі / міни лише тоді, коли гра їх відкрила.
 // ============================================================
 
-const { getServiceAccount } = require("../lib/google-auth");
+const { connect } = require("../lib/db");
 const { parseBet } = require("../lib/games");
-const { fail, authNick, tooFast, blockedReason } = require("../lib/player");
+const { fail, authNick, adultRefused, tooFast, blockedReason } = require("../lib/player");
 const { safeRecordWager } = require("../lib/progress");
 const rooms = require("../lib/rooms");
+const { TEEN_GAMES } = require("../shared/age");
+const forTeens = (game) => TEEN_GAMES.includes(String(game || ""));
 
 const ID_RE = /^[a-z0-9]{12,40}$/;
 
@@ -38,7 +40,7 @@ function send(res, out, extra) {
 
 module.exports = async (req, res) => {
   if (req.method !== "POST") return res.status(405).end();
-  if (!getServiceAccount()) return fail(res, 503, "not_configured", "Онлайн-кімнати ще не налаштовані");
+  if (!(await connect(req))) return fail(res, 503, "not_configured", "Онлайн-кімнати ще не налаштовані");
   const nick = await authNick(req, res, "api/room");
   if (!nick) return;
   if (tooFast(nick, 60)) return fail(res, 429, "rate_limited", "Занадто швидко — зачекай секунду");
@@ -48,6 +50,7 @@ module.exports = async (req, res) => {
   try {
     switch (body.action) {
       case "create": {
+        if (!forTeens(body.game) && adultRefused(req, res)) return;
         const bet = parseBet(body.bet);
         if (!bet || bet < 10) return fail(res, 400, "bad_bet", "Ставка — від ₴10");
         const blocked = await blockedReason(nick);
@@ -57,6 +60,7 @@ module.exports = async (req, res) => {
         return send(res, out, { progress });
       }
       case "quick": {
+        if (!forTeens(body.game) && adultRefused(req, res)) return;
         const bet = parseBet(body.bet);
         if (!bet || bet < 10) return fail(res, 400, "bad_bet", "Ставка — від ₴10");
         const blocked = await blockedReason(nick);
@@ -67,6 +71,8 @@ module.exports = async (req, res) => {
       }
       case "join": {
         if (!id) return fail(res, 400, "bad_id", "Невірна кімната");
+        const game = await rooms.gameOf(id);
+        if (game && !forTeens(game) && adultRefused(req, res)) return;
         const blocked = await blockedReason(nick);
         if (blocked) return fail(res, 403, "blocked", blocked);
         const out = await rooms.join(nick, id);

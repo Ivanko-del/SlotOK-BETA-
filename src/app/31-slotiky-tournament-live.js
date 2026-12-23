@@ -11,6 +11,7 @@ const SHOP_TAB_TYPES = { style: ['frame', 'nick', 'plate', 'badge'], boost: ['bo
 const SHOP_TYPE_TITLES = { frame: 'Рамка аватара', nick: 'Колір ніку', plate: 'Табличка імені', badge: 'Значок біля ніку', boost: 'Бусти', item: 'Предмети' };
 
 function slotikyWord(n) {
+  if(APP_LANG !== 'uk') return Math.abs(n) === 1 ? 'Слотік' : 'Слотіків';
   n = Math.abs(n) % 100;
   const d = n % 10;
   if(n > 10 && n < 20) return 'Слотіків';
@@ -64,7 +65,7 @@ async function buySlotiky(n) {
   if(srv.mode === 'legacy') {
     const tx = await db.ref('users/' + currentUser + '/balance').transaction(b => (b == null || b < pack.price) ? undefined : b - pack.price);
     if(!tx.committed) return notify('Недостатньо коштів', 'error');
-    await db.ref('users/' + currentUser + '/slotiky').set(firebase.database.ServerValue.increment(n));
+    await db.ref('users/' + currentUser + '/slotiky').set(SlotDB.inc(n));
     addToHistory('Куплено ' + n + ' ' + slotikyWord(n) + ': -' + formatNumber(pack.price) + '₴');
   }
   userData.slotiky = srv.mode === 'server' ? srv.r.slotiky : (userData.slotiky || 0) + n;
@@ -127,7 +128,7 @@ function renderSlotikyShop() {
   if(_shopTab === 'inv') { grid.innerHTML = shopInventoryHtml(items, worn, now); return; }
   const types = SHOP_TAB_TYPES[_shopTab] || [];
   grid.innerHTML = types.map(type => {
-    const list = SHOP_ITEMS.filter(i => i.type === type);
+    const list = SHOP_ITEMS.filter(i => i.type === type && (!i.event || items[i.id]));
     return (types.length > 1 ? `<h3 class="shop-group-title">${SHOP_TYPE_TITLES[type]}</h3>` : '') + `
       <div class="shop-grid">${list.map(it => shopCardHtml(it, items, worn, now)).join('')}</div>`;
   }).join('') + (_shopTab === 'boost' ? '<p class="field-hint">Бусти рахує сервер: множник діє на ставки й бонуси, поки буст активний. Повторна купівля продовжує строк.</p>' : '');
@@ -180,7 +181,7 @@ async function buyShopItem(itemId) {
       ? { boughtAt: now, expires: Math.max((items[itemId] || {}).expires || 0, now) + it.days * 86400000 }
       : { boughtAt: now };
     await db.ref('users/' + currentUser + '/slotikyItems/' + itemId).set(rec);
-    if(it.counter) await db.ref('users/' + currentUser + '/' + it.counter).set(firebase.database.ServerValue.increment(it.qty));
+    if(it.counter) await db.ref('users/' + currentUser + '/' + it.counter).set(SlotDB.inc(it.qty));
     items[itemId] = rec;
     userData.slotiky = have - it.price;
   } else {
@@ -229,7 +230,7 @@ async function openShopBox(tier) {
       let r = Math.random() * total, prize = box.prizes[box.prizes.length - 1];
       for(const p of box.prizes) { if(r < p.weight) { prize = p; break; } r -= p.weight; }
       win = Math.floor(box.value * prize.mult);
-      await db.ref('users/' + currentUser + '/balance').set(firebase.database.ServerValue.increment(win));
+      await db.ref('users/' + currentUser + '/balance').set(SlotDB.inc(win));
       addToHistory(box.name + ': +' + formatNumber(win) + '₴');
     }
     playSound(win >= box.value ? 'win' : 'click');
@@ -353,7 +354,7 @@ function loadMyTournaments() {
         <div style="display:flex;justify-content:space-between;align-items:center;">
           <div><div style="font-size:11px;color:var(--fg-4);">Ваші очки</div><div style="font-size:22px;font-weight:900;color:var(--accent);">${formatNumber(myScore)}</div></div>
           <div><div style="font-size:11px;color:var(--fg-4);">Позиція</div><div style="font-size:22px;font-weight:900;color:${myPos===1?'var(--accent)':'var(--fg-2)'};">#${myPos}</div></div>
-          <div><div style="font-size:11px;color:var(--fg-4);">Учасників</div><div style="font-size:22px;font-weight:900;color:var(--fg-3);">${sorted.length}</div></div>
+          <div><div style="font-size:11px;color:var(--fg-4);">Гравців</div><div style="font-size:22px;font-weight:900;color:var(--fg-3);">${sorted.length}</div></div>
         </div>
       </div>`;
     }).join('');
@@ -371,7 +372,7 @@ function addTournamentPoints(gameId, winAmount, multiplier) {
         const tGame = TOURNEY_GAMES.find(g=>g.game===gameId);
         const pts = tGame ? Math.floor((winAmount || 0) * tGame.pointMult / 100) : Math.floor((winAmount||0)/100);
         if(pts > 0) {
-          db.ref('tournament_scores/'+tid+'/'+currentUser).set(firebase.database.ServerValue.increment(pts));
+          db.ref('tournament_scores/'+tid+'/'+currentUser).set(SlotDB.inc(pts));
           // Brief notification
           const t = document.createElement('div');
           t.className = 'toast success';
@@ -474,7 +475,7 @@ function startLobbyTimers() {
   _lobbyWinsCb = snap => {
     const items = Object.values(snap.val() || {}).filter(it => it && !it.isBot && it.user && it.amount).sort((a, b) => b.time - a.time);
     feed.innerHTML = items.map(it =>
-      `<div class="win-feed-row list-row"><div class="list-row-main"><div class="win-feed-user list-row-title">${escapeHtml(it.user)}</div><div class="win-feed-game list-row-sub">${escapeHtml(it.game || '')}</div></div><div class="win-feed-amount num">+₴ ${formatNumber(it.amount)}</div></div>`).join('');
+      `<div class="win-feed-row list-row"><div class="list-row-main"><div class="win-feed-user list-row-title">${escapeHtml(it.user)}</div><div class="win-feed-game list-row-sub">${escapeHtml(tr(it.game) || '')}</div></div><div class="win-feed-amount num">+₴ ${formatNumber(it.amount)}</div></div>`).join('');
     feed.hidden = !items.length;
     if(head) head.hidden = !items.length;
   };
@@ -512,7 +513,7 @@ function applyLobbyFilters() {
     if(lobbyState.mode === 'hot') okMode = !!card.querySelector('.casino-badge-hot');
     else if(lobbyState.mode === 'new') okMode = !!card.querySelector('.casino-badge-new');
     else if(lobbyState.mode === 'fav') okMode = favs.includes(lobbyCardId(card));
-    const ok = okCat && okQ && okMode;
+    const ok = okCat && okQ && okMode && (!card.classList.contains('adult-only') || isAdultPlayer());
     card.style.display = ok ? '' : 'none';
     if(ok) shown++;
   });

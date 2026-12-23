@@ -1,14 +1,13 @@
-// Генерує правила Firebase Realtime Database → database.rules.json
-// (той файл, на який вказує firebase.json). Одна версія правил — колишню
-// «фазу 1» (відкрите читання й запис без входу) і database.rules.strict.json
-// прибрано в листопаді 2026 після блокування бази Google за витік даних.
+// Генерує правила доступу до бази → database.rules.json. Синтаксис — як у
+// Firebase Realtime Database, а перевіряє їх lib/rules.js на кожному зверненні
+// браузера через api/db.js. Одна версія правил — колишню «фазу 1» (відкрите
+// читання й запис без входу) прибрано в листопаді 2026.
 //
 // Принцип — закрито за замовчуванням:
 //   • без входу (auth == null) не читається майже нічого: лише стрічка виграшів
-//     і загальна сума ставок на екрані входу (win_feed, casino_stats);
-//   • будь-який запис — лише з Firebase Auth (api/auth.js видає custom token,
-//     auth.uid = нік) і лише у своє, адміну — адмінське, решту пише сервер
-//     (api/*, сервісний акаунт оминає правила);
+//     і загальні лічильники на екрані входу (win_feed, casino_stats);
+//   • будь-який запис — лише із сесією (api/auth.js, auth.uid = нік) і лише у
+//     своє, адміну — адмінське, решту пише сервер (api/* правила оминає);
 //   • хеші паролів/відповідей — лише user_secrets, куди браузер не має доступу
 //     ні на читання, ні на запис (навіть адмін). У users/ їх писати заборонено.
 //
@@ -210,11 +209,15 @@ function build() {
     promo_redemptions: { ".read": false, ".write": false },
     // Хто володіє Telegram-чатом, вирішує сервер; клієнт може лише відв'язати свій.
     telegram_links: { ".read": false, $chat: { ".write": "auth != null && !newData.exists() && data.val() === auth.uid" } },
+    // Чий це Google-акаунт (lib/social-login.js) — лише сервер.
+    google_links: { ".read": false, ".write": false },
+    // Звідки приходять гравці (lib/sources.js): пише сервер, дивиться адмін.
+    stats_src: { ".read": isAdmin, ".write": false },
     telegram_link_tokens: {
       ".read": false,
       $t: {
         ".write": "auth != null && !data.exists() && newData.exists()",
-        ".validate": "newData.child('nick').val() === auth.uid",
+        ".validate": "newData.child('nick').val() === auth.uid && $t.length >= 8",
         nick: v(safe(64)),
         createdAt: v("newData.isNumber()"),
       },
@@ -279,6 +282,9 @@ function build() {
     rooms: { ".read": authed, ".write": false, $game: { ".indexOn": ["status"] } },
     // Щоденні місії (lib/missions.js): гравець бачить лише свій вузол, пише сервер.
     missions: { ".read": false, ".write": false, $u: { ".read": onlyMe("$u") } },
+    // Зимовий ярмарок (lib/winter.js): свій вузол бачить лише власник, ялинку — усі гравці; пише сервер.
+    winter: { ".read": false, ".write": false, $u: { ".read": onlyMe("$u") } },
+    winter_tree: { ".read": "auth != null", ".write": false },
     // Рейтингові ліги (lib/leagues.js): особистий вузол читає власник, таблиця сезону — залогінені.
     league: { ".read": false, ".write": false, $u: { ".read": onlyMe("$u") } },
     league_pub: { ".read": false, ".write": false, $season: { ".read": authed, ".indexOn": ["rating"] } },

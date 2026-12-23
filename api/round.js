@@ -1,7 +1,7 @@
 // ============================================================
 // SlotOK — серверний раунд гри з кількома ходами (Mines, Tower, Hi-Lo)
 //
-// POST /api/round  Authorization: Bearer <Firebase ID token>
+// POST /api/round  Authorization: Bearer <сесія>
 //   { action: "start",   game, bet, params }  — списати ставку, почати раунд
 //   { action: "move",    game, move }         — хід (клітинка / стовпчик / вище-нижче)
 //   { action: "cashout", game }               — забрати поточний виграш
@@ -21,11 +21,10 @@
 // (тоді гравець нічого не ризикував і нічого не дізнався).
 // ============================================================
 
-const { dbGet, dbUpdate, dbTransaction } = require("../lib/firebase");
-const { getServiceAccount } = require("../lib/google-auth");
+const { connect, dbGet, dbUpdate, dbTransaction } = require("../lib/db");
 const { parseBet, payFor } = require("../lib/games");
 const { SESSION_GAMES } = require("../lib/sessions");
-const { rng, fail, authNick, tooFast, blockedReason, moveBalance } = require("../lib/player");
+const { rng, fail, authNick, adultRefused, tooFast, blockedReason, moveBalance } = require("../lib/player");
 const { safeRecordWager } = require("../lib/progress");
 const SHOP = require("../shared/shop");
 
@@ -326,7 +325,7 @@ const ACTIONS = { start, move, cashout, state, hint };
 
 module.exports = async (req, res) => {
   if (req.method !== "POST") return res.status(405).end();
-  if (!getServiceAccount()) return fail(res, 503, "not_configured", "Серверні ігри ще не налаштовані");
+  if (!(await connect(req))) return fail(res, 503, "not_configured", "Серверні ігри ще не налаштовані");
   const nick = await authNick(req, res, "round");
   if (!nick) return;
 
@@ -336,6 +335,7 @@ module.exports = async (req, res) => {
   const handler = own(ACTIONS, body.action) ? ACTIONS[body.action] : null;
   if (!def || !handler) return fail(res, 400, "bad_request", "Невідома гра або дія");
   if (tooFast(nick, 80)) return fail(res, 429, "rate_limited", "Занадто швидко — зачекай секунду");
+  if (body.action === "start" && adultRefused(req, res)) return; // усі ігри тут — казино
   try {
     await handler(req, res, nick, body.game, def, body);
   } catch (err) {

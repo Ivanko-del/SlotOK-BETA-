@@ -22,14 +22,14 @@ function setCashbackEnabled(val) {
 function addWager(amount) {
   if(!userData.isBot) antiCheatRecordBet(amount);
   // Progressive jackpot: 0.05% of wager
-  try { db.ref('jackpot/amount').set(firebase.database.ServerValue.increment(Math.ceil(amount*0.0005))); } catch(e) { console.warn(e); }
+  try { db.ref('jackpot/amount').set(SlotDB.inc(Math.ceil(amount*0.0005))); } catch(e) { console.warn(e); }
   // Частину, яку вже врахував сервер (серверні ігри), не пишемо вдруге.
   if(Date.now() - _serverWagerCreditAt > 15000) _serverWagerCredit = 0;
   const covered = Math.min(_serverWagerCredit, amount);
   _serverWagerCredit -= covered;
   amount -= covered;
   if(amount <= 0) return;
-  const inc = firebase.database.ServerValue.increment;
+  const inc = SlotDB.inc;
   const wagered = (userData.totalWagered || 0) + amount;
   const vip = getVipLevel(wagered);
   const prevVip = getVipLevel(userData.totalWagered || 0);
@@ -79,7 +79,7 @@ async function claimCashback() {
   if(srv.mode === 'error') return;
   if(srv.mode === 'server') pending = srv.r.amount;
   else db.ref('users/'+currentUser).update({
-    balance: firebase.database.ServerValue.increment(pending),
+    balance: SlotDB.inc(pending),
     cashbackPending: 0,
     cashbackTotalClaimed: (userData.cashbackTotalClaimed||0) + pending
   });
@@ -450,7 +450,7 @@ function openLootbox(type) {
       playCaseOpen3D(cfg.color, reveal, type);
 
       // Нараховуємо виграш (не чекає на візуальну анімацію)
-      db.ref('users/' + currentUser + '/balance').set(firebase.database.ServerValue.increment(win));
+      db.ref('users/' + currentUser + '/balance').set(SlotDB.inc(win));
       db.ref('users/' + currentUser + '/lootboxHistory').push({ type, win, price: cfg.price, time: Date.now() });
       addToHistory(`LootBox ${cfg.name}: +${win} ₴`);
       loadLootboxHistory();
@@ -711,7 +711,7 @@ function loadQuests() {
 
 function claimQuest(questId, pathSuffix, reward) {
   db.ref(`users/${currentUser}/quests/${pathSuffix}/claimed_${questId}`).set(true);
-  db.ref('users/' + currentUser + '/balance').set(firebase.database.ServerValue.increment(reward));
+  db.ref('users/' + currentUser + '/balance').set(SlotDB.inc(reward));
   addToHistory(`Quest "${questId}": +${reward}₴`);
   playSound('win');
   notify(`📋 Завдання виконано! +${reward} ₴`, 'success');
@@ -729,13 +729,13 @@ const NAV_TAB_MAP = {
   scratch:1, chests:1, plinko:1, keno:1, dice:1, hilo:1, tower:1,
   cardgame:1, monopoly:1, 'monopoly-mp':1,
   tournaments:5, referrals:5, vip:5, quests:5, lootboxes:5,
-  hourly:5, clans:5, leaderboard:5, slotiky:5,
+  winter:0, hourly:5, clans:5, leaderboard:5, slotiky:5,
   achievements:5, battlepass:5, stats:5, bank:5, admin:4,
   baccarat:1, videpoker:1,
   pm:5, themes:5,
   coinflip:1, rps:1, predict:1,
   limbo:1, dragon:1, sicbo:1, cardwar:1,
-  plinko3d:1, wheel3d:1, craps:1, slot5:1, match3:1, minesweeper:1, battleship:1, fourrow:1, livecrash:1, bingo:1, quizbattle:1, royale:1, eights:1, durak:1, ludo:1, holdem:1,
+  plinko3d:1, wheel3d:1, craps:1, slot5:1, match3:1, minesweeper:1, battleship:1, fourrow:1, livecrash:1, bingo:1, quizbattle:1, royale:1, eights:1, durak:1, ludo:1, snowballs:1, holdem:1,
   balloon:1, russianroulette:1, quiz:5, horseracing:1, colorbet:1, chat:5,
   autobet:5, insurance:5, copytrade:5,
   lottery:5, investpool:5,
@@ -943,7 +943,8 @@ function switchTab(id, el) {
   if(id==='roulette')     safe(() => initLiveWheels());
   if(id==='livecrash')    safe(() => initLiveCrash());
   if(id==='bingo' || id==='quizbattle' || id==='royale') safe(() => initMassGame(id));
-  if(id==='eights' || id==='durak' || id==='ludo') safe(() => initTable(id));
+  if(id==='eights' || id==='durak' || id==='ludo' || id==='snowballs') safe(() => initTable(id));
+  if(id==='winter')       safe(() => { winterAttach(); winterRender(); snowUpdate(); });
   if(id==='holdem')       safe(() => initHoldem());
   if(id==='admin')        safe(() => initAdminPanel());
   if(id==='dragon')       safe(() => initDragonTower());

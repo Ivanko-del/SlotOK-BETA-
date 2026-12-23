@@ -44,7 +44,7 @@ function startCardGame(mode) {
   // нова гра проти AI помилково трактувалась би як онлайн (cgRoomId лишався б старим).
   cgRoomId = null; cgIsHost = null; cgOpponentName = null;
 
-  db.ref('users/' + currentUser + '/balance').set(firebase.database.ServerValue.increment(-bet));
+  db.ref('users/' + currentUser + '/balance').set(SlotDB.inc(-bet));
   addWager(bet);
 
   const deck = makeCardDeck();
@@ -273,7 +273,7 @@ function cgCheckWin() {
     cgState.gameOver = true;
     if(cgRoomId) { cgResolvePvpGame(currentUser); return; }
     const prize = Math.floor(cgState.bet * 1.85);
-    db.ref('users/' + currentUser + '/balance').set(firebase.database.ServerValue.increment(prize));
+    db.ref('users/' + currentUser + '/balance').set(SlotDB.inc(prize));
     playSound('win');
     notify('🃏 Ви перемогли! +' + prize + '₴', 'success');
     cgLog('🏆 ВИ ВИГРАЛИ! +' + prize + '₴');
@@ -368,7 +368,7 @@ function cgResolvePvpGame(winnerUsername) {
     db.ref('card_rooms/' + cgRoomId).once('value').then(snap => {
       const r = snap.val(); if(!r) return;
       const prize = Math.floor(r.bet * 1.85);
-      db.ref('users/' + winnerUsername + '/balance').set(firebase.database.ServerValue.increment(prize));
+      db.ref('users/' + winnerUsername + '/balance').set(SlotDB.inc(prize));
       db.ref('card_rooms/' + cgRoomId).update({ status: 'finished', winner: winnerUsername });
     });
   });
@@ -385,7 +385,7 @@ function createCardRoom() {
   const bet = parseInt(document.getElementById('cgBet').value) || 200;
   if(bet < 10) return notify('Мінімум 10₴', 'error');
   if((userData.balance||0) < bet) return notify('Недостатньо коштів: потрібно ' + bet + '₴', 'error');
-  db.ref('users/' + currentUser + '/balance').set(firebase.database.ServerValue.increment(-bet));
+  db.ref('users/' + currentUser + '/balance').set(SlotDB.inc(-bet));
   addWager(bet);
   const roomId = 'cg_' + currentUser + '_' + Date.now();
   cgRoomId = roomId;
@@ -404,7 +404,7 @@ function createCardRoom() {
     notify('🃏 Кімнату створено! Код: ' + roomId.slice(-6), 'success');
     // Якщо хост зникне поки кімната ще чекає суперника — не має зависнути.
     db.ref('card_rooms/' + roomId).onDisconnect().update({ status: 'cancelled' });
-    db.ref('users/' + currentUser + '/balance').onDisconnect().set(firebase.database.ServerValue.increment(bet));
+    db.ref('users/' + currentUser + '/balance').onDisconnect().set(SlotDB.inc(bet));
     // Show waiting screen in online lobby
     const roomsList = document.getElementById('cgRoomsList');
     if(roomsList) roomsList.innerHTML = '<div style="background:linear-gradient(135deg,var(--surface-2),var(--surface-1));border:1px solid var(--green);border-radius:var(--r-md);padding:15px;text-align:center;">' +
@@ -421,7 +421,7 @@ function cancelCardRoom(roomId, bet) {
   db.ref('card_rooms/' + roomId).onDisconnect().cancel();
   db.ref('users/' + currentUser + '/balance').onDisconnect().cancel();
   db.ref('card_rooms/' + roomId).update({ status: 'cancelled' });
-  db.ref('users/' + currentUser + '/balance').set(firebase.database.ServerValue.increment(bet));
+  db.ref('users/' + currentUser + '/balance').set(SlotDB.inc(bet));
   if(cgListener) { try { db.ref('card_rooms/'+roomId).off('value', cgListener); } catch(e) { console.warn(e); } cgListener = null; }
   cgRoomId = null;
   notify('❌ Кімнату скасовано, ставку повернено', 'info');
@@ -437,8 +437,8 @@ function loadCardRooms() {
     Object.entries(data).forEach(([id, r]) => {
       if(r.host === currentUser) return;
       list.innerHTML += '<div class="cg-room-card waiting"><div style="display:flex;justify-content:space-between;align-items:center;">' +
-        '<span style="font-weight:bold;">🧑 ' + r.host + '</span><span style="color:var(--accent);font-weight:bold;">' + r.bet + '₴</span>' +
-        '</div><button class="btn-gold" style="margin-top:8px;" onclick="joinCardRoom(\'' + id + '\',' + r.bet + ')">➕ ПРИЄДНАТИСЬ</button></div>';
+        '<span style="font-weight:bold;">🧑 ' + escapeHtml(r.host) + '</span><span style="color:var(--accent);font-weight:bold;">' + (Number(r.bet)||0) + '₴</span>' +
+        '</div><button class="btn-gold" style="margin-top:8px;" onclick="joinCardRoom(' + jsArg(id) + ',' + (Number(r.bet)||0) + ')">➕ ПРИЄДНАТИСЬ</button></div>';
     });
     if(!list.innerHTML) list.innerHTML = '<div style="color:var(--fg-4);font-size:12px;padding:10px 0;">Немає кімнат</div>';
   });
@@ -453,7 +453,7 @@ function joinCardRoom(roomId, bet) {
     return;
   }, (err, committed) => {
     if(!committed) { notify('Кімнату вже зайнято', 'error'); loadCardRooms(); return; }
-    db.ref('users/' + currentUser + '/balance').set(firebase.database.ServerValue.increment(-bet));
+    db.ref('users/' + currentUser + '/balance').set(SlotDB.inc(-bet));
     cgRoomId = roomId;
     db.ref('card_rooms/' + roomId).update({ guest: currentUser, status: 'playing' });
     // Якщо я зникну під час гри — суперник (єдиний, хто лишиться онлайн)
@@ -500,8 +500,8 @@ function listenCardRoom(roomId) {
     if(r.status === 'abandoned') {
       db.ref('card_rooms/' + roomId + '/status').transaction(cur => cur === 'abandoned' ? 'finished' : undefined, (err, committed) => {
         if(err || !committed) return;
-        db.ref('users/' + currentUser + '/balance').set(firebase.database.ServerValue.increment(r.bet));
-        if(r.abandonedBy && r.abandonedBy !== currentUser) db.ref('users/' + r.abandonedBy + '/balance').set(firebase.database.ServerValue.increment(r.bet));
+        db.ref('users/' + currentUser + '/balance').set(SlotDB.inc(r.bet));
+        if(r.abandonedBy && r.abandonedBy !== currentUser) db.ref('users/' + r.abandonedBy + '/balance').set(SlotDB.inc(r.bet));
         notify('Суперник відключився. Ставку повернено.', 'info');
         cgLog('🔌 Суперник вийшов з гри — ставки повернено.');
       });
@@ -850,6 +850,7 @@ window.formatNumber = function(num) {
 // ===== CASHIER SUB-TABS =====
 // ============================================================
 function switchCashierTab(tab, el) {
+  if(tab === 'deposit' && inTelegram()) tab = 'card', el = null; // у Mini App донатів немає (правила Telegram: лише Stars)
   const rail = document.getElementById('cashierTabsRail');
   const btns = rail ? Array.from(rail.querySelectorAll('.ks-seg-btn')) : [];
   btns.forEach(b => b.classList.remove('is-active'));

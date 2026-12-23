@@ -321,7 +321,7 @@ function saveFeedbackAdmin(id) {
         from: 'Підтримка SlotOK', to: f.uid, ts: Date.now(),
         text: 'Відповідь на звернення «' + (f.subject || '') + '»:\n' + reply,
       });
-      db.ref('users/' + f.uid + '/pmUnread').set(firebase.database.ServerValue.increment(1));
+      db.ref('users/' + f.uid + '/pmUnread').set(SlotDB.inc(1));
     }
     try { logAdminAction('feedback', `${id} → ${status}${replyChanged ? ' + відповідь' : ''}`); } catch(e) {}
     notify('Збережено', 'success');
@@ -573,8 +573,8 @@ function grantSupport() {
     if(snap.val().isAdmin === true) return notify(nick + ' уже адмін — «Звернення» в нього є', 'info');
     db.ref('users/' + nick + '/role').set('support').then(() => {
       db.ref('pm/' + nick).push({ from: '👑 SlotOK', to: nick, ts: Date.now(),
-        text: 'Тобі видано роль підтримки: в адмін-панелі з’явилась вкладка «Звернення».' });
-      db.ref('users/' + nick + '/pmUnread').set(firebase.database.ServerValue.increment(1));
+        text: ukOnly('Тобі видано роль підтримки: в адмін-панелі з’явилась вкладка «Звернення».') });
+      db.ref('users/' + nick + '/pmUnread').set(SlotDB.inc(1));
       logAdminAction('support_grant', '@' + nick);
       notify(nick + ' тепер у підтримці', 'success');
       if(inp) inp.value = '';

@@ -91,8 +91,8 @@ function initAuthWinTicker() {
       return;
     }
     const renderItem = it => {
-      const emoji = AUTH_WIN_TICKER_GAME_EMOJI[it.game] || '🎰';
-      return `<span class="auth-win-ticker-item">${emoji} <span class="awt-user">${escapeHtml(it.user||'Гравець')}</span> виграв <b>+₴${formatNumber(it.amount)}</b> у ${escapeHtml(it.game||'')}</span>`;
+      const emoji = AUTH_WIN_TICKER_GAME_EMOJI[tr(it.game)] || '🎰';
+      return `<span class="auth-win-ticker-item">${emoji} <span class="awt-user">${escapeHtml(it.user||'Гравець')}</span> виграв <b>+₴${formatNumber(it.amount)}</b> у ${escapeHtml(tr(it.game)||'')}</span>`;
     };
     // Дублюємо список двічі підряд — так tickerScroll (0% → -50%) закільцьовується без "стрибка"
     const html = items.map(renderItem).join('') + items.map(renderItem).join('');
@@ -129,7 +129,7 @@ function showAuthScreen() {
 }
 // Пряме посилання на гру з окремих сторінок (/poker/ → /?play=holdem):
 // запам'ятовуємо гру до входу й відкриваємо, щойно гравець у системі.
-const PLAY_LINK_GAMES = ['holdem', 'durak', 'battleship', 'fourrow', 'minesweeper', 'bingo', 'livecrash'];
+const PLAY_LINK_GAMES = ['holdem', 'durak', 'battleship', 'fourrow', 'minesweeper', 'bingo', 'livecrash', 'snowballs'];
 (function capturePlayLink() {
   try {
     const g = new URLSearchParams(location.search).get('play');
@@ -184,7 +184,7 @@ function startHorseRace() {
   const b = validateBet(document.getElementById('betAmountHR').value);
   if(!b) return;
   hrBet = b; hrRacing = true;
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-b));
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-b));
   addWager(b); trackQuest('totalGames',1); trackLbStat('wager',b); trackLbStat('games',1);
   document.getElementById('hrStartBtn').disabled = true;
   document.getElementById('hrStatus').textContent = '🏇 Гонка почалась!';
@@ -219,13 +219,12 @@ function startHorseRace() {
         // Cap max payout at 8x to prevent abuse on low-odds horses
         const rawWin = Math.floor(hrBet * HORSES[winner].odds);
         const winAmt = Math.min(rawWin, hrBet * 8);
-        db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(winAmt));
+        db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(winAmt));
         trackLbStat('wins', winAmt);
         notify('🏆 '+HORSES[winner].emoji+' переміг! +'+formatNumber(winAmt)+'₴ (×'+HORSES[winner].odds+')', 'success');
         addToHistory('Гонки: +'+winAmt+' (×'+HORSES[winner].odds+')');
         document.getElementById('hrStatus').textContent = '🏆 '+HORSES[winner].name+' переміг! +'+formatNumber(winAmt)+'₴';
         updateStreak(true); recordBalanceHistory();
-        publishLiveBet('Скачки 🏇','🏇', hrBet, HORSES[winner].odds);
       } else {
         notify('❌ '+HORSES[winner].emoji+' '+HORSES[winner].name+' переміг. Твій кінь програв.', 'error');
         addToHistory('Гонки: -'+hrBet);
@@ -260,7 +259,7 @@ function spinColorWheel() {
   colorBetAmt = b;
   document.getElementById('colorSpinBtn').disabled = true;
   document.getElementById('colorSpinBtn').textContent = '🎡 Крутимо...';
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-b));
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-b));
   addWager(b); trackQuest('totalGames',1); trackLbStat('wager',b); trackLbStat('games',1);
   // Result: 47% red, 47% green, 6% white
   const r = Math.random();
@@ -287,7 +286,7 @@ function spinColorWheel() {
       const won = result === colorChoice;
       if(won) {
         const w = Math.floor(b*mult);
-        db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(w));
+        db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(w));
         notify('🎨 +'+formatNumber(w)+'₴ (×'+mult+')', 'success');
         addToHistory('ColorBet: +'+w+' ('+result+')');
         trackLbStat('wins',w); updateStreak(true);

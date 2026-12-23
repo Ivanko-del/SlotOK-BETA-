@@ -45,7 +45,7 @@ async function spinSlots() {
       if(srv.r.freeSlots !== undefined) { userData.freeSlots = srv.r.freeSlots; setTimeout(updateFreeSlotsUI, 50); }
       if(srv.r.shopSpins !== undefined) { userData.shopSpins = srv.r.shopSpins; renderGameItems('slots'); }
       if(mode === 'free') notify('🎟️ Використано 1 безкоштовний спін! Залишилось: ' + (srv.r.freeSlots || 0), 'info');
-      if(mode === 'paid') { addWager(b); trackLbStat('wager', b); trackLbStat('games', 1); publishLiveBet('Slots','🎰', b, ''); if(userData.clanId) trackClanWager(b); }
+      if(mode === 'paid') { addWager(b); trackLbStat('wager', b); trackLbStat('games', 1); if(userData.clanId) trackClanWager(b); }
     } else if(mode === 'free') {
       // Fix: update locally immediately so next spin reads correct value
       userData.freeSlots = freeSp - 1;
@@ -53,10 +53,9 @@ async function spinSlots() {
       setTimeout(updateFreeSlotsUI, 50);
       notify('🎟️ Використано 1 безкоштовний спін! Залишилось: ' + (freeSp-1), 'info');
     } else if(mode === 'paid') {
-      db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-b));
+      db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-b));
       addWager(b);
       trackLbStat('wager', b); trackLbStat('games', 1);
-      publishLiveBet('Slots','🎰', b, '');
       if(userData.clanId) trackClanWager(b);
     }
     trackQuest('slotsPlayed', 1);
@@ -165,7 +164,7 @@ function finishSlots(bet, srvR) {
       // FREE SPINS trigger
       if(res[0]==='⭐' && res[1]==='⭐' && res[2]==='⭐' && slotBonusRound===0) {
         if(srvR) userData.freeSlots = srvR.freeSlots;
-        else db.ref('users/'+currentUser+'/freeSlots').set(firebase.database.ServerValue.increment(5));
+        else db.ref('users/'+currentUser+'/freeSlots').set(SlotDB.inc(5));
         if(resultEl) resultEl.innerHTML = '<span style="color:var(--green);">⭐ +5 БЕЗКОШТОВНИХ СПІНІВ!</span>';
         playSound('win');
         notify('⭐ Ви виграли 5 безкоштовних спінів!', 'success');
@@ -177,7 +176,7 @@ function finishSlots(bet, srvR) {
       // Normal win / loss
       if(win > 0) {
         consumeLuckyGame();
-        if(!srvR) db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(win));
+        if(!srvR) db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(win));
         if (win >= bet * 20) {
           notifyBot('player-ping', null, { to: currentUser, kind: 'bigwin', ref: { amount: win, game: 'Slots' } });
         }
@@ -246,10 +245,9 @@ async function spinDiamondSlots() {
     if(!b) { if(_diamondSpinBtn) _diamondSpinBtn.disabled = false; return; }
     const srv = await serverPlay('diamond', b, {});
     if(srv.mode === 'error') { if(_diamondSpinBtn) _diamondSpinBtn.disabled = false; return; }
-    if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-b));
+    if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-b));
     addWager(b);
     trackLbStat('wager', b); trackLbStat('games', 1);
-    publishLiveBet('Diamond Rush','💎', b, '');
     if(userData.clanId) trackClanWager(b);
     trackQuest('slotsPlayed', 1);
     trackQuest('totalGames', 1);
@@ -306,7 +304,7 @@ function finishDiamondSlots(bet, srvR) {
 
     if(win > 0) {
       consumeLuckyGame();
-      if(!srvR) db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(win));
+      if(!srvR) db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(win));
       if(win >= bet * 20) {
         notifyBot('player-ping', null, { to: currentUser, kind: 'bigwin', ref: { amount: win, game: 'Diamond Rush' } });
       }

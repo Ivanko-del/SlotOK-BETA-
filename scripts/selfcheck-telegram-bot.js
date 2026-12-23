@@ -12,43 +12,18 @@ const assert = require("assert");
 process.env.WEBHOOK_SECRET = "test-secret";
 process.env.BOT_TOKEN = "test-token";
 
-// Nested-tree stand-in for the Firebase RTDB REST API — real Firebase lets you
-// GET any sub-path of a larger object (e.g. users/nick/telegramChatId), so the
-// mock has to walk the tree the same way rather than exact-match full paths.
-let tree = {};
-function getPath(path) {
-  return path.split("/").filter(Boolean).reduce((node, key) => (node == null ? null : node[key]), tree) ?? null;
-}
-function setPath(path, value) {
-  const parts = path.split("/").filter(Boolean);
-  const last = parts.pop();
-  const parent = parts.reduce((node, key) => (node[key] ??= {}), tree);
-  parent[last] = value;
-}
-function deletePath(path) {
-  const parts = path.split("/").filter(Boolean);
-  const last = parts.pop();
-  const parent = parts.reduce((node, key) => (node && node[key]) ?? {}, tree);
-  delete parent[last];
-}
-
 const sentMessages = [];
-
-global.fetch = async (url, opts) => {
-  if (url.startsWith("https://api.telegram.org")) {
-    const body = JSON.parse((opts && opts.body) || "{}");
-    sentMessages.push(body);
-    return { ok: true, json: async () => ({ ok: true, result: {} }) };
-  }
-  const path = decodeURIComponent(url.split(".firebaseio.com/")[1].replace(/\.json.*$/, ""));
-  const method = (opts && opts.method) || "GET";
-  if (method === "GET") return { ok: true, headers: { get: () => "etag" }, json: async () => getPath(path) };
-  if (method === "PUT") { setPath(path, JSON.parse(opts.body)); return { ok: true, json: async () => getPath(path) }; }
-  if (method === "PATCH") { setPath(path, { ...(getPath(path) || {}), ...JSON.parse(opts.body) }); return { ok: true, json: async () => getPath(path) }; }
-  if (method === "DELETE") { deletePath(path); return { ok: true, json: async () => null }; }
-  if (method === "POST") { const key = "k" + Math.random(); setPath(`${path}/${key}`, JSON.parse(opts.body)); return { ok: true, json: async () => ({ name: key }) }; }
-  throw new Error("unhandled method " + method);
+const { installMemDb } = require("./_memdb");
+const TREE = require("../shared/tree.js");
+const box = {};
+const telegram = async (url, opts) => {
+  if (!String(url).startsWith("https://api.telegram.org")) throw new Error("неочікуваний запит: " + url);
+  sentMessages.push(JSON.parse((opts && opts.body) || "{}"));
+  return { ok: true, json: async () => ({ ok: true, result: {} }) };
 };
+installMemDb(box, telegram);
+const getPath = (p) => TREE.get(box.tree, p);
+const setPath = (p, v) => { box.tree = TREE.set(box.tree, p, v) || {}; };
 
 const webhook = require("../api/telegram-webhook.js");
 
@@ -84,7 +59,8 @@ async function main() {
 
   // Link a player for /vip and /ref
   setPath("telegram_links/333", "player1");
-  setPath("users/player1", { telegramChatId: 333, totalWagered: 24000, referralEarnings: 150 });
+  setPath("user_private/player1/telegramChatId", 333);
+  setPath("users/player1", { totalWagered: 24000, referralEarnings: 150 });
 
   // 4. /top works without a linked account and doesn't crash on empty/zero-wager users.
   setPath("users/player2", { totalWagered: 0 });
@@ -122,7 +98,8 @@ async function main() {
   assert.strictEqual(getPath("users/player1/balance"), 250, "balance must not move on a blocked repeat redemption");
 
   setPath("telegram_links/555", "player3");
-  setPath("users/player3", { telegramChatId: 555 });
+  setPath("user_private/player3/telegramChatId", 555);
+  setPath("users/player3", { registeredAt: 1 });
   sentMessages.length = 0;
   await webhook(fakeReq({ chat: { id: 555 }, from: {}, text: "/promo WELCOME" }), fakeRes());
   assert.match(sentMessages[0].text, /вичерпано/, "uses:1 code must be exhausted after one redemption by anyone");

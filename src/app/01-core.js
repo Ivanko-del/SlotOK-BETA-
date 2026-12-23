@@ -1,7 +1,6 @@
 // ============================================================
 // SlotOK Casino — app.js
-// Firebase 8.10.1 + Realtime Database
-// Project: nye-slotok
+// База: SlotDB (db-client.js) → api/db.js → Supabase
 // ============================================================
 
 'use strict';
@@ -13,30 +12,10 @@
 // СПЛЕШ — керується окремим тегом вище
 // ============================================
 
-const firebaseConfig = {
-  apiKey:            "AIzaSyBQelUmnWpgdjV_Y22GBjjZZPxUb85PUuI",
-  authDomain:        "nye-slotok.firebaseapp.com",
-  databaseURL:       "https://nye-slotok-default-rtdb.firebaseio.com",
-  projectId:         "nye-slotok",
-  storageBucket:     "nye-slotok.firebasestorage.app",
-  messagingSenderId: "436174740835",
-  appId:             "1:436174740835:web:b70e8467396e9f983ac756",
-  measurementId:     "G-Y2CQBQDRMQ"
-};
-
 let db = null;
-try {
-  if(typeof firebase === 'undefined') throw new Error('Firebase SDK не завантажився');
-  if(!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-  // Локальний стенд (scripts/dev-stack.js): емулятори замість бойової бази
-  const emu = window.SLOTOK_EMULATOR;
-  if(emu && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
-    firebase.database().useEmulator(emu.db[0], emu.db[1]);
-    if(firebase.auth) firebase.auth().useEmulator(emu.auth, { disableWarnings: true });
-  }
-  db = firebase.database();
-} catch(e) {
-  console.error('Firebase init error:', e);
+if(typeof SlotDB !== 'undefined') db = SlotDB;
+else {
+  console.error('db-client.js не завантажився');
   // Show friendly error but DON'T block the app
   setTimeout(() => {
     const authErr = document.getElementById('authError');
@@ -49,21 +28,6 @@ try {
     if(splashEl) splashEl.textContent = '⚠️ Помилка з\'єднання';
   }, 2200);
 }
-
-// Safe wrapper — щоб не крешитись якщо db = null
-const safeDb = {
-  ref: (path) => db ? db.ref(path) : {
-    once: () => Promise.reject('no db'),
-    set: () => Promise.reject('no db'),
-    update: () => Promise.reject('no db'),
-    on: () => null, off: () => null, push: () => ({ key: 'offline' }),
-    orderByChild: function() { return this; },
-    equalTo: function() { return this; },
-    limitToLast: function() { return this; },
-    limitToFirst: function() { return this; },
-    endAt: function() { return this; },
-  }
-};
 
 // ============================================
 // ОСНОВНІ ЗМІННІ
@@ -95,30 +59,39 @@ if(!savedUser) {
   if(legacy) { savedUser = legacy; localStorage.setItem(SESSION_KEY, legacy); }
 }
 localStorage.removeItem(LEGACY_SESSION_KEY);
-if(savedUser) { currentUser = savedUser; whenAuthReady(startDataSync); }
-
-// Firebase Auth відновлює збережену сесію асинхронно. Якщо підписатись на
-// закриті вузли раніше, строгі правила відмовлять і підписка вже не оживе —
-// тож чекаємо першої відповіді Auth (не довше 3 с; без входу через сервер
-// вона приходить одразу з null).
-function whenAuthReady(cb) {
-  let done = false;
-  const go = () => { if(!done) { done = true; cb(); } };
-  try {
-    if(typeof firebase !== 'undefined' && firebase.auth) {
-      const unsub = firebase.auth().onAuthStateChanged(() => { unsub(); go(); });
-      setTimeout(go, 3000);
-      return;
-    }
-  } catch(e) { console.warn(e); }
-  go();
+// Нік у localStorage — лише підказка; входом є підписана сервером сесія
+// (SlotAuth). Нік без сесії — акаунт зі старої бази: просимо створити новий.
+const sessionUser = typeof SlotAuth !== 'undefined' ? SlotAuth.user() : null;
+if(sessionUser) {
+  savedUser = currentUser = sessionUser.uid;
+  localStorage.setItem(SESSION_KEY, savedUser);
+  setTimeout(startDataSync, 0);
+} else if(savedUser) {
+  savedUser = null;
+  localStorage.removeItem(SESSION_KEY);
+  sessionStorage.setItem('slotok_auth_note', '👋 SlotOK переїхав на нову базу, і всі починають з нуля. Створи акаунт ще раз — нік можна взяти той самий.');
 }
+// Повідомлення, яке має пережити перезавантаження (сесію завершено тощо).
+setTimeout(() => {
+  const note = sessionStorage.getItem('slotok_auth_note');
+  if(!note || currentUser) return;
+  sessionStorage.removeItem('slotok_auth_note');
+  showAuthError(note, 20000);
+}, 600);
+
+// Сесію завершено не звідси: пароль змінено на іншому пристрої, вихід чи вхід
+// під іншим ніком у сусідній вкладці.
+if(typeof SlotAuth !== 'undefined') SlotAuth.onChange(u => {
+  if(_loggingOut || !currentUser || demoPlaysLocally()) return;
+  if(u && u.uid === currentUser) return;
+  if(!u) sessionStorage.setItem('slotok_auth_note', '🔐 Сесію завершено — увійди ще раз.');
+  logout(!!u);
+});
 
 // ── Серверний вхід (api/auth.js) ──────────────────────────────
-// Пароль перевіряє сервер і видає Firebase custom token (uid = нік), після
-// чого правила бази бачать auth.uid. Поки на Vercel не задано
-// FIREBASE_SERVICE_ACCOUNT_KEY, сервер відповідає 503 і все працює по-старому
-// (перевірка пароля в браузері).
+// Пароль перевіряє сервер і видає підписаний токен сесії (lib/session.js);
+// за ним правила бази бачать, хто пише. Якщо сервер не має доступу до бази,
+// він відповідає 503 і вхід недоступний.
 let _serverAuthStatusPromise = null;
 function serverAuthEnabled() {
   if(!_serverAuthStatusPromise) {
@@ -129,16 +102,17 @@ function serverAuthEnabled() {
   }
   return _serverAuthStatusPromise;
 }
-async function serverAuthCall(action, payload) {
+async function serverAuthCall(action, payload, token) {
   try {
     const r = await fetch('/api/auth', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: Object.assign({ 'Content-Type': 'application/json' }, token ? { Authorization: 'Bearer ' + token } : {}),
       body: JSON.stringify(Object.assign({ action }, payload)),
     });
     let data = {};
-    try { data = await r.json(); } catch(e) {}
-    return { status: r.status, data: data || {} };
+    try { data = await r.json() || {}; } catch(e) {}
+    if(data.message) data.message = tr(data.message);
+    return { status: r.status, data };
   } catch(e) {
     return { status: 0, data: {} }; // мережа / локальний запуск без api
   }
@@ -148,7 +122,7 @@ async function serverAuthCall(action, payload) {
 function serverAuthIsFinal(r) {
   return r.status >= 400 && r.status < 500 && !!(r.data && r.data.error);
 }
-// Технічний текст помилки Firebase (JSON, коди) — у консоль; гравцю — людською мовою.
+// Технічний текст помилки — у консоль; гравцю — людською мовою.
 function friendlySignInError(e) {
   const raw = String((e && (e.code || e.message)) || '');
   if(/network|offline|timeout|unavailable/i.test(raw)) return 'Немає зʼєднання. Перевір інтернет і спробуй ще раз.';
@@ -160,26 +134,12 @@ function friendlySignInError(e) {
 //   { mode: 'server', r }  — зіграно на сервері, баланс уже змінено там;
 //   { mode: 'legacy' }     — серверні ігри не налаштовані, граємо як раніше;
 //   { mode: 'error' }      — помилку вже показано гравцю, ставку не прийнято.
-// Поточний користувач Firebase Auth, але лише після того, як Auth відновив
-// збережену сесію. Одразу після відкриття сайту currentUser ще null (сесія
-// підтягується з IndexedDB, а прострочений токен — ще й з мережі), і без
-// цього очікування перші запити до сервера хибно писали «Сесія застаріла».
-let _authSettledPromise = null;
+// Поточний гравець за сесією: { uid, getIdToken() } або null.
 function authUser() {
-  if(typeof firebase === 'undefined' || !firebase.auth) return Promise.resolve(null);
-  if(!_authSettledPromise) {
-    _authSettledPromise = new Promise(resolve => {
-      let done = false;
-      const fin = () => { if(!done) { done = true; resolve(); } };
-      try { const unsub = firebase.auth().onAuthStateChanged(() => { unsub(); fin(); }); }
-      catch(e) { fin(); }
-      setTimeout(fin, 10000);
-    });
-  }
-  return _authSettledPromise.then(() => firebase.auth().currentUser);
+  return Promise.resolve(typeof SlotAuth !== 'undefined' ? SlotAuth.user() : null);
 }
 
-// Демо-гість не входить у Firebase Auth, тож сервер його ставок не прийме.
+// Демо-гість не має сесії, тож сервер його ставок не прийме.
 // Тому в демо одиночні ігри, бонуси й нагороди йдуть старим локальним шляхом
 // (mode: 'legacy'), а запис у базу підміняє локальна «база» в пам'яті браузера
 // (див. demoDb у 20-big-patch-anticheat-admins.js): демо-гроші нікуди не пишуться.
@@ -224,7 +184,7 @@ async function serverPlay(game, bet, params) {
   try { data = await res.json(); } catch(e) {}
   if(res.status === 200) { serverProgress(data); return { mode: 'server', r: data }; }
   if(res.status === 503 && data.error === 'not_configured') return { mode: 'legacy' };
-  notify(data.message || 'Ставку не прийнято. Спробуй ще раз.', 'error');
+  notify(tr(data.message) || 'Ставку не прийнято. Спробуй ще раз.', 'error');
   return { mode: 'error' };
 }
 
@@ -267,6 +227,7 @@ async function serverApi(url, body) {
   try { data = await res.json(); } catch(e) {}
   if(res.status === 200) { serverProgress(data); return { mode: 'server', r: data }; }
   if(res.status === 503 && data.error === 'not_configured') return { mode: 'legacy' };
+  if(data.message) data.message = tr(data.message);
   notify(data.message || 'Не вдалося. Спробуй ще раз.', 'error');
   return { mode: 'error', status: res.status, r: data };
 }
@@ -282,32 +243,16 @@ function serverProgress(r) {
   _serverWagerCredit += p.wager;
   _serverWagerCreditAt = Date.now();
   if(p.vipUp) {
-    setTimeout(() => notify(`🎉 VIP підвищено до ${p.vipUp.icon} ${p.vipUp.name}!`, 'success'), 700);
+    setTimeout(() => notify(`🎉 VIP підвищено до ${p.vipUp.icon} ${tr(p.vipUp.name)}!`, 'success'), 700);
     notifyBot('player-ping', null, { to: currentUser, kind: 'vipup', ref: { name: p.vipUp.name, icon: p.vipUp.icon } });
   }
   if(p.bpLevelUp) showBpLevelUp(p.bpLevelUp);
 }
 
 async function serverSignIn(token) {
-  if(typeof firebase === 'undefined' || !firebase.auth) throw new Error('Firebase Auth не завантажився');
-  await firebase.auth().signInWithCustomToken(token);
+  if(typeof SlotAuth === 'undefined') throw new Error('db-client.js не завантажився');
+  SlotAuth.signIn(token);
 }
-// Збережена сесія — це лише нік у localStorage. Коли серверний вхід увімкнено,
-// вимагаємо ще й справжню Firebase Auth-сесію з тим самим uid; інакше (нік
-// вписали руками, або сесія з часів до серверного входу) — просимо увійти знову.
-async function verifyServerSession(nick) {
-  if(!(await serverAuthEnabled())) return;
-  if(typeof firebase === 'undefined' || !firebase.auth) return;
-  const unsub = firebase.auth().onAuthStateChanged(user => {
-    unsub();
-    if(!user || user.uid !== nick) {
-      localStorage.removeItem(SESSION_KEY);
-      alert('🔐 Для безпеки акаунту увійди, будь ласка, ще раз.');
-      location.reload();
-    }
-  });
-}
-if(savedUser) verifyServerSession(savedUser);
 
 function startDataSync() {
     try {
@@ -331,7 +276,7 @@ function startDataSync() {
             migrateCardFreeze();
             retireLegacyExternalCard();
             syncClanBankListener();
-            if(userData.banned) { alert("ВАШ АКАУНТ ЗАБЛОКОВАНО!" + (userData.banReason ? "\nПричина: " + userData.banReason : "")); logout(); return; }
+            if(userData.banned) { alert("ВАШ АКАУНТ ЗАБЛОКОВАНО!" + (userData.banReason ? "\nПричина: " + tr(userData.banReason) : "")); logout(); return; }
             // Само-виключення — раніше цей прапорець лише встановлювався і ніде
             // й ніколи не перевірявся, тож гравець міг зайти назад одразу ж.
             // Перевіряємо тут (а не лише при явному вході), бо той самий шлях

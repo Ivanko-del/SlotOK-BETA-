@@ -12,7 +12,7 @@ function updateUI() {
     document.getElementById('profileName').textContent = currentUser;
     document.getElementById('profileId').textContent = userData.id || '---';
     document.getElementById('profileEmail').textContent = (typeof getPrivateProfile === 'function' && getPrivateProfile('email')) || "-";
-    document.getElementById('profileTag').textContent = userData.tag || "Гравець";
+    document.getElementById('profileTag').textContent = tr(userData.tag) || "Гравець";
     document.getElementById('cashierUserId').textContent = userData.id || '---';
     const avDiv = document.getElementById('currentAvatar');
     if(userData.avatarUrl) {
@@ -78,44 +78,41 @@ function updateUI() {
     refreshCasinoCounters();
 } // end updateProfileUI
 
-// Лічильники «онлайн / гравців / виграшів» рахуються з усього вузла users.
-// Раніше це робилось у updateUI(), яка викликається на КОЖНУ зміну власного
-// балансу, тобто кожна ставка качала всю базу гравців (мегабайти, з паролями
-// й історією). Тепер — не частіше ніж раз на 5 хвилин, а в проміжку показуємо
-// останні пораховані значення.
-let _casinoCountersAt = 0, _casinoCountersCache = null, _casinoCountersBusy = false;
+// Лічильники «онлайн / гравців / виграшів» на Головній. Гравець читає лише
+// готові числа з casino_stats: кількість гравців веде сервер (api/auth.js), а
+// суми раз на пів години перераховує браузер адміна — тільки він читає всіх.
+let _casinoCountersAt = 0, _casinoCountersCache = null;
 function refreshCasinoCounters() {
-  const paint = c => {
-    if(!c) return;
+  const paint = () => {
+    const c = _casinoCountersCache || {};
     const ce = document.getElementById('casinoOnlineCount');
     const cw = document.getElementById('casinoTodayWins');
     const ct = document.getElementById('casinoTotalPlayers');
-    if(ce) ce.textContent = Math.max(c.online,1)+'';
-    if(cw) cw.textContent = formatNumber(c.wins);
-    if(ct) ct.textContent = c.total+'';
+    if(ce) ce.textContent = Math.max((window._onlineUsers || []).length, 1) + '';
+    if(cw && c.wins !== undefined) cw.textContent = formatNumber(c.wins);
+    if(ct && c.players) ct.textContent = c.players + '';
   };
-  paint(_casinoCountersCache);
-  if(_casinoCountersBusy || Date.now() - _casinoCountersAt < 300000) return;
-  _casinoCountersBusy = true;
-  // Перший підрахунок (одразу після входу) читає весь вузол users — відкладаємо,
-  // щоб не заважати стартовим запитам.
-  setTimeout(() => db.ref('users').once('value', snap => {
-    _casinoCountersBusy = false;
-    _casinoCountersAt = Date.now();
-    const users = snap.val()||{};
-    _casinoCountersCache = {
-      total: Object.keys(users).filter(k=>!users[k].isBot).length,
-      online: Object.values(users).filter(u=>!u.isBot && u.lastSeen && Date.now()-u.lastSeen < 300000).length,
-      wins: Object.values(users).reduce((s,u)=>s+(u.isBot?0:(u.totalWins||0)),0),
-    };
-    paint(_casinoCountersCache);
-    // Екран входу показує суму ставок з цього агрегату, а не качає users сам.
-    if(isAdminUser()) {
-      const paid = Object.values(users).reduce((s,u)=>s+(u.isBot?0:(u.totalWagered||0)), 0);
-      // Екран входу (без авторизації) показує лише ці агрегати, а не список ніків.
-      db.ref('casino_stats').update({ totalWagered: paid, players: _casinoCountersCache.total }).catch(() => {});
-    }
-  }, () => { _casinoCountersBusy = false; }), _casinoCountersAt ? 0 : 4000);
+  paint();
+  if(Date.now() - _casinoCountersAt < 300000) return;
+  const first = !_casinoCountersAt;
+  _casinoCountersAt = Date.now();
+  // Перше читання відкладаємо, щоб не заважати стартовим запитам.
+  setTimeout(() => {
+    db.ref('casino_stats').once('value', snap => {
+      const c = _casinoCountersCache = snap.val() || {};
+      paint();
+      if(isAdminUser() && Date.now() - (c.countedAt || 0) > 1800000) recountCasinoStats();
+    });
+  }, first ? 4000 : 0);
+}
+function recountCasinoStats() {
+  db.ref('users').once('value', snap => {
+    const real = Object.values(snap.val() || {}).filter(u => !u.isBot);
+    const sum = field => real.reduce((s, u) => s + (u[field] || 0), 0);
+    _casinoCountersCache = { totalWagered: sum('totalWagered'), wins: sum('totalWins'), players: real.length, countedAt: Date.now() };
+    db.ref('casino_stats').update(_casinoCountersCache);
+    refreshCasinoCounters();
+  });
 }
 
 function checkAdmin() {
@@ -311,8 +308,8 @@ function addToHistory(msg) {
     try { db.ref(`users/${currentUser}/history`).push({text: msg, date: Date.now()}); } catch(e) { console.warn(e); }
     // increment totalGames for rank tracking
     if(msg.includes('+') || msg.includes('-')) {
-      db.ref('users/'+currentUser+'/totalGames').set(firebase.database.ServerValue.increment(1));
-      if(msg.includes('+')) db.ref('users/'+currentUser+'/totalWins').set(firebase.database.ServerValue.increment(1));
+      db.ref('users/'+currentUser+'/totalGames').set(SlotDB.inc(1));
+      if(msg.includes('+')) db.ref('users/'+currentUser+'/totalWins').set(SlotDB.inc(1));
     }
 }
 

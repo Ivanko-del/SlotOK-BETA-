@@ -95,7 +95,7 @@ function triggerWinEffect(amount) {
 function triggerWinReaction(amount, gameName) {
   if(amount < 500) return;
   triggerWinEffect(amount);
-  if(amount > 0) db.ref('jackpot/amount').set(firebase.database.ServerValue.increment(Math.floor(amount*0.001)));
+  if(amount > 0) db.ref('jackpot/amount').set(SlotDB.inc(Math.floor(amount*0.001)));
   if(amount >= 5000) {
     setTimeout(()=>{
       const shareBtn = document.createElement('button');
@@ -195,7 +195,7 @@ function playBaccarat(bet) {
   }
 
   const balChange = won ? net : -betAmt;
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(balChange));
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(balChange));
   if(won) addToWinFeed('Бакара', payout, multipliers[bet]);
   addToHistory(won ? `Бакара: +${net}₴` : `Бакара: -${betAmt}₴`);
 
@@ -247,7 +247,7 @@ function vpDeal() {
   const bet = parseInt(document.getElementById('vpBet')?.value||0);
   if(!bet || bet < 10) return notify('Мінімальна ставка 10₴', 'error');
   if(bet > (userData.balance||0)) return notify('Недостатньо коштів', 'error');
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-bet));
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
   const deck = vpBuildDeck();
   vpHand = deck.splice(0,5);
   vpHeld = [false,false,false,false,false];
@@ -276,7 +276,7 @@ function vpDraw() {
   if(win) {
     el.textContent = `✅ ${result}! +${formatNumber(win)}₴`;
     el.style.color = 'var(--green)';
-    db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(win));
+    db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(win));
     triggerWinReaction(win, 'Відео Покер');
     addToWinFeed('Відео Покер', win, mult);
   } else {
@@ -344,7 +344,7 @@ function renderPmInbox() {
       div.setAttribute('data-nick', name.toLowerCase());
       const previewText = msg.imgUrl ? '📷 Фото'
         : (msg.from !== currentUser && isAbusiveText(msg.text)) ? 'Повідомлення приховано фільтром'
-        : escapeHtml(msg.text || '');
+        : escapeHtml(trMsg(msg.text, msg.from) || '');
       const isUnread = msg.from !== currentUser && msg.ts > (lastRead[name] || 0);
       div.innerHTML = `<div class="pm-avatar" onclick="event.stopPropagation();openPublicProfile(${jsArg(name)})" title="Профіль ${escapeHtml(name)}">${escapeHtml(name[0].toUpperCase())}</div>
         <div style="flex:1;min-width:0;"><div style="font-weight:bold;font-size:13px;${isUnread?'color:#4a9eff;':''}"><span data-pn="${escapeHtml(name)}">${escapeHtml(name)}</span>${isUnread?' <span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--info);margin-left:4px;"></span>':''}</div>
@@ -470,8 +470,8 @@ function pmSend() {
     const msg = { from:currentUser, to, text, ts:Date.now() };
     db.ref('pm/'+currentUser).push(msg);
     const toRef = db.ref('pm/'+to).push(msg);
-    db.ref('users/'+to+'/pmUnread').set(firebase.database.ServerValue.increment(1));
-    db.ref('users/'+currentUser+'/pmSent').set(firebase.database.ServerValue.increment(1));
+    db.ref('users/'+to+'/pmUnread').set(SlotDB.inc(1));
+    db.ref('users/'+currentUser+'/pmSent').set(SlotDB.inc(1));
     // Передаємо id повідомлення (не сам текст!) — сервер сам підтягне текст із
     // Firebase за цим id, щоб у Telegram-боті одразу було видно зміст ПП.
     notifyBot('player-ping', null, { to, kind: 'pm', ref: { id: toRef.key } });
@@ -561,7 +561,7 @@ function openPmThread(otherUser) {
       const textHtml = m.text
         ? (filtered
             ? `<div class="pm-filtered">Повідомлення приховано фільтром. <button type="button" class="link-btn" onclick="openPmReport(${jsArg(otherUser)})">Поскаржитись</button></div>`
-            : `<div style="font-size:14px;line-height:1.4;white-space:pre-wrap;word-break:break-word;">${escapeHtml(m.text)}</div>`)
+            : `<div style="font-size:14px;line-height:1.4;white-space:pre-wrap;word-break:break-word;">${escapeHtml(trMsg(m.text, m.from))}</div>`)
         : '';
       const imgHtml = m.imgUrl
         ? (isValidPmImgUrl && !filtered
@@ -648,8 +648,8 @@ async function pmReply(to) {
   db.ref('pm/'+currentUser).push(msg);
   const toRef = db.ref('pm/'+to).push(msg);
   notifyBot('player-ping', null, { to, kind: 'pm', ref: { id: toRef.key } });
-  db.ref('users/'+to+'/pmUnread').set(firebase.database.ServerValue.increment(1));
-  db.ref('users/'+currentUser+'/pmSent').set(firebase.database.ServerValue.increment(1));
+  db.ref('users/'+to+'/pmUnread').set(SlotDB.inc(1));
+  db.ref('users/'+currentUser+'/pmSent').set(SlotDB.inc(1));
   const inp = document.getElementById('pmReplyInput');
   if(inp) inp.value = '';
   clearPmImg();
@@ -683,7 +683,7 @@ function renderThemeGrid() {
 function checkStreakBonus(streak) {
   if(streak === 7) {
     notify('🔥 7 днів поспіль! Бонус x2 збільшено!', 'success');
-    db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(500));
+    db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(500));
   }
   if(streak === 30) {
     notify('🌟 30 днів поспіль! Скін картки "Titanium" застосовано!', 'success');
@@ -701,7 +701,7 @@ function renderActivityFeed() {
     el.innerHTML = items.map(item => `
       <div class="feed-item">
         <div style="font-size:20px;">🎰</div>
-        <div style="flex:1;"><b style="color:var(--accent);">${escapeHtml(item.user)}</b> виграв <b style="color:var(--green);">+₴${formatNumber(item.amount)}</b> у ${escapeHtml(item.game||'')}</div>
+        <div style="flex:1;"><b style="color:var(--accent);">${escapeHtml(item.user)}</b> виграв <b style="color:var(--green);">+₴${formatNumber(item.amount)}</b> у ${escapeHtml(tr(item.game)||'')}</div>
         <div style="font-size:10px;color:var(--fg-4);">${getRelativeTime(item.time)}</div>
       </div>`).join('') || '<div style="color:var(--fg-4);font-size:12px;text-align:center;padding:12px;">Поки немає великих виграшів</div>';
   });

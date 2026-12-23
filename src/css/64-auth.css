@@ -27,6 +27,8 @@
 .auth-about { grid-area: about; }
 
 .auth-logo-block { display: flex; align-items: center; gap: var(--sp-3); }
+.auth-lang { margin-left: auto; display: inline-flex; align-items: center; gap: var(--sp-1); color: var(--fg-3); }
+.auth-lang select { width: auto; margin: 0; }
 .auth-mark { width: 48px; height: 48px; font-size: 26px; }
 .auth-logo-name { font-family: var(--font-display); font-weight: var(--fw-black); font-size: var(--fs-xl); letter-spacing: -0.03em; text-shadow: 2px 2px 0 rgb(var(--primary-rgb) / .55); }
 .auth-logo-sub { font-size: var(--fs-sm); color: var(--fg-3); }
@@ -185,3 +187,11 @@
 
 /* Стрічка виграшів без даних (ще не завантажилась) — не показуємо порожню лінію */
 .auth-win-ticker:has(.auth-win-ticker-inner:empty) { display: none; }
+
+/* Вхід через Google і Telegram */
+.auth-soc { display: grid; gap: var(--sp-2); justify-items: center; margin-bottom: var(--sp-2); }
+.auth-soc:not(:has(> :not(.hidden):not(:empty))) { display: none; }
+.auth-soc .btn { margin: 0; }
+.auth-invite { margin-bottom: var(--sp-3); }
+/* У Mini App донатів немає: правила Telegram дозволяють там лише Stars */
+html[data-tg] .no-tg { display: none !important; }

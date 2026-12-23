@@ -16,7 +16,11 @@ const COSMETIC_CLASS = {
   avatar_diamond: 'pa-platinum', avatar_cosmic: 'pa-obsidian',
   username_red: 'pn-crimson', username_gold: 'pn-gold', username_rainbow: 'pn-iris',
   name_frame_neon: 'pp-neon', name_frame: 'pp-supreme',
+  winter_frame_frost: 'pa-frost', winter_frame_aurora: 'pa-aurora', winter_frame_star: 'pa-star', winter_frame_garland: 'pa-garland',
+  winter_nick_ice: 'pn-ice', winter_nick_aurora: 'pn-aurora', winter_nick_pine: 'pn-pine',
+  winter_plate_night: 'pp-night',
 };
+const COSMETIC_CLASSES = Object.values(COSMETIC_CLASS);
 const PLAYER_STYLE_TTL = 5 * 60000;
 const _playerStyles = new Map(); // нік → { worn, at } | { pending: Promise }
 
@@ -62,7 +66,7 @@ function invalidatePlayerStyle(nick) {
 }
 
 function _applyNick(el, worn) {
-  el.classList.remove('pn-crimson', 'pn-gold', 'pn-iris', 'pp-neon', 'pp-supreme');
+  el.classList.remove(...COSMETIC_CLASSES);
   if(worn && worn.nick && COSMETIC_CLASS[worn.nick]) el.classList.add(COSMETIC_CLASS[worn.nick]);
   if(worn && worn.plate && COSMETIC_CLASS[worn.plate]) el.classList.add(COSMETIC_CLASS[worn.plate]);
   let badge = el.nextElementSibling && el.nextElementSibling.classList.contains('pbadge') ? el.nextElementSibling : null;
@@ -78,7 +82,7 @@ function _applyNick(el, worn) {
 }
 
 function _applyAvatar(el, worn) {
-  el.classList.remove('pa', 'pa-silver', 'pa-gold', 'pa-ember', 'pa-platinum', 'pa-obsidian');
+  el.classList.remove('pa', ...COSMETIC_CLASSES);
   if(worn && worn.frame && COSMETIC_CLASS[worn.frame]) el.classList.add('pa', COSMETIC_CLASS[worn.frame]);
 }
 

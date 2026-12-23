@@ -109,13 +109,13 @@ function roomWatch(game, id, cb, wopts) {
     // Масові ігри: лобі збирається до startBy — потім сервер стартує гру
     if (!spec && meta.status === 'waiting' && meta.startBy && tickAt !== meta.startBy) {
       const at = meta.startBy;
-      setTimeout(() => { if (!stopped && tickAt !== at) { tickAt = at; roomApi('tick', { id }); } }, Math.max(0, at - Date.now() + 300 + Math.random() * 700));
+      setTimeout(() => { if (!stopped && tickAt !== at) { tickAt = at; roomApi('tick', { id }); } }, Math.max(0, at - SlotDB.now() + 300 + Math.random() * 700));
     }
     // Дедлайн минув — просимо сервер розібратися (раз на дедлайн)
     // У великих кімнатах першими смикають троє, решта — лише якщо стан так і не зрушив.
     if (!spec && pub && pub.until && !pub.over && meta.status === 'playing' && tickAt !== pub.until) {
       const seat = players.indexOf(currentUser);
-      const wait = pub.until - Date.now() + 400 + Math.random() * 600 + (seat >= 0 && seat < 3 ? 0 : 2200);
+      const wait = pub.until - SlotDB.now() + 400 + Math.random() * 600 + (seat >= 0 && seat < 3 ? 0 : 2200);
       const at = pub.until;
       setTimeout(() => {
         if (stopped || tickAt === at) return;
@@ -146,21 +146,21 @@ async function roomResume(game) {
 }
 
 // Секунд до дедлайну (для таймерів у UI)
-function roomSecondsLeft(until) { return Math.max(0, Math.ceil((until - Date.now()) / 1000)); }
+function roomSecondsLeft(until) { return Math.max(0, Math.ceil((until - SlotDB.now()) / 1000)); }
 
 // Підсумок для гравця: виграв / програв / нічия + сума
 function roomResultText(result, bet) {
   if (!result) return '';
-  const got = (result.payouts || {})[currentUser] || 0;
+  const got = (result.payouts || {})[currentUser] || 0, why = result.text ? ' · ' + tr(result.text) : '';
   if (result.draw) return `Нічия — ставку ₴${formatNumber(bet)} повернено`;
-  if ((result.winners || []).includes(currentUser)) return `Перемога! +₴${formatNumber(got)}${result.text ? ' · ' + result.text : ''}`;
-  return `Поразка — −₴${formatNumber(bet)}${result.text ? ' · ' + result.text : ''}`;
+  if ((result.winners || []).includes(currentUser)) return `Перемога! +₴${formatNumber(got)}${why}`;
+  return `Поразка — −₴${formatNumber(bet)}${why}`;
 }
-function roomAnnounce(result, bet, gameName) {
+function roomAnnounce(result, bet, gameName, gameId) {
   if (!result) return;
   const won = (result.winners || []).includes(currentUser);
   const got = (result.payouts || {})[currentUser] || 0;
   addToHistory(`${gameName}: ${result.draw ? 'нічия' : won ? '+₴' + formatNumber(got) : '−₴' + formatNumber(bet)}`);
-  if (won) { playSound && playSound('bonus'); triggerWinReaction(got, gameName); }
+  if (won) { playSound && playSound('bonus'); triggerWinReaction(got, gameName); shareOffer(gameId, gameName); }
   else if (!result.draw) playSound && playSound('loss');
 }

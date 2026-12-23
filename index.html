@@ -2,6 +2,25 @@
 <html lang="uk">
 <head>
   <meta charset="UTF-8" />
+  <script>
+    /* Мова: / — українська, /en/ — англійська, /de/ — німецька (збірка scripts/build-i18n.js).
+       Перше відкриття — за мовою браузера, далі — збережений вибір (setAppLang у src/app/00-i18n.js). */
+    (function () {
+      try {
+        var here = document.documentElement.lang, ls = localStorage, want = ls.getItem('slotok_lang');
+        if (!/^(uk|en|de)$/.test(want || '')) {
+          if (/bot|crawl|spider|slurp|preview|lighthouse/i.test(navigator.userAgent)) return;
+          var l = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'uk']).join(',').toLowerCase();
+          want = here !== 'uk' ? here
+            : ls.getItem('slotok_seen_version') || /(^|,)(uk|be|ru)/.test(l) ? 'uk'
+            : /^de/.test(l) ? 'de' : 'en';
+          ls.setItem('slotok_lang', want);
+        }
+        if (want !== here) try { sessionStorage.setItem('slotok_ref', document.referrer); } catch (e) {} // звідки прийшов — до переходу
+        if (want !== here) location.replace((want === 'uk' ? '/' : '/' + want + '/') + location.search + location.hash);
+      } catch (e) {}
+    })();
+  </script>
   <link rel="manifest" href="/manifest.json">
   <link rel="icon" href="/icons/icon-192.png">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
@@ -15,6 +34,10 @@
   <meta name="description" content="Безкоштовна ігрова платформа на віртуальні гривні: покер Texas Hold'em у 3D, краш наживо, спільні колеса, бінго на 10+ гравців, дурень, лудо, сапер і морський бій. Без завантаження, прямо в браузері.">
   <meta name="robots" content="index, follow, max-image-preview:large">
   <link rel="canonical" href="https://slot-ok-beta.vercel.app/">
+  <link rel="alternate" hreflang="uk" href="https://slot-ok-beta.vercel.app/">
+  <link rel="alternate" hreflang="en" href="https://slot-ok-beta.vercel.app/en/">
+  <link rel="alternate" hreflang="de" href="https://slot-ok-beta.vercel.app/de/">
+  <link rel="alternate" hreflang="x-default" href="https://slot-ok-beta.vercel.app/en/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="SlotOK">
   <meta property="og:locale" content="uk_UA">
@@ -57,13 +80,10 @@
   }
   </script>
 
-  <link rel="preconnect" href="https://www.gstatic.com">
+  <link rel="preconnect" href="https://bszakoaiahpmfgbxhkaj.supabase.co" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <script defer src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
-  <script defer src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-  <script defer src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
-    <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css">
   <script src="emoji-icons.js"></script>
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@500;700;800&family=JetBrains+Mono:wght@500;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@500;700;800&family=JetBrains+Mono:wght@500;700&display=swap"></noscript>
@@ -95,7 +115,7 @@
     <div class="splash-status">Завантаження…</div>
   </div>
 
-  <!-- ═══ СПЛЕШ: окремий скрипт, незалежний від Firebase/main ═══ -->
+  <!-- ═══ СПЛЕШ: окремий скрипт, незалежний від бази й app.js ═══ -->
   
   <div id="toast-container"></div>
   
@@ -178,13 +198,16 @@
           <span class="ic i-chevron-right callout-go" aria-hidden="true"></span>
         </button>
 
+        <!-- Зимовий ярмарок (src/app/65-winter.js): з'являється сам за датами з shared/winter.js -->
+        <section id="winterCard" class="wn-card hidden anim-cascade" aria-label="Зимовий ярмарок"></section>
+
         <!-- Щоденні місії з серією (src/app/57-missions.js): три місії доби, нагороди рахує сервер -->
         <section id="missionsCard" class="panel missions-card hidden anim-cascade" aria-label="Щоденні місії"></section>
         <!-- Рейтингові ліги (src/app/58-leagues.js) -->
         <section id="leagueCard" class="panel hidden anim-cascade" aria-label="Рейтингові ліги"></section>
 
         <!-- Mystery Box — тільки для нових гравців перші 24 год -->
-        <div id="mysteryBoxWidget" class="hidden anim-cascade"></div>
+        <div id="mysteryBoxWidget" class="hidden anim-cascade" data-adult></div>
 
         <!-- Швидкий старт: одна дія до гри -->
         <div class="section-header"><span>Швидкий старт</span><button type="button" class="link-btn section-link" onclick="switchTab('lobby')">Усі ігри</button></div>
@@ -194,6 +217,12 @@
           <button type="button" role="listitem" class="game-thumb is-3d" onclick="openGame('match3')"><span class="icon"><span class="ic i-gem" aria-hidden="true"></span></span><span class="label">Три в ряд</span></button>
           <button type="button" role="listitem" class="game-thumb is-3d" onclick="openGame('wheel3d')"><span class="icon"><span class="ic i-wheel" aria-hidden="true"></span></span><span class="label">Колесо 3D</span></button>
           <button type="button" role="listitem" class="game-thumb is-3d" onclick="openGame('craps')"><span class="icon"><span class="ic i-dice" aria-hidden="true"></span></span><span class="label">Кубики 3D</span></button>
+          <button type="button" role="listitem" class="game-thumb" onclick="openGame('snowballs')"><span class="icon"><span class="ic i-snowflake" aria-hidden="true"></span></span><span class="label">Сніжки</span></button>
+          <button type="button" role="listitem" class="game-thumb" onclick="openGame('durak')"><span class="icon"><span class="ic i-cards" aria-hidden="true"></span></span><span class="label">Дурень</span></button>
+          <button type="button" role="listitem" class="game-thumb" onclick="openGame('battleship')"><span class="icon"><span class="ic i-ship" aria-hidden="true"></span></span><span class="label">Морський бій</span></button>
+          <button type="button" role="listitem" class="game-thumb" onclick="openGame('minesweeper')"><span class="icon"><span class="ic i-mine" aria-hidden="true"></span></span><span class="label">Сапер</span></button>
+          <button type="button" role="listitem" class="game-thumb" onclick="openGame('chess')"><span class="icon"><span class="ic i-chess-knight" aria-hidden="true"></span></span><span class="label">Шахи</span></button>
+          <button type="button" role="listitem" class="game-thumb" onclick="openGame('fourrow')"><span class="icon"><span class="ic i-grid" aria-hidden="true"></span></span><span class="label">Чотири в ряд</span></button>
           <button type="button" role="listitem" class="game-thumb" onclick="openGame('crash')"><span class="icon">🚀</span><span class="label">Краш</span></button>
           <button type="button" role="listitem" class="game-thumb" onclick="openGame('slots')"><span class="icon">🎰</span><span class="label">Слоти</span></button>
           <button type="button" role="listitem" class="game-thumb" onclick="openGame('mines')"><span class="icon">💣</span><span class="label">Міни</span></button>
@@ -314,7 +343,7 @@
         </div>
 
         <!-- Live-стрічка виграшів -->
-        <div class="live-ticker lux-live-ticker anim-cascade" aria-live="off">
+        <div class="live-ticker lux-live-ticker anim-cascade" aria-live="off" data-adult>
           <span class="badge is-neg live-badge">LIVE</span>
           <span id="winTicker" class="live-ticker-text"></span>
         </div>
@@ -348,7 +377,7 @@
         <div id="friendsFeedWidget" class="hidden anim-cascade panel"></div>
 
         <!-- Казино зараз -->
-        <div class="section-header"><span>Казино зараз</span></div>
+        <div class="section-header"><span>Зараз у SlotOK</span></div>
         <div class="panel stat-trio anim-cascade">
           <div class="stat"><div class="stat-val tn-pos" id="casinoOnlineCount">—</div><div class="stat-lbl">Онлайн</div></div>
           <div class="stat"><div class="stat-val tn-accent" id="casinoTodayWins">—</div><div class="stat-lbl">Виграшів</div></div>
@@ -515,6 +544,10 @@
         <div class="casino-game-card" data-cat="pvp" role="listitem" tabindex="0" onclick="openGame('durak')" onkeydown="if(event.key==='Enter')this.click()">
           <span class="casino-badge-new is-pvp">NEW</span><div class="casino-game-card-img"><span class="ic i-cards" aria-hidden="true"></span></div>
           <div class="casino-game-card-info"><div class="casino-game-card-name">Дурень онлайн</div><div class="casino-game-card-prov">2–4 гравці</div></div>
+        </div>
+        <div class="casino-game-card" data-cat="pvp" role="listitem" tabindex="0" onclick="openGame('snowballs')" onkeydown="if(event.key==='Enter')this.click()">
+          <span class="casino-badge-new is-pvp">NEW</span><div class="casino-game-card-img"><span class="ic i-snowflake" aria-hidden="true"></span></div>
+          <div class="casino-game-card-info"><div class="casino-game-card-name">Сніжки</div><div class="casino-game-card-prov">2–6 гравців</div></div>
         </div>
         <div class="casino-game-card" data-cat="pvp" role="listitem" tabindex="0" onclick="openGame('ludo')" onkeydown="if(event.key==='Enter')this.click()">
           <span class="casino-badge-new is-pvp">NEW</span><div class="casino-game-card-img"><span class="ic i-dice" aria-hidden="true"></span></div>
@@ -701,7 +734,7 @@
       </div>
 
       <!-- Останні виграші -->
-      <div class="section-header" id="lobbyWinsHead" hidden><span>Останні виграші гравців</span></div>
+      <div class="section-header" id="lobbyWinsHead" hidden data-adult><span>Останні виграші гравців</span></div>
       <div class="wins-feed list" id="lobbyWinsFeed" hidden></div>
     </div>
 
@@ -753,7 +786,7 @@
         <button type="button" class="cr-bet active" data-type="seven" onclick="setCrapsBet('seven',this)"><b>Сімка</b><span>рівно 7</span><em>×5.8</em></button>
         <button type="button" class="cr-bet" data-type="big" onclick="setCrapsBet('big',this)"><b>Велика</b><span>8–12</span><em>×2.3</em></button>
         <button type="button" class="cr-bet" data-type="doubles" onclick="setCrapsBet('doubles',this)"><b>Дубль</b><span>однакові</span><em>×5.8</em></button>
-        <button type="button" class="cr-bet" data-type="sum" onclick="setCrapsBet('sum',this)"><b>Точна сума</b><span><select id="crSum" onclick="event.stopPropagation()" onchange="setCrapsBet('sum',this.closest('.cr-bet'))" aria-label="Сума"></select></span><em id="crSumMult">×5.8</em></button>
+        <button type="button" class="cr-bet" data-type="sum" onclick="setCrapsBet('sum',this)"><b>Точна сума</b><span><select id="crSum" onclick="event.stopPropagation()" onchange="setCrapsBet('sum',this.closest('.cr-bet'))" aria-label="Сума кубиків"></select></span><em id="crSumMult">×5.8</em></button>
       </div>
       <input id="crBet" type="number" value="100">
       <button type="button" class="game-cta" id="crBtn" onclick="playCraps()"><span class="ic i-dice" aria-hidden="true"></span>Кинути кубики</button>
@@ -1145,6 +1178,66 @@
       </div>
     </div>
 
+    <div id="tab-snowballs" class="screen hidden game3d">
+      <div class="game-head">
+        <button type="button" class="game-back" onclick="switchTab('lobby')" aria-label="До списку ігор"><span class="ic i-arrow-left" aria-hidden="true"></span><span class="game-back-lbl">Ігри</span></button>
+        <h2 class="game-title">Сніжки <span class="badge is-accent">2–6</span></h2>
+        <button type="button" class="game-help" onclick="showGameHelp('snowballs')"><span class="ic i-help" aria-hidden="true"></span><span>Правила</span></button>
+      </div>
+      <div id="snowballsLobby">
+        <div class="mass-hero"><span class="ic i-snowflake" aria-hidden="true"></span><p>Усі одночасно обирають, де сховатись і куди кинути. Влучили — мінус життя. Останній, хто встояв, забирає банк.</p></div>
+        <div class="field-label">Гравців за столом</div>
+        <div class="seg" role="radiogroup" aria-label="Гравців">
+          <button type="button" class="seg-item tbl-size active" data-n="2" onclick="tableSize('snowballs',2)"><span class="seg-label">2</span></button>
+          <button type="button" class="seg-item tbl-size" data-n="3" onclick="tableSize('snowballs',3)"><span class="seg-label">3</span></button>
+          <button type="button" class="seg-item tbl-size" data-n="4" onclick="tableSize('snowballs',4)"><span class="seg-label">4</span></button>
+          <button type="button" class="seg-item tbl-size" data-n="5" onclick="tableSize('snowballs',5)"><span class="seg-label">5</span></button>
+          <button type="button" class="seg-item tbl-size" data-n="6" onclick="tableSize('snowballs',6)"><span class="seg-label">6</span></button>
+        </div>
+        <input id="snowballsBet" type="number" value="100">
+        <button type="button" class="game-cta" onclick="tableCreate('snowballs')"><span class="ic i-users" aria-hidden="true"></span>Створити стіл</button>
+        <div class="field-label">Відкриті столи</div>
+        <div class="room-list" id="snowballsRooms"></div>
+      </div>
+      <div id="snowballsGame" class="hidden">
+        <div id="snowballsWait" class="room-wait"><span class="ic i-users" aria-hidden="true"></span><div id="snowballsWaitText">Чекаємо гравців…</div>
+          <div class="mass-chips" id="snowballsWaitPlayers"></div>
+          <button type="button" class="btn btn-primary hidden" id="snowballsStartNow" onclick="tableStartNow('snowballs')">Почати зараз</button>
+          <button type="button" class="btn btn-ghost" onclick="tableLeave('snowballs')">Вийти (ставку повернемо)</button></div>
+        <div id="snowballsPlay" class="hidden">
+          <div class="tbl-top"><span class="tbl-timer num" id="snowballsTimer"></span></div>
+          <div class="tbl-opps mass-reset" id="snowballsPlayers"></div>
+          <div class="sb-field mass-reset" id="snowballsField"></div>
+          <p class="field-hint tbl-status" id="snowballsStatus" role="status" aria-live="polite"></p>
+          <div class="game-result" id="snowballsResult" role="status" aria-live="polite"></div>
+          <div class="room-actions">
+            <button type="button" class="btn btn-ghost" id="snowballsLeave" onclick="tableLeave('snowballs')">Здатися</button>
+            <button type="button" class="btn btn-primary hidden" id="snowballsAgain" onclick="tableBack('snowballs')">До столів</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-winter" class="screen hidden">
+      <div class="game-head">
+        <button type="button" class="game-back" onclick="switchTab('home')" aria-label="На Головну"><span class="ic i-arrow-left" aria-hidden="true"></span><span class="game-back-lbl">Головна</span></button>
+        <h2 class="game-title">Зимовий ярмарок</h2>
+        <span id="winterBal"></span>
+      </div>
+      <details class="panel wn-earn"><summary>Як заробити сніжинки</summary><ul id="winterEarn"></ul></details>
+      <div class="seg wn-tabs" role="tablist" aria-label="Розділи ярмарку">
+        <button type="button" class="seg-item wn-tab active" role="tab" data-t="cal" onclick="winterTab('cal')"><span class="seg-label">Календар</span></button>
+        <button type="button" class="seg-item wn-tab" role="tab" data-t="shop" onclick="winterTab('shop')"><span class="seg-label">Крамниця</span></button>
+        <button type="button" class="seg-item wn-tab" role="tab" data-t="tree" onclick="winterTab('tree')"><span class="seg-label">Ялинка</span></button>
+      </div>
+      <div id="winterBody"></div>
+      <label class="settings-row">
+        <span class="settings-icon"><span class="ic i-snowflake" aria-hidden="true"></span></span>
+        <span class="settings-text"><span class="settings-label">Сніг на сайті</span></span>
+        <span class="toggle-switch"><input type="checkbox" class="snow-toggle" onchange="setSnow(this.checked)"><span class="toggle-slider"></span></span>
+      </label>
+    </div>
+
     <div id="tab-holdem" class="screen hidden game3d is-wide">
       <div class="game-head">
         <button type="button" class="game-back" onclick="switchTab('lobby')" aria-label="До списку ігор"><span class="ic i-arrow-left" aria-hidden="true"></span><span class="game-back-lbl">Ігри</span></button>
@@ -1508,7 +1601,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="M2 10h20"/></svg>
           <span>Картка</span>
         </button>
-        <button class="ks-seg-btn" id="ctb-deposit" onclick="switchCashierTab('deposit',this)">
+        <button class="ks-seg-btn no-tg" id="ctb-deposit" onclick="switchCashierTab('deposit',this)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
           <span>Донат</span>
         </button>
@@ -2006,7 +2099,7 @@
       </section>
 
       <div class="ks-btn-row" style="margin-bottom:14px;">
-        <button class="ks-btn is-primary" onclick="switchTab('cashier')">
+        <button class="ks-btn is-primary no-tg" onclick="switchTab('cashier')">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="M2 10h20"/></svg>
           Донат
         </button>
@@ -2092,7 +2185,7 @@
       <div class="section-header"><span>Бонуси й магазин</span></div>
       <nav class="list menu-group" aria-label="Бонуси й магазин">
           <button type="button" class="list-row menu-item" onclick="openDailyBonus()"><span class="menu-ic">🎁</span><span class="list-row-main"><span class="list-row-title">Щоденний бонус</span></span><span class="ic i-chevron-right list-row-end" aria-hidden="true"></span></button>
-          <button type="button" class="list-row menu-item" onclick="openDailySpinModal()"><span class="menu-ic">🎡</span><span class="list-row-main"><span class="list-row-title">Щоденний безкоштовний спін</span></span><span class="ic i-chevron-right list-row-end" aria-hidden="true"></span></button>
+          <button type="button" class="list-row menu-item" onclick="openDailySpinModal()" data-adult><span class="menu-ic">🎡</span><span class="list-row-main"><span class="list-row-title">Щоденний безкоштовний спін</span></span><span class="ic i-chevron-right list-row-end" aria-hidden="true"></span></button>
           <button type="button" class="list-row menu-item" onclick="switchTab('hourly')"><span class="menu-ic">⏰</span><span class="list-row-main"><span class="list-row-title">Погодинний бонус</span></span><span class="ic i-chevron-right list-row-end" aria-hidden="true"></span></button>
           <button type="button" class="list-row menu-item" onclick="switchTab('lootboxes')"><span class="menu-ic">📦</span><span class="list-row-main"><span class="list-row-title">Лут-бокси</span></span><span class="ic i-chevron-right list-row-end" aria-hidden="true"></span></button>
           <button type="button" class="list-row menu-item" onclick="switchTab('slotiky')"><span class="menu-ic">🪙</span><span class="list-row-main"><span class="list-row-title">Слотіки й магазин</span></span><span class="ic i-chevron-right list-row-end" aria-hidden="true"></span></button>
@@ -2102,8 +2195,8 @@
           <button type="button" class="list-row menu-item" onclick="switchTab('lottery')"><span class="menu-ic">🎟️</span><span class="list-row-main"><span class="list-row-title">Лотерея</span></span><span class="ic i-chevron-right list-row-end" aria-hidden="true"></span></button>
           <button type="button" class="list-row menu-item" onclick="switchTab('investpool')"><span class="menu-ic">📈</span><span class="list-row-main"><span class="list-row-title">Інвест-пул</span></span><span class="ic i-chevron-right list-row-end" aria-hidden="true"></span></button>
       </nav>
-      <div class="section-header"><span>Підтримати проєкт</span></div>
-      <a class="btn btn-secondary" href="https://send.monobank.ua/jar/3iLuXEs9Uz" target="_blank" rel="noopener">💜 Задонатити на оновлення SlotOK</a>
+      <div class="section-header no-tg"><span>Підтримати проєкт</span></div>
+      <a class="btn btn-secondary no-tg" href="https://send.monobank.ua/jar/3iLuXEs9Uz" target="_blank" rel="noopener">💜 Задонатити на оновлення SlotOK</a>
     </div>
 
     <!-- ===== КЛАНИ ===== -->
@@ -2448,6 +2541,11 @@
             <button type="button" class="chip live-wallpaper-btn" data-wp="rain" onclick="toggleLiveWallpaper('rain')">🌧 Дощ</button>
           </div>
         </div>
+        <label class="settings-row hidden" id="settingSnowRow">
+          <span class="settings-icon"><span class="ic i-snowflake" aria-hidden="true"></span></span>
+          <span class="settings-text"><span class="settings-label">Сніг на сайті</span><span class="settings-sub">На час Зимового ярмарку</span></span>
+          <span class="toggle-switch"><input type="checkbox" class="snow-toggle" onchange="setSnow(this.checked)"><span class="toggle-slider"></span></span>
+        </label>
         <label class="settings-row">
           <span class="settings-icon">🌅</span>
           <span class="settings-text"><span class="settings-label">Динамічний фон</span><span class="settings-sub">Змінюється залежно від часу доби</span></span>
@@ -2536,6 +2634,18 @@
           <button type="button" class="btn btn-secondary" onclick="claimCashback()">Вивести ракебек</button>
         </div>
       </div>
+      <h2 class="settings-group-title">Мова</h2>
+      <div class="settings-section">
+        <div class="settings-row">
+          <span class="settings-icon"><span class="ic i-globe" aria-hidden="true"></span></span>
+          <span class="settings-text"><label class="settings-label" for="langSelect">Мова сайту</label><span class="settings-sub">Чат і повідомлення гравців не перекладаються</span></span>
+          <select id="langSelect" class="settings-select-inline" data-lang-select onchange="setAppLang(this.value)">
+            <option value="uk" lang="uk">Українська</option>
+            <option value="en" lang="en">English</option>
+            <option value="de" lang="de">Deutsch</option>
+          </select>
+        </div>
+      </div>
       <h2 class="settings-group-title">Валюта</h2>
       <div class="settings-section">
         <button type="button" class="settings-row is-link" onclick="openCurrencyPicker()" id="currencySettingBtn">
@@ -2554,6 +2664,12 @@
           <span class="settings-icon">✈️</span>
           <span class="settings-text"><span class="settings-label">Telegram</span><span class="settings-sub" id="tgLinkStatus">Не прив'язано</span></span>
           <button type="button" class="btn btn-secondary btn-sm btn-inline" id="tgLinkBtn" onclick="linkTelegram()">Прив'язати</button>
+        </div>
+        <div class="settings-row hidden" id="googleLinkRow">
+          <span class="settings-icon"><span class="ic i-key" aria-hidden="true"></span></span>
+          <span class="settings-text"><span class="settings-label">Google</span><span class="settings-sub" id="googleLinkStatus"></span></span>
+          <span id="googleLinkBox"></span>
+          <button type="button" class="btn btn-secondary btn-sm btn-inline hidden" id="googleUnlinkBtn" onclick="googleUnlink()">Відключити</button>
         </div>
         <button type="button" class="settings-row is-link" onclick="openChangePasswordModal()">
           <span class="settings-icon">🔑</span>
@@ -2957,6 +3073,8 @@
             </div>
           </div>
         </div>
+        <h3 class="panel-title">Звідки приходять гравці · 30 днів</h3>
+        <div id="adminSources"></div>
         <!-- Casino stats grid -->
         <div class="admin-stat-grid" id="casinoStats">
           <div class="admin-stat"><div class="admin-stat-val" id="statTotalUsers">—</div><div class="admin-stat-label">Гравців</div></div>
@@ -3153,7 +3271,7 @@
         <!-- Auto cleanup -->
         <div style="background:rgb(var(--special-rgb) / 0.06);border:1px solid rgb(var(--special-rgb) / 0.2);border-radius:var(--r-lg);padding:12px;margin-bottom:10px;">
           <div style="font-size:13px;font-weight:800;color:var(--special);margin-bottom:6px;">🧹 Автоочищення</div>
-          <div style="font-size:11px;color:var(--fg-3);margin-bottom:8px;">live_bets: зберігаємо 50+ за 30хв<br>global_chat: зберігаємо 200 повідомлень<br>lobby_chat: зберігаємо 100 повідомлень</div>
+          <div style="font-size:11px;color:var(--fg-3);margin-bottom:8px;">global_chat: зберігаємо 200 повідомлень<br>lobby_chat: зберігаємо 100 повідомлень</div>
           <button onclick="runCleanup();notify('🧹 Очищення запущено','success')" class="btn-outline" style="border-color:var(--special);color:var(--special);font-size:12px;padding:8px;">🧹 Запустити зараз</button>
         </div>
 
@@ -3590,7 +3708,7 @@
       <div class="seg shop-tabs" role="tablist" aria-label="Розділи магазину">
         <button type="button" class="seg-item active" role="tab" data-shop-tab="style" onclick="setShopTab('style')"><span class="seg-label">Стиль</span></button>
         <button type="button" class="seg-item" role="tab" data-shop-tab="boost" onclick="setShopTab('boost')"><span class="seg-label">Бусти</span></button>
-        <button type="button" class="seg-item" role="tab" data-shop-tab="item" onclick="setShopTab('item')"><span class="seg-label">Предмети</span></button>
+        <button type="button" class="seg-item" role="tab" data-shop-tab="item" onclick="setShopTab('item')" data-adult><span class="seg-label">Предмети</span></button>
         <button type="button" class="seg-item" role="tab" data-shop-tab="inv" onclick="setShopTab('inv')"><span class="seg-label">Моє</span></button>
       </div>
       <div id="slotikyShopGrid"></div>
@@ -3711,6 +3829,14 @@
             <div class="auth-logo-name">SlotOK</div>
             <div class="auth-logo-sub">Ігрова платформа · віртуальні гривні</div>
           </div>
+          <span class="auth-lang">
+            <span class="ic i-globe" aria-hidden="true"></span>
+            <select data-lang-select onchange="setAppLang(this.value)" aria-label="Мова сайту">
+              <option value="uk" lang="uk">Українська</option>
+              <option value="en" lang="en">English</option>
+              <option value="de" lang="de">Deutsch</option>
+            </select>
+          </span>
         </div>
         <h1 class="auth-headline">Сідай за стіл.<br><span>Тут грають разом.</span></h1>
         <p class="auth-lead">Покер, колеса й Краш наживо, Бінго на 10+ гравців, дуелі 1 на 1 — і все на ігрових гривнях.</p>
@@ -3739,11 +3865,14 @@
           <button type="button" class="seg-item auth-tab-btn active" id="authTabLogin" role="tab" onclick="switchAuthTab('login')"><span class="seg-label">Вхід</span></button>
           <button type="button" class="seg-item auth-tab-btn" id="authTabReg" role="tab" onclick="switchAuthTab('reg')"><span class="seg-label">Реєстрація</span></button>
         </div>
+        <div class="note auth-invite hidden" id="authInvite" role="status"></div>
+        <div class="note hidden" id="socBusy" role="status"></div>
         <div class="auth-error note is-neg" id="authError" role="alert"></div>
 
         <!-- ВХІД -->
         <form id="loginForm" class="auth-form" onsubmit="event.preventDefault();authLogin();" novalidate>
           <h2 class="auth-title">З поверненням</h2>
+          <p class="auth-sub hidden" id="socHint"></p>
           <label class="field">
             <span class="field-label">Нікнейм</span>
             <input class="auth-input" id="loginName" autocomplete="username" autocapitalize="off" spellcheck="false" required
@@ -3787,7 +3916,7 @@
             <label class="field">
               <span class="field-label">Дата народження</span>
               <input class="auth-input" id="regBirth" type="date" autocomplete="bday" required min="1900-01-01" aria-describedby="regBirthHint">
-              <span class="field-hint" id="regBirthHint">SlotOK доступний з <span data-min-age>13</span> років. Дату бачить лише сервер — іншим гравцям її не видно.</span>
+              <span class="field-hint" id="regBirthHint">SlotOK доступний з <span data-min-age>13</span> років, казино — з 18. Дату бачить лише сервер — іншим гравцям її не видно.</span>
             </label>
             <button type="submit" class="btn btn-primary btn-lg auth-btn-main" id="regNextBtn">Далі <span class="ic i-arrow-right" aria-hidden="true"></span></button>
           </div>
@@ -3840,8 +3969,36 @@
           <div class="auth-links"><span>Вже є акаунт? <button type="button" class="link-btn" onclick="switchAuthTab('login')">Увійти</button></span></div>
         </form>
 
-        <div class="auth-or"><span>або</span></div>
-        <button type="button" class="btn btn-ghost auth-demo" onclick="startDemoMode()"><span class="ic i-play" aria-hidden="true"></span> Спробувати без реєстрації</button>
+        <!-- ПЕРШИЙ ВХІД ЧЕРЕЗ TELEGRAM / GOOGLE -->
+        <form id="socForm" class="auth-form hidden" onsubmit="event.preventDefault();socRegister();" novalidate>
+          <h2 class="auth-title">Ще крок — і граєш</h2>
+          <p class="auth-sub" id="socWho"></p>
+          <label class="field">
+            <span class="field-label">Нікнейм</span>
+            <input class="auth-input" id="socName" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="20" required aria-describedby="socNameHint">
+            <span class="field-hint" id="socNameHint">3–20 символів, без пробілів — так тебе бачитимуть за столом</span>
+          </label>
+          <label class="field">
+            <span class="field-label">Дата народження</span>
+            <input class="auth-input" id="socBirth" type="date" autocomplete="bday" required min="1900-01-01" onchange="socConsentText()" aria-describedby="socBirthHint">
+            <span class="field-hint" id="socBirthHint">SlotOK доступний з <span data-min-age>13</span> років, казино — з 18. Дату бачить лише сервер — іншим гравцям її не видно.</span>
+          </label>
+          <label class="auth-consent" for="socConsent">
+            <input type="checkbox" id="socConsent" required>
+            <span id="socConsentText"></span>
+          </label>
+          <button type="submit" class="btn btn-primary btn-lg auth-btn-main" id="socBtn">Створити акаунт</button>
+          <div class="auth-links"><button type="button" class="link-btn" onclick="socHaveAccount()">У мене вже є акаунт</button></div>
+        </form>
+
+        <div id="authAlt">
+          <div class="auth-or"><span>або</span></div>
+          <div class="auth-soc">
+            <div id="socGoogle"></div>
+            <button type="button" class="btn btn-secondary hidden" id="socTelegram" onclick="socTelegramClick()"><span class="ic i-send" aria-hidden="true"></span> Грати через Telegram</button>
+          </div>
+          <button type="button" class="btn btn-ghost auth-demo" onclick="startDemoMode()"><span class="ic i-play" aria-hidden="true"></span> Спробувати без реєстрації</button>
+        </div>
       </section>
 
 <nav class="auth-legal-links" aria-label="Юридична інформація">
@@ -3851,7 +4008,7 @@
       </nav>
 
             <p class="auth-disclaimer">
-        <b><span data-min-age>13</span>+ · Грай відповідально.</b> SlotOK — розважальна платформа: усі монети, баланси й виграші віртуальні та не мають грошової цінності. Реальних грошей тут немає.
+        <b><span data-min-age>13</span>+ · казино лише з 18 · Грай відповідально.</b> SlotOK — розважальна платформа: усі монети, баланси й виграші віртуальні та не мають грошової цінності. Реальних грошей тут немає.
       </p>
 
       <section class="auth-about" aria-labelledby="authAboutTitle">
@@ -3876,7 +4033,7 @@
           </div>
         </div>
         <p class="auth-about-links">Правила ігор:
-          <a href="/poker/">Покер</a> <a href="/durak/">Дурень</a> <a href="/morskyi-biy/">Морський бій</a> <a href="/saper/">Сапер</a> <a href="/bingo/">Бінго</a> <a href="/crash/">Краш</a>
+          <a href="/poker/">Покер</a> <a href="/durak/">Дурень</a> <a href="/morskyi-biy/">Морський бій</a> <a href="/saper/">Сапер</a> <a href="/bingo/">Бінго</a> <a href="/crash/">Краш</a> <a href="/snizhky/">Сніжки</a>
         </p>
       </section>
     </div>
@@ -4739,7 +4896,7 @@
     <div id="cf-panel-create">
       <div class="box">
         <div class="section-header">💰 Сума ставки</div>
-        <input type="number" id="cfBetInput" placeholder="Сума" style="text-align:center;">
+        <input type="number" id="cfBetInput" placeholder="Сума ставки" style="text-align:center;">
         <div class="section-header">🪙 Оберіть сторону</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
           <div id="cf-side-heads" onclick="selectCfSide('heads')" style="background:linear-gradient(135deg,var(--surface-1),color-mix(in srgb, var(--accent) 10%, var(--surface-1)));border:2px solid rgb(var(--accent-rgb) / 0.3);border-radius:var(--r-lg);padding:18px;text-align:center;cursor:pointer;transition:.15s;">
@@ -4782,7 +4939,7 @@
     <div id="rps-panel-create">
       <div class="box">
         <div class="section-header">💰 Ставка</div>
-        <input type="number" id="rpsBetInput" placeholder="Сума">
+        <input type="number" id="rpsBetInput" placeholder="Сума ставки">
         <button class="btn-gold" onclick="createRpsRoom()">✊ Знайти суперника</button>
       </div>
     </div>
@@ -4823,7 +4980,7 @@
     <div id="pd-panel-create">
       <div class="box">
         <div class="section-header">💰 Ставка</div>
-        <input type="number" id="pdBetInput" placeholder="Сума">
+        <input type="number" id="pdBetInput" placeholder="Сума ставки">
         <div class="section-header" style="margin-top:4px;">🔢 Вгадай число від 1 до 100</div>
         <input type="number" id="pdGuessInput" placeholder="Число (1–100)" min="1" max="100">
         <button class="btn-gold" onclick="createPdRoom()">🔮 Створити кімнату</button>
@@ -4925,8 +5082,13 @@
   <script defer src="shared/shop.js"></script>
   <!-- Щоденні місії з серією (пул і нагороди) — той самий файл читає сервер (lib/missions.js) -->
   <script defer src="shared/missions.js"></script>
+  <!-- Зимовий ярмарок (дати, подарунки, ялинка) — той самий файл читає сервер (lib/winter.js) -->
+  <script defer src="shared/winter.js"></script>
   <!-- Рейтингові ліги (ігри, ліги, сезон) — той самий файл читає сервер (lib/leagues.js) -->
   <script defer src="shared/leagues.js"></script>
   <!-- Main app -->
+  <!-- База в браузері: шляхи й сортування — shared/tree.js, клієнт — db-client.js -->
+  <script defer src="shared/tree.js"></script>
+  <script defer src="db-client.js"></script>
   <script defer src="app.js"></script>
 </body>

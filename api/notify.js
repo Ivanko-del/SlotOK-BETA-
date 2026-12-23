@@ -5,22 +5,21 @@
 //
 // Called from the app (submitDepositRequest / submitWithdraw /
 // pwrRequestViaTelegram) right after the request is written to
-// Firebase. Body: { type: 'deposit'|'withdraw'|'reset', id }.
+// the database. Body: { type: 'deposit'|'withdraw'|'reset', id }.
 //
-// The request is re-read from Firebase by id here — we never trust
+// The request is re-read from the database by id here — we never trust
 // amounts/usernames passed in the POST body, only the id, so a
 // forged call can at most trigger a notification for a request
 // that's genuinely sitting pending in the DB (nothing worse than
 // what direct DB access already allows in this app).
 // ============================================================
 
-const { dbGet, dbUpdate } = require("../lib/firebase");
+const { connect, dbGet, dbUpdate } = require("../lib/db");
 const { getPrivate } = require("../lib/private-profile");
 const { sendMessage, esc } = require("../lib/telegram");
 const { sendPushToUser } = require("../lib/fcm");
 const { allow } = require("../lib/rate-limit");
-const { getServiceAccount } = require("../lib/google-auth");
-const { verifyIdToken } = require("../lib/id-token");
+const { verifySession, bearer } = require("../lib/session");
 
 const OWNER = "theivankoo";
 // Хто може надіслати сповіщення якого типу (коли серверний вхід увімкнено):
@@ -31,10 +30,10 @@ const PING_ACL = { bigwin: "self", vipup: "self", bplevel: "self", bonus: "admin
 
 // null = перевірку пройдено; інакше HTTP-статус відмови.
 async function checkPingSender(req, to, kind) {
-  if (!getServiceAccount()) return null; // серверний вхід ще не ввімкнено — як раніше
+  if (!(await connect(req))) return 503;
   let sender;
   try {
-    sender = await verifyIdToken(String((req.headers || {}).authorization || "").replace(/^Bearer\s+/i, ""));
+    sender = verifySession(bearer(req));
   } catch (e) {
     return e.code === "bad_token" ? 401 : 503;
   }
@@ -62,6 +61,7 @@ module.exports = async (req, res) => {
   }
 
   try {
+    await connect(req);
     const { type, id, user, to, kind, ref } = req.body || {};
     if (badSeg(id) || badSeg(user) || badSeg(to) || badSeg(ref && ref.id)) { res.status(400).end(); return; }
 

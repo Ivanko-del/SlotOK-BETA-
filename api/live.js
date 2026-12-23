@@ -1,7 +1,7 @@
 // ============================================================
 // SlotOK — спільні ігри за розкладом (lib/live.js)
 //
-// POST /api/live  Authorization: Bearer <Firebase ID token>
+// POST /api/live  Authorization: Bearer <сесія>
 //   { action: "state" }                          — раунди коліс і Краш зараз + мої розрахунки
 //   { action: "wheelBet", game, choice, amount } — ставка на колесо (w5|w10|w15|w30|r60)
 //   { action: "wheelResult", game, round }       — результат завершеного раунду
@@ -14,9 +14,9 @@
 // спіну гравця на сторінці не було.
 // ============================================================
 
-const { getServiceAccount } = require("../lib/google-auth");
+const { connect } = require("../lib/db");
 const { parseBet } = require("../lib/games");
-const { fail, authNick, tooFast, blockedReason } = require("../lib/player");
+const { fail, authNick, adultRefused, tooFast, blockedReason } = require("../lib/player");
 const { safeRecordWager } = require("../lib/progress");
 const live = require("../lib/live");
 
@@ -26,7 +26,7 @@ function sendErr(res, e) {
 
 module.exports = async (req, res) => {
   if (req.method !== "POST") return res.status(405).end();
-  if (!getServiceAccount()) return fail(res, 503, "not_configured", "Спільні ігри ще не налаштовані");
+  if (!(await connect(req))) return fail(res, 503, "not_configured", "Спільні ігри ще не налаштовані");
   const nick = await authNick(req, res, "api/live");
   if (!nick) return;
   if (tooFast(nick, 60)) return fail(res, 429, "rate_limited", "Занадто швидко — зачекай секунду");
@@ -49,6 +49,7 @@ module.exports = async (req, res) => {
         return res.status(200).json({ ok: true, ...st, crash, settled });
       }
       case "wheelBet": {
+        if (adultRefused(req, res)) return;
         const amount = parseBet(body.amount);
         if (!amount || amount < 10) return fail(res, 400, "bad_bet", "Ставка — від ₴10");
         const blocked = await blockedReason(nick);
@@ -66,6 +67,7 @@ module.exports = async (req, res) => {
         return res.status(200).json({ ok: true, round: n, ...r, settled });
       }
       case "crashBet": {
+        if (adultRefused(req, res)) return;
         const amount = parseBet(body.amount);
         if (!amount || amount < 10) return fail(res, 400, "bad_bet", "Ставка — від ₴10");
         const blocked = await blockedReason(nick);

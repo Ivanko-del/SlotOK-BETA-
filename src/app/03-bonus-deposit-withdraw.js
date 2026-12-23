@@ -234,12 +234,12 @@ document.addEventListener('error', e => {
   el.src = IMG_FALLBACK;
 }, true);
 
-// Заголовок з Firebase ID token, якщо гравець увійшов через сервер (api/auth).
+// Заголовок із токеном сесії, якщо гравець увійшов через сервер (api/auth).
 // Сервер за ним знає, ХТО надсилає — без цього будь-хто міг слати чужим
 // гравцям у Telegram фейкові «виграш +N₴».
 async function authHeaders() {
   try {
-    const u = (typeof firebase !== 'undefined' && firebase.auth) ? firebase.auth().currentUser : null;
+    const u = await authUser();
     return u ? { Authorization: 'Bearer ' + await u.getIdToken() } : {};
   } catch(e) { return {}; }
 }
@@ -250,14 +250,8 @@ function postChatMessage(node, msg) {
   const key = db.ref(node).push().key;
   return db.ref().update({
     [node + '/' + key]: msg,
-    ['chat_rate/' + currentUser]: firebase.database.ServerValue.TIMESTAMP,
-  }).catch(e => {
-    if(!/permission/i.test(String(e && (e.code || e.message)))) return console.warn(e);
-    // Опубліковані правила ще не знають chat_rate — пишемо як раніше. У строгих
-    // правилах такий запис без мітки часу не пройде, тож антиспам не обійти.
-    return db.ref(node + '/' + key).set(msg)
-      .catch(() => notify('⏳ Не так швидко — зачекай пару секунд', 'error'));
-  });
+    ['chat_rate/' + currentUser]: SlotDB.NOW,
+  }).catch(() => notify('⏳ Не так швидко — зачекай пару секунд', 'error'));
 }
 
 async function notifyBot(type, id, extra) {
@@ -300,10 +294,10 @@ function submitDepositRequest() {
     // Notify admin via PM
     db.ref('pm/theivankoo/' + db.ref().push().key).set({
       from: '📥 Система', to: 'theivankoo',
-      text: `💰 Нова заявка на донат від @${userName}: ${amount} грн (${selectedDepMethod || 'mono'})`,
+      text: ukOnly(`💰 Нова заявка на донат від @${userName}: ${amount} грн (${selectedDepMethod || 'mono'})`),
       ts: Date.now()
     });
-    db.ref('users/theivankoo/pmUnread').set(firebase.database.ServerValue.increment(1));
+    db.ref('users/theivankoo/pmUnread').set(SlotDB.inc(1));
     // Also try to notify any other admin
     db.ref('users').orderByChild('isAdmin').equalTo(true).limitToFirst(5).once('value', snap => {
       const admins = snap.val() || {};
@@ -311,10 +305,10 @@ function submitDepositRequest() {
         if(admNick === 'theivankoo') return;
         db.ref('pm/' + admNick + '/' + db.ref().push().key).set({
           from: '📥 Система', to: admNick,
-          text: `💰 Нова заявка на донат від @${userName}: ${amount} грн`,
+          text: ukOnly(`💰 Нова заявка на донат від @${userName}: ${amount} грн`),
           ts: Date.now()
         });
-        db.ref('users/' + admNick + '/pmUnread').set(firebase.database.ServerValue.increment(1));
+        db.ref('users/' + admNick + '/pmUnread').set(SlotDB.inc(1));
       });
     });
     showDepositLoading(amount, selectedDepMethod || 'mono', reqId);
@@ -346,7 +340,8 @@ function openTelegramBot() {
 }
 
 function linkTelegram() {
-  const token = String(Math.floor(100000 + Math.random() * 900000));
+  // Код впускає в акаунт з Telegram, тож він довгий і справді випадковий.
+  const token = Array.from(crypto.getRandomValues(new Uint8Array(10)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
   db.ref('telegram_link_tokens/' + token).set({ nick: currentUser, createdAt: Date.now() });
   document.getElementById('tgLinkCode').textContent = token;
   document.getElementById('tgLinkOpenBtn').onclick = () => {
@@ -355,7 +350,9 @@ function linkTelegram() {
   document.getElementById('tgLinkModal').classList.remove('hidden');
 }
 
-function unlinkTelegram() {
+async function unlinkTelegram() {
+  const st = await socialStatus();
+  if(st && !st.password && !st.google) return notify('Спершу задай пароль — інакше в акаунт буде не зайти', 'error');
   db.ref('user_private/' + currentUser + '/telegramChatId').once('value', snap => {
     const chatId = snap.val();
     db.ref('user_private/' + currentUser + '/telegramChatId').remove();
@@ -366,7 +363,7 @@ function unlinkTelegram() {
 }
 
 function initTelegramLinkStatus() {
-  // Без перевірки db тут кидався TypeError, коли Firebase не піднявся, — а ця
+  // Без перевірки db тут кидався TypeError, коли база не піднялась, — а ця
   // функція викликається в шляху успішного входу ДО startDataSync(), тож
   // виняток залишав користувача з «увійшов», але без жодної синхронізації даних.
   if (!currentUser || !db) return;

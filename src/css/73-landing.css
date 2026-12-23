@@ -60,3 +60,4 @@ body.lp {
 
 /* Посилання на сторінки ігор з блоку «Що таке SlotOK» на екрані входу */
 .auth-about-links { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); margin-top: var(--sp-2); }
+.lp-langs { margin-top: var(--sp-3); text-align: center; font-size: var(--fs-sm); }

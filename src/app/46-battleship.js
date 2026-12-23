@@ -256,7 +256,7 @@ function bsOnlineUpdate(u) {
     BS.online.lastShot = JSON.stringify(pub.last);
     playSound && playSound(pub.last.r === 'miss' ? 'click' : 'win');
   }
-  if (meta.status === 'finished' && !BS.online.announced) { BS.online.announced = true; roomAnnounce(u.result, meta.bet, 'Морський бій'); }
+  if (meta.status === 'finished' && !BS.online.announced) { BS.online.announced = true; roomAnnounce(u.result, meta.bet, 'Морський бій', 'battleship'); }
 }
 function bsOnlineHud(u) {
   const { meta, pub, seat, players } = u;

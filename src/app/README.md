@@ -16,7 +16,8 @@
 
 | Файл | Що всередині (головне) |
 |---|---|
-| 01-core | ініціалізація, Firebase, змінні, перевірка логіну, серверний вхід/ігри (`serverPlay`, `serverRound`, `serverReward`) |
+| 00-i18n | мови: `tr()` — текст із сервера чи бази мовою сторінки, `ukText()`/`ukOnly()` — тексти, які підуть у базу для інших, вибір мови (`setAppLang`). Самі переклади — `src/i18n/`, збірка `npm run build:i18n` |
+| 01-core | ініціалізація, база (`SlotDB`), сесія, змінні, перевірка логіну, серверний вхід/ігри (`serverPlay`, `serverRound`, `serverReward`) |
 | 02-ui-admin-rights | `updateUI`, права адмінів, `notify`, `formatNumber`, `playSound`, `validateBet`, історія |
 | 03-bonus-deposit-withdraw | щоденний бонус, донат/поповнення, вивід |
 | 04-slots | Classic 777, Diamond Rush |
@@ -68,6 +69,10 @@
 | 52-holdem | Покер Texas Hold'em 3D: three.js-стіл, підписи місць поверх сцени, керування ставками |
 | 54-cosmetics | косметика з магазину Слотіків видна всім: `data-pn` (нік) / `data-pa` (аватар) → класи, `applyPlayerStyles`, кеш стилів гравців |
 | 58-leagues | рейтингові ліги: екран «Ліги», картка на Головній, значок у профілі; рейтинг рахує сервер (`lib/leagues.js`, дії `league`/`leagueClaim`) |
+| 64-age | казино лише з 18: `isAdultPlayer`, `ageAllows`, `applyAgeGate` (списки ігор — `shared/age.js`, межу тримає сервер) |
+| 65-winter | Зимовий ярмарок: картка на Головній, екран (календар, крамниця, ялинка), новорічний відлік, сніг; рахує сервер (`lib/winter.js`, дати — `shared/winter.js`) |
+| 66-snowballs | «Сніжки» 2–6: поле й вибір; стіл і лобі — з 50-tables |
+| 67-social | гра в Telegram (Mini App), вхід через Telegram і Google, посилання-запрошення, картка перемоги, облік джерел |
 | 53-support-safety | роль `support` (`isSupportUser`), звернення `feedback/` (форма, «Мої звернення», вкладка адмінки), безпека ПМ: фільтр `isAbusiveText`, блок, скарга, розкладка переписки (`pmLayoutOpen`) |
 | 43-games-3d | 3D-ігри v110: Plinko 3D, Колесо удачі 3D, Кубики (Craps), Слот 5×3, Три в ряд — лише показ, результат з `lib/games.js` через `serverPlay`; three.js вантажиться ліниво з `vendor/` |
 

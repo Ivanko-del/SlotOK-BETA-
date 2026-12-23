@@ -51,7 +51,7 @@ async function playKeno() {
   if(srv.mode === 'server') {
     drawn = new Set(srv.r.drawn);
   } else {
-    db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-b));
+    db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-b));
     // Тягнемо 20 чисел
     drawn = new Set();
     while(drawn.size < 20) drawn.add(Math.floor(Math.random()*40)+1);
@@ -73,7 +73,7 @@ async function playKeno() {
   document.getElementById('kenoSelected').innerHTML = `<b style="color:${win>0?'var(--green)':'var(--red)'}">Вгадано: ${hits}/${total} → ${win>0?'+'+win+' ₴':'Програш'}</b>`;
 
   if(win > 0) {
-    if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(win));
+    if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(win));
     playSound('win'); notify(`🔢 Кено: +${win} ₴ (${hits} влучань)`, 'success');
     addToHistory(`Keno ${hits}/${total}: +${win}`);
   } else { addToHistory(`Keno ${hits}/${total}: -${b}`); }
@@ -97,7 +97,7 @@ async function buyScratch() {
   if(srv.mode === 'error') { if(btn) btn.disabled = false; return; }
   scratchBetAmt = b;
   scratchServerPaid = srv.mode === 'server';
-  if(!scratchServerPaid) db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-b));
+  if(!scratchServerPaid) db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-b));
   if(btn) btn.classList.add('hidden');
   if(btn) btn.disabled = false;
   scratchRevealed = 0; scratchDone = false;
@@ -172,7 +172,7 @@ function finishScratch() {
 
   document.getElementById('scratchResult').innerHTML = `<b style="color:${win>0?'var(--green)':'var(--fg-3)'}">${msg}</b>`;
   if(win > 0) {
-    if(!scratchServerPaid) db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(win));
+    if(!scratchServerPaid) db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(win));
     playSound('win'); addToHistory(`Scratch: +${win}`);
   } else { addToHistory(`Scratch: -${scratchBetAmt}`); }
   setTimeout(() => document.getElementById('scratchBuyBtn').classList.remove('hidden'), 1500);
@@ -250,7 +250,7 @@ function consumeLuckyGame() {
   if(left === 0) {
     setTimeout(()=> notify('🎮 Везіння закінчилось — удачі у грі!','info'), 500);
   } else {
-    notify(`🍀 Везіння: ще ${left} удачлив${left===1?'а':'і'} гр${left===1?'а':'и'}!`, 'info');
+    notify(`🍀 Везіння діє: лишилось ігор — ${left}`, 'info');
   }
 }
 
@@ -267,11 +267,10 @@ async function spinFortune(mode) {
   fortuneSpinning = true;
   const srv = await serverPlay('fortune', b, { mode });
   if(srv.mode === 'error') { fortuneSpinning = false; return; }
-  if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-b));
+  if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-b));
   if(mode === 'paid') {
     addWager(b);
     trackLbStat('wager', b); trackLbStat('games', 1);
-    publishLiveBet('Колесо','🎡', b, '');
   } else {
     const key = mode === 'free' ? 'freeFortune' : 'shopFortune';
     if(srv.r[key] !== undefined) userData[key] = srv.r[key];
@@ -319,7 +318,7 @@ async function spinFortune(mode) {
         `<span style="color:${win>0?'var(--green)':'var(--red)'}">${won.label} → ${win > 0 ? '+'+formatNumber(win)+' ₴' : '0 ₴'}</span>`;
       if(win > 0) {
         consumeLuckyGame();
-        if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(win));
+        if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(win));
         playSound(won.mult >= 10 ? 'bonus' : 'win');
         if(won.mult >= 10) notify('🎉 ВЕЛИКИЙ ВИГРАШ: +'+formatNumber(win)+' ₴!', 'success');
         else notify('🎡 '+won.label+': +'+formatNumber(win)+' ₴', 'success');

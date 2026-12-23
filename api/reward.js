@@ -1,7 +1,7 @@
 // ============================================================
 // SlotOK — бонуси й нагороди на сервері (Vercel Serverless Function)
 //
-// POST /api/reward  Authorization: Bearer <Firebase ID token>
+// POST /api/reward  Authorization: Bearer <сесія>
 //   { action: "daily" }                   — щоденний бонус (серія, ×VIP)
 //   { action: "hourly" }                  — погодинний бонус (сума за VIP)
 //   { action: "cashback" }                — забрати накопичений кешбек
@@ -17,6 +17,12 @@
 //   { action: "missions" }                — стан щоденних місій і серії (lib/missions.js)
 //   { action: "missionClaim", i }         — забрати нагороду за виконану місію (0…2)
 //   { action: "streakClaim" }             — забрати нагороду дня серії
+//   { action: "winter" }                  — Зимовий ярмарок: мої сніжинки й ялинка (lib/winter.js)
+//   { action: "winterGift", i }           — подарунок календаря (день 0…13)
+//   { action: "winterBuy", item }         — товар крамниці за сніжинки
+//   { action: "winterDecor", item }       — прикраса на спільну ялинку
+//   { action: "winterStage", i }          — подарунок за етап ялинки
+//   { action: "winterNewYear" }           — новорічний подарунок (1 січня)
 //   { action: "league" }                 — стан рейтингової ліги (lib/leagues.js)
 //   { action: "leagueClaim" }             — забрати нагороду за завершені сезони
 //   { action: "friendRequest"|"friendAccept"|"friendDecline"|"friendCancel"|"friendRemove", nick }
@@ -28,15 +34,17 @@
 // запиту береться лише що саме забрати. Раніше браузер передавав суму сам
 // (claimDailyBonus(amount)) і перевіряв час за годинником телефона.
 //
-// 503 { error: "not_configured" } без FIREBASE_SERVICE_ACCOUNT_KEY — тоді
+// 503 { error: "not_configured" } — сервер не має доступу до бази (lib/db.js, connect); тоді
 // застосунок працює по-старому, в браузері.
 // ============================================================
 
-const { getServiceAccount } = require("../lib/google-auth");
-const { rng, fail, authNick, tooFast, blockedReason } = require("../lib/player");
+const { connect } = require("../lib/db");
+const { rng, fail, authNick, adultRefused, tooFast, blockedReason } = require("../lib/player");
 const P = require("../lib/progress");
 const SHOP = require("../lib/shop");
+const SHOP_CATALOG = require("../shared/shop");
 const MISSIONS = require("../lib/missions");
+const WINTER = require("../lib/winter");
 const LEAGUES = require("../lib/leagues");
 const FR = require("../lib/friends");
 const ACCOUNT = require("../lib/account");
@@ -57,6 +65,12 @@ const ACTIONS = {
   missions: (nick) => MISSIONS.state(nick),
   missionClaim: (nick, body) => MISSIONS.claimMission(nick, Number.isInteger(body.i) ? body.i : -1),
   streakClaim: (nick) => MISSIONS.claimStreak(nick),
+  winter: (nick) => WINTER.state(nick),
+  winterGift: (nick, body) => WINTER.openGift(nick, body.i),
+  winterBuy: (nick, body) => WINTER.buy(nick, typeof body.item === "string" ? body.item : ""),
+  winterDecor: (nick, body) => WINTER.decorate(nick, typeof body.item === "string" ? body.item : ""),
+  winterStage: (nick, body) => WINTER.claimStage(nick, body.i),
+  winterNewYear: (nick) => WINTER.claimNewYear(nick),
   league: (nick) => LEAGUES.state(nick),
   leagueClaim: (nick) => LEAGUES.claim(nick),
   friendRequest: (nick, body) => FR.request(nick, body.nick),
@@ -69,9 +83,13 @@ const ACTIONS = {
   deleteAccount: (nick, body) => ACCOUNT.deleteAccount(nick, typeof body.password === "string" ? body.password : ""),
 };
 
+// Колесо, скрині й предмети для казино — лише з 18.
+const forAdults = (body) => body.action === "dailySpin" || body.action === "openBox" ||
+  (body.action === "shopBuy" && (SHOP_CATALOG.shopItem(body.item) || {}).type === "item");
+
 module.exports = async (req, res) => {
   if (req.method !== "POST") return res.status(405).end();
-  if (!getServiceAccount()) return fail(res, 503, "not_configured", "Серверні нагороди ще не налаштовані");
+  if (!(await connect(req))) return fail(res, 503, "not_configured", "Серверні нагороди ще не налаштовані");
   const nick = await authNick(req, res, "reward");
   if (!nick) return;
 
@@ -79,6 +97,7 @@ module.exports = async (req, res) => {
   const action = Object.prototype.hasOwnProperty.call(ACTIONS, body.action) ? ACTIONS[body.action] : null;
   if (!action) return fail(res, 400, "bad_request", "Невідома дія");
   if (tooFast(nick, 20)) return fail(res, 429, "rate_limited", "Занадто швидко — зачекай секунду");
+  if (forAdults(body) && adultRefused(req, res)) return;
   try {
     const blocked = await blockedReason(nick);
     if (blocked) return fail(res, 403, "blocked", blocked);

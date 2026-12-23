@@ -13,7 +13,7 @@ async function startTower() {
   let srv;
   try { srv = await serverRound('start', 'tower', { bet, params: { diff } }); } finally { towerBusy = false; }
   if(srv.mode === 'error') return;
-  if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-bet));
+  if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
   addWager(bet);
   playSound('click');
   const cols = 4;
@@ -144,7 +144,7 @@ async function towerCashout() {
   towerState.active = false;
   const mult = getTowerMult(Math.max(0, towerState.level-1));
   const win = Math.floor(towerState.bet * mult);
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(win));
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(win));
   towerFinishUI(win, mult);
 }
 // Спільний фінал кешауту (баланс уже змінено — сервером або вище в towerCashout).
@@ -185,7 +185,7 @@ async function startHilo() {
     // Колода лежить на сервері; тут лише поточна карта.
     hiloState = { bet, server: true, deck: [], streak: 0, multiplier: 1.0, currentCard: srv.r.view.current };
   } else {
-    db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-bet));
+    db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
     const deck = [];
     for(const r of RANKS) for(const s of SUITS) deck.push({rank:r, suit:s});
     deck.sort(()=>Math.random()-0.5);
@@ -300,7 +300,7 @@ async function hiloCashout() {
     hiloState.multiplier = srv.r.mult;
   } else {
     win = Math.floor(hiloState.bet * hiloState.multiplier);
-    db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(win));
+    db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(win));
   }
   playSound('bonus');
   notify('💰 Кешаут! +' + formatNumber(win) + '₴', 'success');
@@ -356,11 +356,10 @@ async function rollDiceClassic(dir) {
     const chance = dir==='over' ? (99-target)/99 : (target-1)/99;
     mult = parseFloat((0.97/chance).toFixed(2));
     winAmt = Math.floor(bet * mult);
-    db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-bet));
+    db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
   }
   addWager(bet);
   trackLbStat('wager', bet); trackLbStat('games', 1);
-  publishLiveBet('Dice','🎲', bet, '');
   playSound('spin');
 
   const resEl = document.getElementById('diceResult');
@@ -370,7 +369,7 @@ async function rollDiceClassic(dir) {
 
   setTimeout(() => {
     if(win) {
-      if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(winAmt));
+      if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(winAmt));
       playSound('win');
       resEl.innerHTML = `<span style="color:var(--green);font-weight:900;">🎲 ${result} — ВИГРАШ! +${formatNumber(winAmt)} ₴</span>`;
       notify('🎲 ' + result + ' → +' + formatNumber(winAmt) + '₴', 'success');
@@ -404,7 +403,7 @@ async function betDouble(color) {
   doubleSpinning = true;
   const srv = await serverPlay('double', bet, { color });
   if(srv.mode === 'error') { doubleSpinning = false; return; }
-  if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-bet));
+  if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
   addWager(bet);
   playSound('spin');
 
@@ -430,7 +429,7 @@ async function betDouble(color) {
 
     if(win) {
       const winAmt = srv.mode === 'server' ? srv.r.payout : Math.floor(bet * mult);
-      if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(winAmt));
+      if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(winAmt));
       playSound(mult>=14 ? 'bonus' : 'win');
       resultEl.innerHTML = `<span style="color:${resColor}">${emoji} ${result.toUpperCase()} — +${formatNumber(winAmt)} ₴ (x${mult})</span>`;
       notify(emoji + ' ' + result + ' → +' + formatNumber(winAmt) + '₴', 'success');

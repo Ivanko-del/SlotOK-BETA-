@@ -17,7 +17,7 @@ function initMassGame(game) {
   const m = MASS[game] || (MASS[game] = { id: null, unwatch: null, timer: null, last: null, announced: false });
   const tiers = document.getElementById(game + 'Tiers');
   if (tiers && !tiers.childElementCount) {
-    tiers.innerHTML = MASS_TIERS.map((b) => `<button type="button" class="mass-tier" onclick="massQuick('${game}',${b})"><span>Вхід</span><b class="num">₴${formatNumber(b)}</b></button>`).join('');
+    tiers.innerHTML = MASS_TIERS.map((b) => `<button type="button" class="mass-tier" onclick="massQuick('${game}',${b})"><span>Внесок</span><b class="num">₴${formatNumber(b)}</b></button>`).join('');
   }
   if (!m.lobbyStop) m.lobbyStop = massLobbyInfo(game);
   if (!m.id) roomResume(game).then((id) => { if (id) massOpen(game, id); });
@@ -32,7 +32,7 @@ function massLobbyInfo(game) {
     document.querySelectorAll(`#${game}Tiers .mass-tier`).forEach((b, i) => {
       const n = by[MASS_TIERS[i]] || 0;
       b.classList.toggle('is-hot', n > 0);
-      b.querySelector('span').textContent = n ? `чекають: ${n}` : 'Вхід';
+      b.querySelector('span').textContent = n ? `чекають: ${n}` : 'Внесок';
     });
   }, () => {});
   return () => ref.off('value', cb);
@@ -98,7 +98,7 @@ function massUpdate(game, u, fromTimer) {
   }
   document.getElementById(game + 'Again')?.classList.toggle('hidden', meta.status !== 'finished');
   document.getElementById(game + 'Leave')?.classList.toggle('hidden', meta.status !== 'playing');
-  if (meta.status === 'finished' && !m.announced) { m.announced = true; roomAnnounce(u.result, meta.bet, MASS_CFG[game].name); }
+  if (meta.status === 'finished' && !m.announced) { m.announced = true; roomAnnounce(u.result, meta.bet, MASS_CFG[game].name, game); }
 }
 function massLeave(game) { const m = MASS[game]; if (m && m.id) roomLeaveConfirm(game, m.id, m.last && m.last.meta.status === 'playing'); }
 function massBack(game) { massClose(game); }
@@ -108,7 +108,7 @@ const BINGO_COLS = ['B', 'I', 'N', 'G', 'O'];
 function bingoBallTone(n) { return ['info', 'neg', 'fg', 'pos', 'warn'][Math.floor((n - 1) / 15)]; }
 function bingoRender(u, m, fromTimer) {
   const { pub, priv, players, seat } = u;
-  const now = Date.now();
+  const now = SlotDB.now();
   const card = document.getElementById('bingoCard');
   const drawn = new Set(pub.drawn);
   if (card && priv && priv.card) {
@@ -151,7 +151,7 @@ function bingoRender(u, m, fromTimer) {
 // ══════════════════════════ ВІКТОРИНА ══════════════════════════
 function quizRender(u, m, fromTimer) {
   const { pub, priv, players, seat } = u;
-  const now = Date.now();
+  const now = SlotDB.now();
   const q = document.getElementById('qbQuestion');
   const opts = document.getElementById('qbOptions');
   const bar = document.getElementById('qbBar');
@@ -163,7 +163,7 @@ function quizRender(u, m, fromTimer) {
     return;
   }
   if (head) head.textContent = pub.over ? 'Вікторину завершено' : `Питання ${Math.min(pub.i + 1, pub.n)} з ${pub.n}`;
-  if (pub.q && q && q.dataset.i !== String(pub.i)) { q.dataset.i = pub.i; q.textContent = pub.q.q; m.local.chosen = null; if (opts) opts.innerHTML = ''; }
+  if (pub.q && q && q.dataset.i !== String(pub.i)) { q.dataset.i = pub.i; q.textContent = tr(pub.q.q); m.local.chosen = null; if (opts) opts.innerHTML = ''; }
   if (pub.q && opts) {
     const my = priv && priv.answers ? priv.answers[pub.i] : -1;
     const chosen = my >= 0 ? my : m.local.chosen;
@@ -171,7 +171,7 @@ function quizRender(u, m, fromTimer) {
       let cls = 'qb-opt';
       if (chosen === k) cls += ' is-chosen';
       if (pub.q.a !== undefined) cls += k === pub.q.a ? ' is-right' : chosen === k ? ' is-wrong' : ' is-dim';
-      return `<button type="button" class="${cls}" ${chosen !== null && chosen !== undefined || pub.q.a !== undefined ? 'disabled' : ''} onclick="quizAnswer(${pub.i},${k})"><span class="qb-key">${'ABCD'[k]}</span>${escapeHtml(o)}</button>`;
+      return `<button type="button" class="${cls}" ${chosen !== null && chosen !== undefined || pub.q.a !== undefined ? 'disabled' : ''} onclick="quizAnswer(${pub.i},${k})"><span class="qb-key">${'ABCD'[k]}</span>${escapeHtml(tr(o))}</button>`;
     }).join('');
     if (opts.dataset.html !== html) { opts.dataset.html = html; opts.innerHTML = html; }
   }

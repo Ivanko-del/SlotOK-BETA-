@@ -156,7 +156,7 @@ function holdemRender(u, t) {
         <b>${escapeHtml(name)}${i === pub.dealer ? ' <span class="he-d">D</span>' : ''}</b>
         <span class="num">${formatNumber(pub.stacks[i])}</span>
         ${pub.bet && pub.bet[i] ? `<span class="he-bet num">${pub.bet[i]}</span>` : ''}
-        ${st ? `<small>${st}</small>` : ''}${sd ? `<small class="he-sd">${sd.name}</small>` : ''}${won ? `<small class="he-won num">${won}</small>` : ''}
+        ${st ? `<small>${st}</small>` : ''}${sd ? `<small class="he-sd">${tr(sd.name)}</small>` : ''}${won ? `<small class="he-won num">${won}</small>` : ''}
       </div>`;
     }).join('');
     if (wrap.dataset.html !== html) { wrap.dataset.html = html; wrap.innerHTML = html; }
@@ -235,7 +235,7 @@ function holdemRender(u, t) {
     const l = pub.last;
     const names = { fold: 'фолд', check: 'чек', call: 'колл', raise: 'рейз до', allin: 'олин' };
     st.innerHTML = pub.phase === 'show'
-      ? (pub.won ? pub.won.map((w, i) => (w > 0 ? `${escapeHtml(players[i])} забирає ${formatNumber(w)}${pub.showdown && pub.showdown[i] ? ' — ' + pub.showdown[i].name : ''}` : '')).filter(Boolean).join(' · ') : '')
+      ? (pub.won ? pub.won.map((w, i) => (w > 0 ? `${escapeHtml(players[i])} забирає ${formatNumber(w)}${pub.showdown && pub.showdown[i] ? ' — ' + tr(pub.showdown[i].name) : ''}` : '')).filter(Boolean).join(' · ') : '')
       : (myTurn ? '<b>Твій хід.</b> ' : `Ходить ${escapeHtml(players[pub.turn] || '')}. `) + (l && l.a ? `${escapeHtml(players[l.seat])}: ${names[l.a]}${l.a === 'raise' || l.a === 'call' ? ' ' + l.amount : ''}` : '');
   }
   if (myTurn && t.local.turnPing !== pub.until) { t.local.turnPing = pub.until; navigator.vibrate && navigator.vibrate(30); }

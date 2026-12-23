@@ -9,7 +9,7 @@
 // Лічильник «N глядачів»: room_watchers/<id>/<нік> (onDisconnect знімає).
 // ============================================================
 
-const SPEC_GAMES = ['holdem', 'durak', 'eights', 'ludo'];
+const SPEC_GAMES = ['holdem', 'durak', 'eights', 'ludo', 'snowballs'];
 const SPEC = { cur: null, live: {}, counts: {} };
 
 function spectateWord(n) { return n === 1 ? 'глядач' : (n >= 2 && n <= 4 ? 'глядачі' : 'глядачів'); }
@@ -106,7 +106,7 @@ function spectateBar(game) {
   if (!g || g.querySelector('.sp-bar')) return;
   const bar = document.createElement('div');
   bar.className = 'sp-bar';
-  bar.innerHTML = `<span class="mass-chip sp-chip"><span class="ic i-eye" aria-hidden="true"></span>Ви глядач</span><span class="sp-count hidden" id="${game}WatchersBar"></span><button type="button" class="btn btn-ghost sp-exit" onclick="spectateStop()">Вийти</button>`;
+  bar.innerHTML = `<span class="mass-chip sp-chip"><span class="ic i-eye" aria-hidden="true"></span>Ви глядач</span><span class="sp-count hidden" id="${game}WatchersBar"></span><button type="button" class="btn btn-ghost sp-exit" onclick="spectateStop()">Закрити</button>`;
   g.insertBefore(bar, g.firstChild);
 }
 function spectateStop() {
@@ -134,7 +134,7 @@ function spectateDecorate(game, u) {
   if (st) {
     st.classList.remove('is-win', 'is-lose');
     st.textContent = u.meta.status === 'finished' && u.result
-      ? (u.result.draw ? 'Нічия' : 'Переміг(ли): ' + (u.result.winners || []).join(', ')) + (u.result.text ? ' · ' + u.result.text : '')
+      ? (u.result.draw ? 'Нічия' : 'Переміг(ли): ' + (u.result.winners || []).join(', ')) + (u.result.text ? ' · ' + tr(u.result.text) : '')
       : '';
   }
   const bar = document.getElementById(game + 'WatchersBar'), chip = document.getElementById(game + 'Watchers');

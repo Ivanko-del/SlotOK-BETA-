@@ -147,7 +147,7 @@ function logAdminBalance(action, target, amount, reason) {
   db.ref('admin_action_log').push({
     admin: currentUser, action: action, target: String(target || ''), amount: amt, reason: why,
     details: '@' + target + ': ' + (amt > 0 ? '+' : '') + amt + '₴' + (why ? ' · ' + why : ''),
-    ts: firebase.database.ServerValue.TIMESTAMP
+    ts: SlotDB.NOW
   });
 }
 
@@ -295,7 +295,7 @@ const ADMIN_TOGGLEABLE_GAMES = [
   {id:'slot5', name:'🍒 Слот 5×3'}, {id:'match3', name:'💎 Три в ряд'},
   {id:'minesweeper', name:'💣 Сапер'}, {id:'battleship', name:'🚢 Морський бій'},
   {id:'livecrash', name:'🚀 Краш наживо'}, {id:'bingo', name:'🎱 Бінго'}, {id:'quizbattle', name:'🧠 Вікторина-баттл'}, {id:'royale', name:'⚔️ Королівська битва'},
-  {id:'eights', name:'🃏 Вісімка'}, {id:'durak', name:'🃏 Дурень онлайн'}, {id:'ludo', name:'🎲 Лудо'}, {id:'holdem', name:'♠️ Покер Hold\'em'},
+  {id:'eights', name:'🃏 Вісімка'}, {id:'durak', name:'🃏 Дурень онлайн'}, {id:'ludo', name:'🎲 Лудо'}, {id:'snowballs', name:'❄️ Сніжки'}, {id:'holdem', name:'♠️ Покер Hold\'em'},
 ];
 
 let _gameToggleDisabledCache = {};

@@ -105,7 +105,7 @@
 .games-scroll::-webkit-scrollbar { display: none; }
 .game-thumb {
   flex: none; scroll-snap-align: start;
-  width: 84px; min-height: 92px; margin: 0; padding: var(--sp-2) var(--sp-1);
+  width: auto; min-width: 84px; max-width: 132px; min-height: 92px; margin: 0; padding: var(--sp-2) var(--sp-1);
   flex-direction: column; gap: var(--sp-1);
   --btn-bg: var(--surface-1); --btn-bd: var(--line); --btn-sh: var(--sh-1);
   border-radius: var(--r-lg);

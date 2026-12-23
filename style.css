@@ -997,10 +997,10 @@ body > .screen, .container ~ .screen {
 .nav-item {
   position: relative;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-  width: auto; min-width: 0; height: 100%; min-height: var(--hit); margin: 0; padding: var(--sp-1) 2px;
+  width: auto; min-width: 0; height: 100%; min-height: var(--hit); margin: 0; padding: var(--sp-1) 0;
   background: transparent; border: 0; border-radius: 0; box-shadow: none;
   color: var(--fg-3);
-  font-size: 10.5px; font-weight: var(--fw-semibold); letter-spacing: 0; line-height: 1.1;
+  font-size: clamp(9.5px, 2.65vw, 10.5px); font-weight: var(--fw-semibold); letter-spacing: 0; line-height: 1.1;
   transition: color var(--dur-1) var(--ease-out);
 }
 .nav-item:active:not(:disabled) { transform: none; box-shadow: none; }
@@ -3561,7 +3561,7 @@ body > .screen, .container ~ .screen {
 .games-scroll::-webkit-scrollbar { display: none; }
 .game-thumb {
   flex: none; scroll-snap-align: start;
-  width: 84px; min-height: 92px; margin: 0; padding: var(--sp-2) var(--sp-1);
+  width: auto; min-width: 84px; max-width: 132px; min-height: 92px; margin: 0; padding: var(--sp-2) var(--sp-1);
   flex-direction: column; gap: var(--sp-1);
   --btn-bg: var(--surface-1); --btn-bd: var(--line); --btn-sh: var(--sh-1);
   border-radius: var(--r-lg);
@@ -4459,6 +4459,8 @@ button.settings-row:active:not(:disabled) { transform: none; background: rgb(var
 .auth-about { grid-area: about; }
 
 .auth-logo-block { display: flex; align-items: center; gap: var(--sp-3); }
+.auth-lang { margin-left: auto; display: inline-flex; align-items: center; gap: var(--sp-1); color: var(--fg-3); }
+.auth-lang select { width: auto; margin: 0; }
 .auth-mark { width: 48px; height: 48px; font-size: 26px; }
 .auth-logo-name { font-family: var(--font-display); font-weight: var(--fw-black); font-size: var(--fs-xl); letter-spacing: -0.03em; text-shadow: 2px 2px 0 rgb(var(--primary-rgb) / .55); }
 .auth-logo-sub { font-size: var(--fs-sm); color: var(--fg-3); }
@@ -4617,6 +4619,14 @@ button.settings-row:active:not(:disabled) { transform: none; background: rgb(var
 
 /* Стрічка виграшів без даних (ще не завантажилась) — не показуємо порожню лінію */
 .auth-win-ticker:has(.auth-win-ticker-inner:empty) { display: none; }
+
+/* Вхід через Google і Telegram */
+.auth-soc { display: grid; gap: var(--sp-2); justify-items: center; margin-bottom: var(--sp-2); }
+.auth-soc:not(:has(> :not(.hidden):not(:empty))) { display: none; }
+.auth-soc .btn { margin: 0; }
+.auth-invite { margin-bottom: var(--sp-3); }
+/* У Mini App донатів немає: правила Telegram дозволяють там лише Stars */
+html[data-tg] .no-tg { display: none !important; }
 /* ─── src/css/65-games.css ─── */
 /* ═══════════════════════════════════════════════════════════════════
    ІГРИ — спільний каркас усіх ігрових екранів.
@@ -5243,6 +5253,8 @@ button.settings-row:active:not(:disabled) { transform: none; background: rgb(var
 .lc-players li.is-out .num:last-child { color: var(--pos); font-weight: var(--fw-bold); }
 
 @media (prefers-reduced-motion: reduce) { .lc-mult, .game-cta.is-cashout { animation: none !important; } }
+/* тінь і нахил коліс виходять за край — екран від цього не ширшає */
+#tab-roulette { overflow-x: clip; }
 /* ─── src/css/70-mass.css ─── */
 /* ═══════════════════════════════════════════════════════════════════
    МАСОВІ ІГРИ (v114): Бінго, Вікторина-баттл, Королівська битва.
@@ -5603,6 +5615,7 @@ body.lp {
 
 /* Посилання на сторінки ігор з блоку «Що таке SlotOK» на екрані входу */
 .auth-about-links { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); margin-top: var(--sp-2); }
+.lp-langs { margin-top: var(--sp-3); text-align: center; font-size: var(--fs-sm); }
 /* ─── src/css/74-safety.css ─── */
 /* ═══ Звернення (feedback), роль support, безпека ПМ ═══════════════
    JS — src/app/53-support-safety.js, переписка ПМ — 34-axiom-pm.js.  */
@@ -5684,6 +5697,9 @@ body.pm-thread-open .bottom-nav { display: none; }
   border: var(--bw) solid var(--line); border-radius: var(--r-md); background: var(--surface-1);
   font-size: var(--fs-sm); color: var(--fg-2);
 }
+
+/* ── 18+: гравцям до 18 казино не показуємо (src/app/64-age.js; межу тримає сервер) ── */
+html[data-minor] .adult-only, html[data-minor] [data-adult] { display: none !important; }
 /* ─── src/css/75-shop.css ─── */
 /* ═══ Магазин Слотіків і косметика гравців ═════════════════════════
    JS — src/app/31-slotiky-tournament-live.js (магазин),
@@ -5817,6 +5833,14 @@ body.pm-thread-open .bottom-nav { display: none; }
 .fr-popup-sub { color: var(--fg-3); font-size: var(--fs-sm); }
 .fr-popup-actions { display: flex; gap: var(--sp-2); }
 .fr-popup-actions .btn { flex: 1; margin: 0; }
+
+/* Поділитись: посилання на стіл і картка перемоги */
+.fr-invite-share { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); margin-bottom: var(--sp-3); }
+.fr-invite-share .btn { margin: 0; }
+.share-card { display: block; width: 100%; max-width: 320px; margin: 0 auto var(--sp-3); border-radius: var(--r-lg); }
+.src-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); margin: var(--sp-2) 0 var(--sp-4); }
+.src-table th, .src-table td { padding: var(--sp-2); border-bottom: 1px solid var(--line); text-align: right; }
+.src-table th:first-child, .src-table td:first-child { text-align: left; }
 /* ─── src/css/78-missions.css ─── */
 /* ═══ Щоденні місії з серією (картка на Головній) ═══════════════════
    JS — src/app/57-missions.js, логіка й нагороди — lib/missions.js.   */
@@ -5992,3 +6016,144 @@ body.turbo .fr-disc.is-drop { animation-duration: .2s; }
   .cf3d-coin, .cf3d-coin.is-tails { animation: none; }
   .cf3d-reveal { animation: none; }
 }
+/* ─── src/css/83-winter.css ─── */
+/* ═══ Зимовий ярмарок (v128) ════════════════════════════════════════
+   JS — src/app/65-winter.js, дати й подарунки — shared/winter.js.      */
+
+.wn-snow { position: fixed; inset: 0; z-index: 0; pointer-events: none; color: rgb(var(--info-rgb) / .5); }
+.wn-fireworks { position: fixed; inset: 0; z-index: 1300; pointer-events: none; }
+
+.wn-flakes { display: inline-flex; align-items: center; gap: var(--sp-1); font-weight: var(--fw-bold); white-space: nowrap; }
+.wn-flakes .ic { width: var(--icon-sm); height: var(--icon-sm); color: var(--info); }
+.btn-primary .wn-flakes .ic { color: inherit; }
+
+/* ── Картка на Головній ── */
+.wn-card {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--sp-3);
+  padding: var(--sp-4); margin-bottom: var(--sp-4);
+  background: var(--surface-1); border: var(--bw) solid var(--info); border-radius: var(--r-xl); box-shadow: var(--sh-1);
+}
+.wn-card.hidden { display: none; }
+.wn-card-ic { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-md); background: rgb(var(--info-rgb) / .16); color: var(--info); }
+.wn-card-ic .ic { width: 26px; height: 26px; }
+.wn-card-main { display: grid; min-width: 0; }
+.wn-card-title { font-weight: var(--fw-bold); font-size: var(--fs-lg); }
+.wn-card-sub { color: var(--fg-2); font-size: var(--fs-sm); }
+.wn-card > .wn-flakes { font-size: var(--fs-lg); }
+.wn-card-act { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.wn-card-act .btn { margin: 0; width: auto; flex: 1 1 auto; }
+
+/* ── Екран ── */
+#winterBal { margin-left: auto; font-size: var(--fs-lg); }
+.wn-earn { padding: var(--sp-3) var(--sp-4); }
+.wn-earn summary { cursor: pointer; font-weight: var(--fw-bold); min-height: 28px; display: flex; align-items: center; }
+.wn-earn summary::after { content: ""; width: 8px; height: 8px; margin-left: auto; border: solid var(--fg-3); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.wn-earn[open] summary::after { transform: rotate(-135deg); }
+.wn-earn ul { list-style: none; margin: var(--sp-2) 0 0; padding: 0; display: grid; gap: var(--sp-2); }
+.wn-earn li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); color: var(--fg-2); }
+.wn-earn li .ic { color: var(--info); }
+.wn-earn li b { color: var(--fg); }
+.wn-tabs { margin: var(--sp-3) 0; }
+
+.wn-cal { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: var(--sp-2); }
+.wn-day {
+  --btn-bg: var(--surface-1); --btn-fg: var(--fg); --btn-bd: var(--line); --btn-sh: none;
+  position: relative; width: 100%; min-height: 104px; margin: 0; padding: var(--sp-2);
+  display: grid; grid-template-rows: 1fr auto; place-items: center; gap: var(--sp-1); border-radius: var(--r-lg);
+}
+.wn-day-n { position: absolute; top: var(--sp-1); left: var(--sp-2); font-size: var(--fs-xs); color: var(--fg-3); }
+.wn-day .ic { width: 28px; height: 28px; color: var(--info); }
+.wn-day-l { font-size: var(--fs-xs); font-weight: var(--fw-bold); line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
+.wn-day.is-today { --btn-bg: var(--accent); --btn-fg: var(--on-accent); --btn-bd: var(--accent); --btn-sh: var(--sh-1); }
+.wn-day.is-today .ic, .wn-day.is-today .wn-day-n { color: inherit; }
+.wn-day:disabled { opacity: 1; cursor: default; }
+.wn-day.is-locked .ic, .wn-day.is-locked .wn-day-l { color: var(--fg-3); }
+.wn-day.is-open { --btn-bg: var(--surface-2); }
+.wn-day.is-open .ic { color: var(--pos); }
+
+.wn-tree-box { display: grid; grid-template-columns: minmax(140px, 220px) 1fr; align-items: center; gap: var(--sp-4); padding: var(--sp-4); background: var(--surface-1); border: var(--bw) solid var(--line); border-radius: var(--r-xl); }
+.wn-tree { width: 100%; height: auto; display: block; }
+.wn-tree-n { font-size: var(--fs-num); font-weight: var(--fw-black); }
+.wn-tree-info p { margin: 0 0 var(--sp-2); }
+.wn-fir { fill: color-mix(in srgb, var(--pos) 62%, var(--surface-1)); stroke: var(--fg); stroke-width: 2; stroke-linejoin: round; }
+.wn-trunk { fill: color-mix(in srgb, var(--warn) 45%, var(--surface-1)); stroke: var(--fg); stroke-width: 2; }
+.wn-ball { fill: var(--c); stroke: var(--fg); stroke-width: 1.5; }
+.wn-lights { fill: none; stroke: var(--warn); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1 8; }
+.wn-boxes rect { fill: var(--accent); stroke: var(--fg); stroke-width: 2; }
+.wn-boxes path { stroke: var(--fg); stroke-width: 2; }
+.wn-star { fill: var(--warn); stroke: var(--fg); stroke-width: 2; stroke-linejoin: round; }
+.wn-tree.is-full .wn-ball, .wn-tree.is-full .wn-lights { animation: wnBlink 1.8s var(--d, 0s) infinite alternate; }
+.wn-tree.is-shine { animation: wnShine .6s var(--ease-out); }
+@keyframes wnBlink { to { opacity: .45; } }
+@keyframes wnShine { 40% { filter: brightness(1.35); transform: scale(1.03); } }
+.wn-decor { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-2); margin: var(--sp-3) 0; }
+.wn-decor .btn { margin: 0; padding: var(--sp-2); flex-wrap: wrap; justify-content: center; }
+.wn-dim .list-row-main { opacity: .6; }
+@media (max-width: 480px) {
+  .wn-tree-box { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .wn-tree { max-width: 190px; }
+  .wn-tree-info { width: 100%; }
+}
+
+/* ── Зимова косметика (54-cosmetics.js) ── */
+.pa-frost   { --pa-ring: var(--info); box-shadow: 0 0 0 3px var(--pa-ring), 0 0 0 5px var(--bg), 0 0 0 6px rgb(var(--info-rgb) / .5); }
+.pa-star    { --pa-ring: var(--warn); box-shadow: 0 0 0 2px var(--pa-ring), 0 0 0 4px var(--bg), 0 0 0 6px var(--pa-ring); }
+.pa-garland { outline: 4px dotted var(--warn); outline-offset: 2px; animation: paGarland 2.4s steps(1) infinite; }
+.pa-aurora  { --pa-ring: var(--pos); animation: paAurora 6s linear infinite; }
+@keyframes paGarland { 33% { outline-color: var(--neg); } 66% { outline-color: var(--pos); } }
+@keyframes paAurora {
+  0%, 100% { box-shadow: 0 0 0 3px var(--pos), 0 0 14px 3px rgb(var(--pos-rgb) / .45); }
+  50%      { box-shadow: 0 0 0 3px var(--special), 0 0 14px 3px rgb(var(--special-rgb) / .5); }
+}
+.pn-ice  { color: var(--info); }
+.pn-pine { color: color-mix(in srgb, var(--pos) 78%, var(--fg)); }
+.pn-aurora {
+  background: linear-gradient(90deg, var(--pos), var(--primary), var(--special), var(--pos)); background-size: 300% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: pn-iris 8s linear infinite;
+}
+.pp-night {
+  display: inline-block; padding: 0 var(--sp-2); border-radius: var(--r-sm); line-height: 1.5; color: var(--paper);
+  background: radial-gradient(circle at 12% 30%, var(--paper) 0 1px, transparent 1.5px), radial-gradient(circle at 48% 72%, var(--paper) 0 1px, transparent 1.5px), radial-gradient(circle at 84% 26%, var(--paper) 0 1px, transparent 1.5px), var(--paper-ink);
+  border: var(--bw) solid var(--info);
+}
+.pp-night.pn-iris, .pp-night.pn-aurora { color: var(--paper); -webkit-background-clip: border-box; background-clip: border-box; background-size: auto; animation: none; background-image: none; background-color: var(--paper-ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  .wn-tree.is-full .wn-ball, .wn-tree.is-full .wn-lights, .wn-tree.is-shine, .pa-garland, .pa-aurora, .pn-aurora { animation: none; }
+}
+/* ─── src/css/84-snowballs.css ─── */
+/* ═══ «Сніжки» (v128). JS — src/app/66-snowballs.js ═════════════════ */
+
+.sb-field { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-2); }
+.sb-spot {
+  position: relative; display: grid; justify-items: center; align-content: start; gap: var(--sp-1);
+  min-width: 0; min-height: 168px; padding: var(--sp-3) var(--sp-1) var(--sp-1);
+  background: var(--surface-1); border: var(--bw) solid var(--line); border-radius: var(--r-lg);
+}
+.sb-spot-ic { width: 40px; height: 40px; color: var(--info); }
+.sb-spot-name { font-size: var(--fs-sm); font-weight: var(--fw-bold); }
+.sb-spot.is-hide { border-color: var(--primary); box-shadow: 0 0 0 2px rgb(var(--primary-rgb) / .35); }
+.sb-spot.is-aim { border-color: var(--accent); box-shadow: 0 0 0 2px rgb(var(--accent-rgb) / .35); }
+.sb-spot.is-melted { opacity: .35; border-style: dashed; }
+.sb-spot.is-splat { border-color: var(--neg); animation: sbShake .4s; }
+.sb-acts { display: grid; gap: var(--sp-1); width: 100%; margin-top: auto; }
+.sb-btn {
+  --btn-bg: var(--surface-2); --btn-fg: var(--fg); --btn-bd: var(--line); --btn-sh: none;
+  width: 100%; min-height: var(--hit); margin: 0; padding: 0 var(--sp-1); display: flex; align-items: center; justify-content: center; gap: var(--sp-1);
+  font-size: var(--fs-xs); font-weight: var(--fw-bold); border-radius: var(--r-md);
+}
+.sb-btn .ic { width: var(--icon-sm); height: var(--icon-sm); flex: none; }
+@media (max-width: 420px) { .sb-btn .ic { display: none; } }
+.sb-spot.is-hide .sb-btn.is-on { --btn-bg: var(--primary); --btn-fg: var(--on-primary); --btn-bd: var(--primary); }
+.sb-spot.is-aim .sb-btn.is-on { --btn-bg: var(--accent); --btn-fg: var(--on-accent); --btn-bd: var(--accent); }
+.sb-who { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.sb-balls { display: flex; gap: 4px; min-height: 14px; }
+.sb-balls i { width: 14px; height: 14px; border-radius: 50%; background: var(--paper); border: 1px solid var(--fg-3); animation: sbFly .45s var(--ease-out); }
+.sb-lives { display: flex; gap: 2px; color: var(--neg); }
+.sb-lives .ic { width: 14px; height: 14px; }
+.sb-lives .is-off { color: var(--fg-4); opacity: .5; }
+.tbl-opp.is-ready { border-color: var(--pos); }
+.tbl-opp.is-hit { border-color: var(--neg); animation: sbShake .4s; }
+@keyframes sbFly { from { transform: translateY(-46px) scale(1.6); opacity: 0; } }
+@keyframes sbShake { 25% { transform: translateX(-4px); } 60% { transform: translateX(4px); } }
+@media (prefers-reduced-motion: reduce) { .sb-balls i, .sb-spot.is-splat, .tbl-opp.is-hit { animation: none; } }

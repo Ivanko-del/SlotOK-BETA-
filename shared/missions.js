@@ -37,21 +37,22 @@ const MISSION_STREAK_LADDER = [
 
 // kind: rounds — раунди; wager — сума ставок; wins — перемоги; games — різні ігри;
 // room — партії в онлайн-кімнатах; m2/m5 — множник ×2 / ×5 у Crash/Limbo.
+// adult: true — місія про казино або про кількість ставок; гравцям до 18 не випадає.
 const MISSION_POOL = [
   { id: 'rounds_5',  kind: 'rounds', target: 5,     tier: 'easy', icon: 'dice',    title: 'Зіграй 5 раундів у серверних іграх' },
   { id: 'rounds_12', kind: 'rounds', target: 12,    tier: 'mid',  icon: 'dice',    title: 'Зіграй 12 раундів у серверних іграх' },
-  { id: 'rounds_25', kind: 'rounds', target: 25,    tier: 'hard', icon: 'dice',    title: 'Зіграй 25 раундів у серверних іграх' },
+  { id: 'rounds_25', kind: 'rounds', target: 25,    tier: 'hard', icon: 'dice',    title: 'Зіграй 25 раундів у серверних іграх', adult: true },
   { id: 'wager_2k',  kind: 'wager',  target: 2000,  tier: 'easy', icon: 'coins',   title: 'Зроби ставок на ₴2 000', amount: true },
-  { id: 'wager_10k', kind: 'wager',  target: 10000, tier: 'mid',  icon: 'coins',   title: 'Зроби ставок на ₴10 000', amount: true },
-  { id: 'wager_50k', kind: 'wager',  target: 50000, tier: 'hard', icon: 'coins',   title: 'Зроби ставок на ₴50 000', amount: true },
+  { id: 'wager_10k', kind: 'wager',  target: 10000, tier: 'mid',  icon: 'coins',   title: 'Зроби ставок на ₴10 000', amount: true, adult: true },
+  { id: 'wager_50k', kind: 'wager',  target: 50000, tier: 'hard', icon: 'coins',   title: 'Зроби ставок на ₴50 000', amount: true, adult: true },
   { id: 'wins_2',    kind: 'wins',   target: 2,     tier: 'easy', icon: 'trophy',  title: 'Виграй 2 рази' },
   { id: 'wins_5',    kind: 'wins',   target: 5,     tier: 'mid',  icon: 'trophy',  title: 'Виграй 5 разів' },
   { id: 'wins_10',   kind: 'wins',   target: 10,    tier: 'hard', icon: 'trophy',  title: 'Виграй 10 разів' },
   { id: 'games_3',   kind: 'games',  target: 3,     tier: 'mid',  icon: 'grid',    title: 'Зіграй у 3 різні ігри' },
-  { id: 'games_5',   kind: 'games',  target: 5,     tier: 'hard', icon: 'grid',    title: 'Зіграй у 5 різних ігор' },
+  { id: 'games_5',   kind: 'games',  target: 5,     tier: 'hard', icon: 'grid',    title: 'Зіграй у 5 різних ігор', adult: true },
   { id: 'room_1',    kind: 'room',   target: 1,     tier: 'mid',  icon: 'users',   title: 'Зіграй партію в онлайн-кімнаті' },
-  { id: 'm2_1',      kind: 'm2',     target: 1,     tier: 'mid',  icon: 'rocket',  title: 'Дійди до множника ×2 у Crash або Limbo' },
-  { id: 'm5_1',      kind: 'm5',     target: 1,     tier: 'hard', icon: 'rocket',  title: 'Дійди до множника ×5 у Crash або Limbo' },
+  { id: 'm2_1',      kind: 'm2',     target: 1,     tier: 'mid',  icon: 'rocket',  title: 'Дійди до множника ×2 у Crash або Limbo', adult: true },
+  { id: 'm5_1',      kind: 'm5',     target: 1,     tier: 'hard', icon: 'rocket',  title: 'Дійди до множника ×5 у Crash або Limbo', adult: true },
 ];
 const MISSION_COUNT = 3;
 

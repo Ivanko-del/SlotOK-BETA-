@@ -42,14 +42,14 @@ function rejectWithdraw(id, user, amount) {
         var cardId = cs.val() || null;
         db.ref('users/'+user).once('value').then(function(us) {
             var path = cardBalancePath(us.val() || {}, cardId);
-            db.ref('users/'+user+'/'+path).set(firebase.database.ServerValue.increment(amount));
+            db.ref('users/'+user+'/'+path).set(SlotDB.inc(amount));
         });
     });
     db.ref('withdraw_requests/'+id).update({status:'rejected'});
     db.ref('users/'+user+'/withdraws/'+id).update({status:'rejected'});
     db.ref('users/'+user).update({pendingWithdraw: false});
-    db.ref('pm/'+user+'/'+db.ref().push().key).set({from:'🏦 SlotOK', to:user, text:`❌ Ваш запит на вивід ${amount}₴ відхилено. Кошти повернуто на баланс.`, ts:Date.now()});
-    db.ref('users/'+user+'/pmUnread').set(firebase.database.ServerValue.increment(1));
+    db.ref('pm/'+user+'/'+db.ref().push().key).set({from:'🏦 SlotOK', to:user, text:ukOnly(`❌ Ваш запит на вивід ${amount}₴ відхилено. Кошти повернуто на баланс.`), ts:Date.now()});
+    db.ref('users/'+user+'/pmUnread').set(SlotDB.inc(1));
     notify('❌ Вивід відхилено, ₴'+amount+' повернуто гравцю', 'success');
 }
 
@@ -63,7 +63,7 @@ function admGiveMoney() {
     if(!requireAdminPerm('users')) return;
     const a=parseInt(document.getElementById('admAmount').value);
     if(!a) return;
-    db.ref('users/'+admSelectedUser+'/balance').set(firebase.database.ServerValue.increment(a));
+    db.ref('users/'+admSelectedUser+'/balance').set(SlotDB.inc(a));
     logAdminBalance('give_money', admSelectedUser, a, 'Панель керування гравцем');
     notify("Баланс змінено","success");
 }

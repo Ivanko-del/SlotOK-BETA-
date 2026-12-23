@@ -69,10 +69,9 @@ function dealPoker() {
     const b = validateBet(document.getElementById('betAmountPoker').value);
     if(!b) return;
     pokerBet = b;
-    db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-b));
+    db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-b));
     addWager(b);
   trackLbStat('wager', b); trackLbStat('games', 1);
-  publishLiveBet('Відеопокер','🎴', b, '');
     trackQuest('totalGames', 1);
     trackQuest('weekWager', b);
 
@@ -118,7 +117,7 @@ function drawPoker() {
         const win = Math.floor(pokerBet * result2.multiplier);
 
         if(win > 0) {
-            db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(win));
+            db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(win));
             playSound('win');
             notify(`🃏 ${result2.name}! +${win} ₴`, 'success');
             addToHistory(`Poker ${result2.name}: +${win}`);
@@ -211,10 +210,9 @@ async function startMines() {
     try { srv = await serverRound('start', 'mines', { bet, params: { mines: minesCount } }); } finally { minesBusy = false; }
     if(srv.mode === 'error') return;
     minesServer = srv.mode === 'server';
-    if(!minesServer) db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-bet));
+    if(!minesServer) db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
     addWager(bet); trackQuest('totalGames', 1); trackQuest('weekWager', bet);
     trackLbStat('wager', bet); trackLbStat('games', 1);
-    publishLiveBet('Mines','💣', bet, minesCount+'мін');
     isMinesPlaying = true; currentMinesProfit = 0; movesMade = 0;
     document.getElementById('minesSetupArea').classList.add('hidden');
     document.getElementById('minesCashoutBtn').classList.remove('hidden');
@@ -362,7 +360,7 @@ async function cashoutMines() {
         if(srv.mode !== 'server') return;
         return minesFinishCashoutUI(srv.r.payout, srv.r.view.mines);
     }
-    db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(currentMinesProfit));
+    db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(currentMinesProfit));
     playSound('win');
     const profit = currentMinesProfit - minesBet;
     notify(`💎 +₴${formatNumber(profit)}`, 'success');
@@ -415,9 +413,9 @@ function setPlinkoRisk(r, el) {
 function dropPlinko() {
   const bet = validateBet(document.getElementById('betAmountPlinko').value);
   if(!bet) return;
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-bet));
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
   addWager(bet); trackQuest('totalGames',1); trackQuest('weekWager',bet);
-  trackLbStat('wager',bet); trackLbStat('games',1); publishLiveBet('Plinko','🔻',bet,'');
+  trackLbStat('wager',bet); trackLbStat('games',1);
   playSound('click');
   const ball = document.getElementById('plinkoBall');
   ball.style.display = 'block';
@@ -427,7 +425,7 @@ function dropPlinko() {
   setTimeout(()=>{
     const mult = PLINKO_TABLE[plinkoRisk].mults[bucketIndex];
     const win = Math.floor(bet*mult);
-    if(mult>0){ db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(win)); }
+    if(mult>0){ db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(win)); }
     if(win>bet){ playSound('win'); notify('🔻 +'+win+'₴ (×'+mult+')', 'success'); addToHistory('Plinko: +'+win); trackLbStat('wins',win); }
     else { notify('🔻 ×'+mult+'  ₴'+win, mult>0?'info':'error'); addToHistory('Plinko: '+win); }
     updateStreak(win>=bet);
@@ -476,7 +474,7 @@ async function startBalloonRound(b) {
   balloonBet = b;
   balloonMult = 1.0;
   balloonActive = true;
-  if(!balloonServer) db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-b));
+  if(!balloonServer) db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-b));
   addWager(b); trackQuest('totalGames',1); trackLbStat('wager',b); trackLbStat('games',1);
   document.getElementById('balloonStartBtn').classList.add('hidden');
   document.getElementById('balloonCashBtn').classList.remove('hidden');
@@ -537,7 +535,7 @@ async function cashBalloon() {
   clearTimeout(balloonPopTimeout);
   if(!balloonServer) {
     win = Math.floor(balloonBet * balloonMult);
-    db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(win));
+    db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(win));
   }
   trackLbStat('wins', win); trackLbStat('profit', win - balloonBet);
   notify('🎈 +'+formatNumber(win)+'₴ (×'+balloonMult.toFixed(2)+')', 'success');

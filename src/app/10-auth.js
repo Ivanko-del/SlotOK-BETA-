@@ -6,13 +6,13 @@
 // ============================================================
 // АВТОРИЗАЦІЯ — надійна версія (callback style)
 // ============================================================
-function showAuthError(msg) {
+function showAuthError(msg, ms) {
   const el = document.getElementById('authError');
   if(!el) return;
   el.textContent = msg;
   el.style.display = 'flex';
   clearTimeout(el._hideTimer);
-  el._hideTimer = setTimeout(() => { el.style.display = 'none'; }, 6000);
+  el._hideTimer = setTimeout(() => { el.style.display = 'none'; }, ms || 6000);
 }
 
 async function authLogin() {
@@ -20,7 +20,7 @@ async function authLogin() {
   const p = (document.getElementById('loginPass')?.value || '');
   if(!n) return showAuthError('Введіть нікнейм');
   if(!p) return showAuthError('Введіть пароль');
-  if(!db) return showAuthError('Немає зʼєднання з Firebase. Перевір інтернет.');
+  if(!db) return showAuthError('Немає зʼєднання із сервером. Перевір інтернет.');
 
   const btn = document.getElementById('loginBtn');
   if(btn) { btn.textContent = 'Перевіряємо…'; btn.disabled = true; }
@@ -51,7 +51,7 @@ async function authLogin() {
   }
   if(serverAuthIsFinal(srv)) { reset(); return showAuthError('❌ ' + srv.data.message); }
   // Пароль перевіряє лише сервер (api/auth.js): хеш ніколи не їде в браузер,
-  // а правила бази без Firebase Auth-сесії однаково нічого не пустять.
+  // а правила бази без сесії однаково нічого не пустять.
   reset();
   return showAuthError('⚠️ Сервер входу недоступний. Спробуй за хвилину.');
 }
@@ -70,7 +70,7 @@ async function authRegister() {
   if(step1Err) { regStep(1); return showAuthError(step1Err); }
   if(secQ.length < 3) return showAuthError('Напиши своє контрольне питання (мінімум 3 символи) або обери зі списку');
   if(secA.length < 3) return showAuthError('Відповідь на контрольне питання — мінімум 3 символи (потрібна для відновлення пароля)');
-  if(!db)            return showAuthError('Немає зʼєднання з Firebase. Перевір інтернет.');
+  if(!db)            return showAuthError('Немає зʼєднання із сервером. Перевір інтернет.');
   // Згода з Умовами та Політикою (+ дозвіл батьків до 18 років) — обовʼязкова.
   if(!document.getElementById('regConsent')?.checked) return showAuthError('Постав позначку, що приймаєш Умови та Політику');
   const minor = (ageFromBirthDate(birthDate) ?? 99) < 18;
@@ -82,7 +82,7 @@ async function authRegister() {
   // Серверна реєстрація: акаунт і стартовий бонус створює сервер, а не браузер.
   const refByLs = localStorage.getItem('ref_by');
   const srv = await serverAuthCall('register', {
-    nick: n, password: p, birthDate, email, promo, secQ, secA, ref: refByLs && refByLs !== n ? refByLs : undefined,
+    nick: n, password: p, birthDate, email, promo, secQ, secA, ref: refByLs && refByLs !== n ? refByLs : undefined, src: visitSource(),
     termsAccepted: true, termsVersion: TERMS_VERSION, parentConsent: minor ? true : undefined,
   });
   if(srv.status === 200 && srv.data.token) {
@@ -94,7 +94,7 @@ async function authRegister() {
     localStorage.removeItem('ref_by');
     initTelegramLinkStatus();
     const bonusMsg = promo === 'SLOTOK' ? ' +500₴ промокод!' : promo === 'VIP' ? ' +2000₴ VIP!' : '';
-    notify('🎉 Вітаємо! Бонус: ' + srv.data.bonus + '₴ + ' + srv.data.spins + ' фріспінів!' + bonusMsg, 'success');
+    notify('🎉 Вітаємо! Бонус: ' + srv.data.bonus + '₴' + (isAdultPlayer() ? ' + ' + srv.data.spins + ' фріспінів' : '') + '!' + bonusMsg, 'success');
     setTimeout(() => { try { startDataSync(); } catch(e) { console.error('startDataSync err:', e); } }, 200);
     return;
   }

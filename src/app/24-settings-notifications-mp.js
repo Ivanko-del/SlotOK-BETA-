@@ -485,7 +485,7 @@ function initChatAutoClear() {
         if(committed && !err) {
           db.ref('lobby_chat').remove();
           setTimeout(() => {
-            db.ref('lobby_chat').push({ system: true, text: '🧹 Чат очищено автоматично', time: Date.now() });
+            db.ref('lobby_chat').push({ system: true, text: ukOnly('🧹 Чат очищено автоматично'), time: Date.now() });
           }, 500);
         }
       });
@@ -512,7 +512,7 @@ window.createMpRoom = function() {
   if(bet < 100) return notify('Мінімальна ставка 100₴', 'error');
   if((userData.balance || 0) < bet) return notify('Недостатньо коштів', 'error');
 
-  db.ref('users/' + currentUser + '/balance').set(firebase.database.ServerValue.increment(-bet));
+  db.ref('users/' + currentUser + '/balance').set(SlotDB.inc(-bet));
 
   const roomId = 'mp_' + currentUser + '_' + Date.now();
   mpRoomId = roomId;
@@ -534,7 +534,7 @@ window.createMpRoom = function() {
   // Якщо хост закриє вкладку поки кімната ще чекає на гравців — кімната не
   // має зависнути в лобі назавжди: скасовуємо її і повертаємо ставку хосту.
   db.ref('mp_rooms/' + roomId).onDisconnect().update({ status: 'cancelled' });
-  db.ref('users/' + currentUser + '/balance').onDisconnect().set(firebase.database.ServerValue.increment(bet));
+  db.ref('users/' + currentUser + '/balance').onDisconnect().set(SlotDB.inc(bet));
 
   showMpWaitScreen2(roomId, bet, mpSelectedSize);
   listenMpRoom2(roomId);
@@ -577,11 +577,11 @@ window.loadMpRooms = function() {
       if(spotsLeft <= 0) return;
       list.innerHTML += '<div class="mp-room-card waiting">' +
         '<div class="mp-room-header">' +
-          '<span style="font-weight:bold;">🧑 ' + r.host + '</span>' +
-          '<span class="mp-status-badge mp-waiting">' + playerCount + '/' + r.maxPlayers + ' 👥</span>' +
+          '<span style="font-weight:bold;">🧑 ' + escapeHtml(r.host) + '</span>' +
+          '<span class="mp-status-badge mp-waiting">' + playerCount + '/' + (Number(r.maxPlayers)||2) + ' 👥</span>' +
         '</div>' +
-        '<div style="color:var(--fg-3);font-size:12px;margin-bottom:8px;">Ставка: <b style="color:var(--accent);">' + r.bet + '₴</b> • Вільних місць: <b style="color:var(--green);">' + spotsLeft + '</b></div>' +
-        '<button class="btn-gold" style="padding:10px;" onclick="joinMpRoom2(\'' + id + '\',' + r.bet + ')">➕ ПРИЄДНАТИСЬ</button>' +
+        '<div style="color:var(--fg-3);font-size:12px;margin-bottom:8px;">Ставка: <b style="color:var(--accent);">' + (Number(r.bet)||0) + '₴</b> • Вільних місць: <b style="color:var(--green);">' + spotsLeft + '</b></div>' +
+        '<button class="btn-gold" style="padding:10px;" onclick="joinMpRoom2(' + jsArg(id) + ',' + (Number(r.bet)||0) + ')">➕ ПРИЄДНАТИСЬ</button>' +
       '</div>';
     });
     if(!list.innerHTML) list.innerHTML = '<div style="color:var(--fg-3);font-size:13px;text-align:center;padding:20px;">Немає відкритих кімнат</div>';
@@ -623,7 +623,7 @@ function joinMpRoom2(roomId, bet) {
     const r = snap.val();
     if(!r || !r.players || !r.players[currentUser]) { notify('Кімната недоступна', 'error'); return; }
 
-    db.ref('users/' + currentUser + '/balance').set(firebase.database.ServerValue.increment(-bet));
+    db.ref('users/' + currentUser + '/balance').set(SlotDB.inc(-bet));
     mpRoomId = roomId; mpIsHost = false;
 
     // Якщо гравець зникне ще до старту гри — звільняємо його місце й
@@ -634,7 +634,7 @@ function joinMpRoom2(roomId, bet) {
       db.ref('mp_rooms/' + roomId + '/players/' + currentUser + '/bankrupt').onDisconnect().set(true);
     } else {
       db.ref('mp_rooms/' + roomId + '/players/' + currentUser).onDisconnect().remove();
-      db.ref('users/' + currentUser + '/balance').onDisconnect().set(firebase.database.ServerValue.increment(bet));
+      db.ref('users/' + currentUser + '/balance').onDisconnect().set(SlotDB.inc(bet));
     }
 
     listenMpRoom2(roomId);
@@ -653,7 +653,7 @@ function listenMpRoom2(roomId) {
         mpRefunded = true;
         db.ref('mp_rooms/' + roomId + '/players/' + currentUser).onDisconnect().cancel();
         db.ref('users/' + currentUser + '/balance').onDisconnect().cancel();
-        db.ref('users/' + currentUser + '/balance').set(firebase.database.ServerValue.increment(r.bet));
+        db.ref('users/' + currentUser + '/balance').set(SlotDB.inc(r.bet));
       }
       notify('Кімнату скасовано, ставку повернено', 'error');
       if(mpListener) { db.ref('mp_rooms/' + roomId).off('value', mpListener); mpListener = null; }
@@ -930,7 +930,7 @@ function mpDoPass2(r) { mpNextTurn2(r, JSON.parse(JSON.stringify(r.players)), r.
 function finishMpGame2(winnerName, bet, turnOrder) {
   const prize = Math.floor(bet * (turnOrder ? turnOrder.length : 2) * 0.9);
   db.ref('mp_rooms/' + mpRoomId).update({ status: 'finished', winner: winnerName, prize });
-  db.ref('users/' + winnerName + '/balance').set(firebase.database.ServerValue.increment(prize));
+  db.ref('users/' + winnerName + '/balance').set(SlotDB.inc(prize));
 }
 
 function handleMpFinished2(r) {
@@ -947,7 +947,7 @@ window.cancelMpRoom = function() {
   if(!mpRoomId) return;
   db.ref('mp_rooms/' + mpRoomId).once('value', snap => {
     const r = snap.val(); if(!r) return;
-    db.ref('users/' + currentUser + '/balance').set(firebase.database.ServerValue.increment(r.bet));
+    db.ref('users/' + currentUser + '/balance').set(SlotDB.inc(r.bet));
     db.ref('mp_rooms/' + mpRoomId).update({ status: 'cancelled' });
   });
   if(mpListener) { db.ref('mp_rooms/' + mpRoomId).off('value', mpListener); mpListener = null; }

@@ -872,8 +872,8 @@ function moveBetweenCards(fromId, toId, amount) {
   // вузол, update() залишив би там лише другий приріст і сума подвоїлась би.
   if(pFrom === pTo) { notify('Не вдалося визначити картки', 'error'); return false; }
   var updates = {};
-  updates[pFrom] = firebase.database.ServerValue.increment(-amount);
-  updates[pTo]   = firebase.database.ServerValue.increment(amount);
+  updates[pFrom] = SlotDB.inc(-amount);
+  updates[pTo]   = SlotDB.inc(amount);
   db.ref('users/' + currentUser).update(updates);
   // локально теж — щоб панель не блимала старими числами до відповіді Firebase
   _applyLocalCardDelta(fromId, -amount);
@@ -907,7 +907,7 @@ function _applyLocalCardDelta(id, delta) {
 // Піднімаємо TERMS_VERSION, коли текст правил змінюється по суті: тоді
 // згоду запитають наново.
 // ═══════════════════════════════════════════════════════════════════
-var TERMS_VERSION = '3';
+var TERMS_VERSION = '4';
 
 var TERMS_SECTIONS = [
   {
@@ -1220,11 +1220,11 @@ function ksTxRowHtml(t, cardLabel) {
   var kind = KS_TX_KINDS[dir] || KS_TX_KINDS.in;
   var date = new Date(t.ts || Date.now())
     .toLocaleString('uk-UA', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' });
-  var sub  = [t.subtitle, cardLabel, date].filter(Boolean).join(' · ');
+  var sub  = [tr(t.subtitle), cardLabel, date].filter(Boolean).join(' · ');
   return '<div class="ks-row">' +
     '<div class="ks-icn ' + kind.cls + '">' + ksIcon(kind.icon) + '</div>' +
     '<div class="ks-row-main">' +
-      '<div class="ks-row-title">' + ksEsc(t.title || (dir === 'in' ? 'Надходження' : 'Списання')) + '</div>' +
+      '<div class="ks-row-title">' + ksEsc(tr(t.title) || (dir === 'in' ? 'Надходження' : 'Списання')) + '</div>' +
       '<div class="ks-row-sub">' + ksEsc(sub) + '</div>' +
     '</div>' +
     '<div class="ks-row-value ' + kind.cls + '">' + kind.sign + formatNumber(Math.abs(t.amount || 0)) + ' ₴</div>' +

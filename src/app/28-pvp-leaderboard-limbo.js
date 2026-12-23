@@ -37,7 +37,7 @@ function createCfRoom() {
   const bet = parseInt(document.getElementById('cfBetInput').value);
   if(!bet || bet < 10) return notify('Мінімум ₴10', 'error');
   if((userData.balance||0) < bet) return notify('Недостатньо коштів', 'error');
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-bet));
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
   const room = { creator: currentUser, bet, side: cfSelectedSide, status: 'waiting', createdAt: Date.now() };
   db.ref('pvp_coinflip').push(room).then(ref => {
     cfCurrentRoom = ref.key;
@@ -45,7 +45,7 @@ function createCfRoom() {
     // Хост зникне до того, як хтось приєднається — кімната не має висіти
     // в лобі вічно, а ставка не має пропасти.
     db.ref('pvp_coinflip/' + ref.key).onDisconnect().update({ status: 'cancelled' });
-    db.ref('users/' + currentUser + '/balance').onDisconnect().set(firebase.database.ServerValue.increment(bet));
+    db.ref('users/' + currentUser + '/balance').onDisconnect().set(SlotDB.inc(bet));
     switchCfTab('join');
     listenCfRoom(ref.key, bet);
   });
@@ -62,10 +62,10 @@ function loadCfRooms() {
     el.innerHTML = list.map(([id, r]) => `
       <div style="background:var(--box);border:1px solid var(--border);border-radius:var(--r-lg);padding:14px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;">
         <div>
-          <div style="font-size:14px;font-weight:700;">${r.creator} 🆚 ?</div>
-          <div style="font-size:11px;color:var(--sub);margin-top:3px;">Ставка: <b style="color:var(--accent);">₴${formatNumber(r.bet)}</b> · ${r.side==='heads'?'🌕 Орел':'🌑 Решка'}</div>
+          <div style="font-size:14px;font-weight:700;">${escapeHtml(r.creator)} 🆚 ?</div>
+          <div style="font-size:11px;color:var(--sub);margin-top:3px;">Ставка: <b style="color:var(--accent);">₴${formatNumber(Number(r.bet)||0)}</b> · ${r.side==='heads'?'🌕 Орел':'🌑 Решка'}</div>
         </div>
-        <button onclick="joinCfRoom('${id}',${r.bet},'${r.creator}','${r.side}')" style="background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--on-accent);border:none;border-radius:var(--r-md);padding:10px 16px;font-weight:800;font-size:13px;cursor:pointer;margin:0;">Прийняти</button>
+        <button onclick="joinCfRoom(${jsArg(id)},${Number(r.bet)||0},${jsArg(r.creator)},${jsArg(r.side)})" style="background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--on-accent);border:none;border-radius:var(--r-md);padding:10px 16px;font-weight:800;font-size:13px;cursor:pointer;margin:0;">Прийняти</button>
       </div>`).join('');
   });
 }
@@ -82,14 +82,14 @@ function joinCfRoom(roomId, bet, creator, creatorSide) {
     return; // хтось вже забрав цю кімнату
   }, (err, committed) => {
     if(!committed) { notify('Цю кімнату вже зайняв інший гравець', 'error'); loadCfRooms(); return; }
-    db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-bet));
+    db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
     const result = Math.random() < 0.5 ? 'heads' : 'tails';
     const creatorWon = creatorSide === result;
     const winnerUser = creatorWon ? creator : currentUser;
     const payout = Math.floor(bet * 2 * 0.95); // 5% комісія
     db.ref('pvp_coinflip/'+roomId).update({ status:'finished', joiner: currentUser, result, winner: winnerUser, payout, finishedAt: Date.now() });
     // Виплата
-    db.ref('users/'+winnerUser+'/balance').set(firebase.database.ServerValue.increment(payout));
+    db.ref('users/'+winnerUser+'/balance').set(SlotDB.inc(payout));
     const myWon = winnerUser === currentUser;
     showCfResult(myWon, result, creatorSide, bet, payout, creator);
     if(myWon) addToWinFeed('Coinflip', payout, 2);
@@ -116,7 +116,7 @@ function showCfResult(won, result, creatorSide, bet, payout, opponent) {
     ${typeof cf3dCoin === 'function' ? cf3dCoin(result) : `<div style="font-size:70px;margin-bottom:8px;animation:lbPop .5s ease;">${result==='heads'?'🌕':'🌑'}</div>`}
     <div class="cf3d-reveal"><div style="font-size:22px;font-weight:900;color:${won?'var(--green)':'var(--red)'};margin-bottom:6px;">${won?'🏆 ВИГРАШ!':'😞 ПРОГРАШ'}</div>
     <div style="font-size:16px;color:var(--accent);font-weight:800;">${won?'+₴'+formatNumber(payout):'-₴'+formatNumber(bet)}</div>
-    <div style="font-size:11px;color:var(--sub);margin-top:8px;">Монета: ${result==='heads'?'🌕 Орел':'🌑 Решка'} · Суперник: ${opponent}</div>
+    <div style="font-size:11px;color:var(--sub);margin-top:8px;">Монета: ${result==='heads'?'🌕 Орел':'🌑 Решка'} · Суперник: ${escapeHtml(opponent)}</div>
     <button class="btn-gold" onclick="document.getElementById('cfResultBox').classList.add('hidden');loadCfRooms();" style="margin-top:14px;">🔄 Грати ще</button></div>`;
   if(won) { playSound('bonus'); triggerWinReaction(payout, 'Coinflip'); }
   else playSound('loss');
@@ -146,7 +146,7 @@ function createRpsRoom() {
   const bet = parseInt(document.getElementById('rpsBetInput').value);
   if(!bet || bet < 10) return notify('Мінімум ₴10', 'error');
   if((userData.balance||0) < bet) return notify('Недостатньо коштів', 'error');
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-bet));
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
   const room = { creator: currentUser, bet, status:'waiting', createdAt: Date.now() };
   db.ref('pvp_rps').push(room).then(ref => {
     rpsCurrentRoom = ref.key; rpsRole = 'creator';
@@ -157,7 +157,7 @@ function createRpsRoom() {
     // Хост зникне до того, як хтось приєднається — кімната не має висіти
     // в лобі вічно, а ставка не має пропасти.
     db.ref('pvp_rps/' + ref.key).onDisconnect().update({ status: 'cancelled' });
-    db.ref('users/' + currentUser + '/balance').onDisconnect().set(firebase.database.ServerValue.increment(bet));
+    db.ref('users/' + currentUser + '/balance').onDisconnect().set(SlotDB.inc(bet));
     listenRpsRoom(ref.key, bet, 'creator');
   });
 }
@@ -172,9 +172,9 @@ function loadRpsRooms() {
     if(!list.length) { el.innerHTML = '<div style="text-align:center;color:var(--sub);padding:30px;font-size:13px;">Немає кімнат!</div>'; return; }
     el.innerHTML = list.map(([id, r]) => `
       <div style="background:var(--box);border:1px solid var(--border);border-radius:var(--r-lg);padding:14px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;">
-        <div><div style="font-size:14px;font-weight:700;">${r.creator} ✊ ?</div>
-        <div style="font-size:11px;color:var(--sub);margin-top:3px;">Ставка: <b style="color:var(--accent);">₴${formatNumber(r.bet)}</b></div></div>
-        <button onclick="joinRpsRoom('${id}',${r.bet},'${r.creator}')" style="background:var(--special);color:var(--on-special);border:none;border-radius:var(--r-md);padding:10px 16px;font-weight:800;font-size:13px;cursor:pointer;margin:0;">Прийняти</button>
+        <div><div style="font-size:14px;font-weight:700;">${escapeHtml(r.creator)} ✊ ?</div>
+        <div style="font-size:11px;color:var(--sub);margin-top:3px;">Ставка: <b style="color:var(--accent);">₴${formatNumber(Number(r.bet)||0)}</b></div></div>
+        <button onclick="joinRpsRoom(${jsArg(id)},${Number(r.bet)||0},${jsArg(r.creator)})" style="background:var(--special);color:var(--on-special);border:none;border-radius:var(--r-md);padding:10px 16px;font-weight:800;font-size:13px;cursor:pointer;margin:0;">Прийняти</button>
       </div>`).join('');
   });
 }
@@ -188,7 +188,7 @@ function joinRpsRoom(roomId, bet, creator) {
     return;
   }, (err, committed) => {
     if(!committed) { notify('Кімната вже зайнята', 'error'); loadRpsRooms(); return; }
-    db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-bet));
+    db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
     db.ref('pvp_rps/'+roomId).update({ joiner: currentUser, status:'active' });
     rpsCurrentRoom = roomId; rpsRole = 'joiner';
     document.getElementById('rps-panel-join').classList.add('hidden');
@@ -225,8 +225,8 @@ function listenRpsRoom(roomId, bet, role) {
     if(r.status === 'abandoned') {
       db.ref('pvp_rps/'+roomId+'/status').transaction(cur => cur === 'abandoned' ? 'finished' : undefined, (err, committed) => {
         if(err || !committed) return;
-        db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(bet));
-        if(r.abandonedBy && r.abandonedBy !== currentUser) db.ref('users/'+r.abandonedBy+'/balance').set(firebase.database.ServerValue.increment(bet));
+        db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(bet));
+        if(r.abandonedBy && r.abandonedBy !== currentUser) db.ref('users/'+r.abandonedBy+'/balance').set(SlotDB.inc(bet));
         notify('Суперник відключився. Ставку повернено.', 'info');
       });
       db.ref('pvp_rps/'+roomId).off();
@@ -248,10 +248,10 @@ function listenRpsRoom(roomId, bet, role) {
         else winner = r.joiner;
         const payout = Math.floor(bet * 2 * 0.95);
         db.ref('pvp_rps/'+roomId).update({ status:'finished', winner, payout });
-        if(winner !== 'draw') db.ref('users/'+winner+'/balance').set(firebase.database.ServerValue.increment(payout));
+        if(winner !== 'draw') db.ref('users/'+winner+'/balance').set(SlotDB.inc(payout));
         else {
-          db.ref('users/'+r.creator+'/balance').set(firebase.database.ServerValue.increment(bet));
-          db.ref('users/'+r.joiner+'/balance').set(firebase.database.ServerValue.increment(bet));
+          db.ref('users/'+r.creator+'/balance').set(SlotDB.inc(bet));
+          db.ref('users/'+r.joiner+'/balance').set(SlotDB.inc(bet));
         }
       });
     } else if(r.status === 'finished' && r.winner !== undefined) {
@@ -316,7 +316,7 @@ function createPdRoom() {
   if(!bet || bet < 10) return notify('Мінімум ₴10', 'error');
   if(!guess || guess<1 || guess>100) return notify('Число від 1 до 100', 'error');
   if((userData.balance||0) < bet) return notify('Недостатньо коштів', 'error');
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-bet));
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
   const secret = 1 + Math.floor(Math.random() * 100); // Секретне число
   db.ref('pvp_predict').push({ creator:currentUser, bet, creatorGuess:guess, secret, status:'waiting', createdAt:Date.now() }).then(ref => {
     pdCurrentRoom = ref.key; pdRole = 'creator';
@@ -324,7 +324,7 @@ function createPdRoom() {
     // Хост зникне до того, як хтось приєднається — кімната не має висіти
     // в лобі вічно, а ставка не має пропасти.
     db.ref('pvp_predict/' + ref.key).onDisconnect().update({ status: 'cancelled' });
-    db.ref('users/' + currentUser + '/balance').onDisconnect().set(firebase.database.ServerValue.increment(bet));
+    db.ref('users/' + currentUser + '/balance').onDisconnect().set(SlotDB.inc(bet));
     switchPdTab('join');
     listenPdRoom(ref.key, bet, guess, 'creator');
   });
@@ -340,9 +340,9 @@ function loadPdRooms() {
     if(!list.length) { el.innerHTML = '<div style="text-align:center;color:var(--sub);padding:30px;font-size:13px;">Немає кімнат!</div>'; return; }
     el.innerHTML = list.map(([id,r])=>`
       <div style="background:var(--box);border:1px solid var(--border);border-radius:var(--r-lg);padding:14px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;">
-        <div><div style="font-size:14px;font-weight:700;">${r.creator} 🔮 ?</div>
-        <div style="font-size:11px;color:var(--sub);margin-top:3px;">Ставка: <b style="color:var(--accent);">₴${formatNumber(r.bet)}</b></div></div>
-        <button onclick="joinPdRoom('${id}',${r.bet},'${r.creator}')" style="background:linear-gradient(135deg,var(--info),var(--primary));color:var(--fg);border:none;border-radius:var(--r-md);padding:10px 16px;font-weight:800;font-size:13px;cursor:pointer;margin:0;">Прийняти</button>
+        <div><div style="font-size:14px;font-weight:700;">${escapeHtml(r.creator)} 🔮 ?</div>
+        <div style="font-size:11px;color:var(--sub);margin-top:3px;">Ставка: <b style="color:var(--accent);">₴${formatNumber(Number(r.bet)||0)}</b></div></div>
+        <button onclick="joinPdRoom(${jsArg(id)},${Number(r.bet)||0},${jsArg(r.creator)})" style="background:linear-gradient(135deg,var(--info),var(--primary));color:var(--fg);border:none;border-radius:var(--r-md);padding:10px 16px;font-weight:800;font-size:13px;cursor:pointer;margin:0;">Прийняти</button>
       </div>`).join('');
   });
 }
@@ -356,7 +356,7 @@ function joinPdRoom(roomId, bet, creator) {
     return;
   }, (err, committed) => {
     if(!committed) { notify('Зайнята', 'error'); loadPdRooms(); return; }
-    db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-bet));
+    db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
     db.ref('pvp_predict/'+roomId).update({ joiner:currentUser, status:'active' });
     pdCurrentRoom = roomId; pdRole = 'joiner';
     document.getElementById('pd-panel-join').classList.add('hidden');
@@ -389,8 +389,8 @@ function listenPdRoom(roomId, bet, myGuessIfCreator, role) {
     if(r.status === 'abandoned') {
       db.ref('pvp_predict/'+roomId+'/status').transaction(cur => cur === 'abandoned' ? 'finished' : undefined, (err, committed) => {
         if(err || !committed) return;
-        db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(bet));
-        if(r.abandonedBy && r.abandonedBy !== currentUser) db.ref('users/'+r.abandonedBy+'/balance').set(firebase.database.ServerValue.increment(bet));
+        db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(bet));
+        if(r.abandonedBy && r.abandonedBy !== currentUser) db.ref('users/'+r.abandonedBy+'/balance').set(SlotDB.inc(bet));
         notify('Суперник відключився. Ставку повернено.', 'info');
       });
       db.ref('pvp_predict/'+roomId).off();
@@ -412,10 +412,10 @@ function listenPdRoom(roomId, bet, myGuessIfCreator, role) {
         else                   winner = 'draw';
         const payout = Math.floor(bet * 2 * 0.95);
         db.ref('pvp_predict/'+roomId).update({ status:'finished', winner, payout, secret });
-        if(winner !== 'draw') db.ref('users/'+winner+'/balance').set(firebase.database.ServerValue.increment(payout));
+        if(winner !== 'draw') db.ref('users/'+winner+'/balance').set(SlotDB.inc(payout));
         else {
-          db.ref('users/'+r.creator+'/balance').set(firebase.database.ServerValue.increment(bet));
-          db.ref('users/'+r.joiner+'/balance').set(firebase.database.ServerValue.increment(bet));
+          db.ref('users/'+r.creator+'/balance').set(SlotDB.inc(bet));
+          db.ref('users/'+r.joiner+'/balance').set(SlotDB.inc(bet));
         }
       });
     } else if(r.status === 'finished' && r.winner !== undefined) {
@@ -452,7 +452,7 @@ function showPdResult(won, draw, secret, myGuess, oppGuess, myDist, oppDist, bet
       </div>
       <div style="background:rgb(var(--tint-rgb) / 0.08);border:1px solid var(--border);border-radius:var(--r-lg);padding:12px;text-align:center;">
         <div style="font-size:22px;font-weight:900;">${oppGuess}</div>
-        <div style="font-size:10px;color:var(--sub);">${opponent}</div>
+        <div style="font-size:10px;color:var(--sub);">${escapeHtml(opponent)}</div>
         <div style="font-size:11px;color:var(--sub);">відстань: ${oppDist}</div>
       </div>
     </div>
@@ -749,12 +749,12 @@ function trackLbStat(type, amount) {
   const weekKey   = getLbPeriodKey('week');
   const monthKey  = getLbPeriodKey('month');
   [periodKey, weekKey, monthKey].forEach(key => {
-    db.ref(`leaderboards/${key}/${currentUser}/${type}`).set(firebase.database.ServerValue.increment(amount));
+    db.ref(`leaderboards/${key}/${currentUser}/${type}`).set(SlotDB.inc(amount));
   });
   // Профіт додатково пишемо в постійний запис гравця — інакше "Профіт"
   // за весь час немає з чого рахувати (all-time рейтинг читає саме звідси)
   if(type === 'profit') {
-    db.ref(`users/${currentUser}/totalProfit`).set(firebase.database.ServerValue.increment(amount));
+    db.ref(`users/${currentUser}/totalProfit`).set(SlotDB.inc(amount));
   }
 }
 
@@ -769,12 +769,6 @@ function trackLbBigWin(amount) {
   });
   // Постійний рекорд гравця — це ж значення читає профіль ("Найбільший виграш")
   db.ref(`users/${currentUser}/stats/biggestWin`).transaction(current => Math.max(current||0, amount));
-}
-
-// Публікуємо ставки в live_bets для Copy Trade
-function publishLiveBet(game, emoji, amount, detail) {
-  if(!currentUser) return;
-  db.ref('live_bets').push({ user:currentUser, game, gameEmoji:emoji, amount, detail, ts:Date.now() });
 }
 
 // ╔══════════════════════════════════════════════╗
@@ -807,10 +801,9 @@ async function playLimbo() {
 
   const srv = await serverPlay('limbo', bet, { target });
   if(srv.mode === 'error') { limboRunning = false; if(btn) btn.disabled = false; return; }
-  if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-bet));
+  if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
   addWager(bet); trackQuest('totalGames',1); trackQuest('weekWager',bet);
   trackLbStat('wager',bet); trackLbStat('games',1);
-  publishLiveBet('Limbo','🌀', bet, '×'+target);
 
   const resEl = document.getElementById('limboResultDisplay');
   const msgEl = document.getElementById('limboResultMsg');
@@ -844,7 +837,7 @@ async function playLimbo() {
           resEl.style.textShadow = win ? 'none' : 'none';
         }
         if(win) {
-          if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(payout));
+          if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(payout));
           playSound('win');
           if(msgEl) msgEl.innerHTML = `<span style="color:var(--green);font-weight:700;">✅ ВИГРАШ! +₴${formatNumber(payout - bet)} (ціль ×${target} ✓)</span>`;
           notify(`🌀 +₴${formatNumber(payout - bet)}`,'success');

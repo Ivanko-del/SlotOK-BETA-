@@ -5,32 +5,18 @@ const assert = require("assert");
 process.env.WEBHOOK_SECRET = "test-secret";
 process.env.BOT_TOKEN = "test-token";
 
-let tree = {};
-const getPath = (p) => p.split("/").filter(Boolean).reduce((n, k) => (n == null ? null : n[k]), tree) ?? null;
-function setPath(path, value) {
-  const parts = path.split("/").filter(Boolean);
-  if (!parts.length) { tree = value || {}; return; }
-  const last = parts.pop();
-  const parent = parts.reduce((n, k) => (n[k] ??= {}), tree);
-  if (value === null) delete parent[last]; else parent[last] = value;
-}
 const sent = [];
-global.fetch = async (url, opts) => {
-  if (url.startsWith("https://api.telegram.org")) { sent.push(JSON.parse((opts && opts.body) || "{}")); return { ok: true, json: async () => ({ ok: true, result: {} }) }; }
-  const path = decodeURIComponent(url.split(".firebaseio.com/")[1].replace(/\.json.*$/, ""));
-  const method = (opts && opts.method) || "GET";
-  if (method === "GET") return { ok: true, headers: { get: () => "etag" }, json: async () => getPath(path) };
-  if (method === "PUT") { setPath(path, JSON.parse(opts.body)); return { ok: true, json: async () => getPath(path) }; }
-  if (method === "PATCH") {
-    const body = JSON.parse(opts.body);
-    if (!path) Object.entries(body).forEach(([k, v]) => setPath(k, v));
-    else setPath(path, { ...(getPath(path) || {}), ...body });
-    return { ok: true, json: async () => getPath(path) };
-  }
-  if (method === "DELETE") { setPath(path, null); return { ok: true, json: async () => null }; }
-  if (method === "POST") { const key = "k" + Math.random(); setPath(`${path}/${key}`, JSON.parse(opts.body)); return { ok: true, json: async () => ({ name: key }) }; }
-  throw new Error("unhandled " + method);
+const { installMemDb } = require("./_memdb");
+const TREE = require("../shared/tree.js");
+const box = {};
+const telegram = async (url, opts) => {
+  if (!String(url).startsWith("https://api.telegram.org")) throw new Error("неочікуваний запит: " + url);
+  sent.push(JSON.parse((opts && opts.body) || "{}"));
+  return { ok: true, json: async () => ({ ok: true, result: {} }) };
 };
+installMemDb(box, telegram);
+const getPath = (p) => TREE.get(box.tree, p);
+const setPath = (p, v) => { box.tree = TREE.set(box.tree, p, v) || {}; };
 
 const webhook = require("../api/telegram-webhook.js");
 const { deleteAccount } = require("../lib/account");
@@ -56,7 +42,7 @@ async function main() {
 
   // 2. /withdraw не відкриває діалог виводу.
   setPath("telegram_links/555", "donor");
-  setPath("users/donor/telegramChatId", 555);
+  setPath("user_private/donor/telegramChatId", 555);
   sent.length = 0;
   await tg({ message: { chat: { id: 555 }, from: {}, text: "/withdraw" } });
   assert.ok(!getPath("telegram_state/555"), "діалогу виводу немає");

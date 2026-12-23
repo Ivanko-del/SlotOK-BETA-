@@ -1,68 +1,48 @@
 // Self-check правил бази: node scripts/selfcheck-db-rules.js
 //
-// Піднімає справжній емулятор Firebase Realtime Database (той самий рушій
-// правил, що й у проді), завантажує database.rules.json (єдина версія правил)
-// і проганяє сценарії атак та звичайних дій гравця: без входу не читається й
-// не пишеться нічого приватного, гравець A не лізе в дані гравця B, а звичайні
-// дії (вхід, гра, чат, ПМ, кімнати, рейтинг) проходять.
-//
-// Потрібні Java і jar емулятора (ставиться командою
-// `npx firebase-tools setup:emulators:database`). Шлях до jar можна задати
-// через FIREBASE_DB_EMULATOR_JAR. Якщо емулятора немає — тест чесно пише SKIP
-// і завершується успішно (у CI він ставиться окремим кроком, див. .github/workflows/ci.yml).
+// Проганяє database.rules.json через справжній серверний шлях (api/db.js +
+// lib/rules.js) над базою в пам'яті: без входу не читається й не пишеться
+// нічого приватного, гравець A не лізе в дані гравця B, а звичайні дії (вхід,
+// гра, чат, ПМ, кімнати, рейтинг) проходять.
 
 const assert = require("assert");
-const fs = require("fs");
-const os = require("os");
-const path = require("path");
-const { spawn } = require("child_process");
+const { installMemDb } = require("./_memdb");
+const { createSession } = require("../lib/session");
+const { _resetRateLimitForTests } = require("../lib/player");
 
-const ROOT = path.join(__dirname, "..");
-const PORT = 9123;
-const BASE = `http://127.0.0.1:${PORT}`;
+const box = {};
+installMemDb(box);
+const handler = require("../api/db.js");
 
-function findJar() {
-  if (process.env.FIREBASE_DB_EMULATOR_JAR) return process.env.FIREBASE_DB_EMULATOR_JAR;
-  const dir = path.join(os.homedir(), ".cache", "firebase", "emulators");
-  if (!fs.existsSync(dir)) return null;
-  const jar = fs.readdirSync(dir).filter((f) => /^firebase-database-emulator.*\.jar$/.test(f)).sort().pop();
-  return jar ? path.join(dir, jar) : null;
+function send(uid, op) {
+  _resetRateLimitForTests();
+  return new Promise((resolve) => {
+    const res = { code: 200, status(c) { this.code = c; return this; }, json(d) { resolve(this.code === 200 ? (d.r[0].err ? 401 : 200) : this.code); }, end() { resolve(this.code); } };
+    handler({ method: "POST", headers: uid ? { authorization: "Bearer " + createSession(uid) } : {}, body: { ops: [op] } }, res);
+  });
 }
 
-const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
-// Емулятор не перевіряє підпис — досить непідписаного JWT з потрібним uid.
-const tokenFor = (uid, ns) =>
-  `${b64({ alg: "none", typ: "JWT" })}.${b64({ uid, sub: uid, user_id: uid, aud: ns, iss: `https://securetoken.google.com/${ns}`, iat: 1700000000, exp: 4000000000 })}.`;
-
+let pushes = 0;
 function client(ns, who) {
-  // Будь-який Bearer емулятор вважає адміном, тож гравця передаємо як ?auth=.
-  const headers = { "Content-Type": "application/json" };
-  if (who === "admin") headers.Authorization = "Bearer owner";
-  const auth = who && who !== "admin" ? `&auth=${tokenFor(who, ns)}` : "";
-  const url = (p, q = "") => `${BASE}/${p}.json?ns=${ns}${auth}${q}`;
-  const call = async (method, p, body, q) => {
-    const res = await fetch(url(p, q), { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
-    return res.status;
+  if (who === "admin") return { put: async (p, v) => { await require("../lib/db").dbSet(p, v); return 200; } };
+  const w = (p, v) => send(who, { o: "set", w: [[p, v]] });
+  // q у стилі старого REST: &orderBy="user"&equalTo="bob"&limitToLast=10
+  const query = (q) => {
+    if (!q) return undefined;
+    const u = new URLSearchParams(q.slice(1));
+    return { by: "child", c: JSON.parse(u.get("orderBy")), equal: u.has("equalTo") ? [JSON.parse(u.get("equalTo"))] : null, last: Number(u.get("limitToLast")) || null };
   };
   return {
-    get: (p, q) => call("GET", p, undefined, q),
-    put: (p, v) => call("PUT", p, v),
-    patch: (p, v) => call("PATCH", p, v),
-    post: (p, v) => call("POST", p, v),
-    del: (p) => call("DELETE", p),
+    get: (p, q) => send(who, { o: "get", p, q: query(q) }),
+    put: w,
+    patch: (p, v) => send(who, { o: "set", w: Object.entries(v).map(([k, x]) => [p ? `${p}/${k}` : k, x]) }),
+    post: (p, v) => w(`${p}/-k${++pushes}`, v),
+    del: (p) => w(p, null),
   };
-}
-
-async function loadRules(ns, file) {
-  const rules = fs.readFileSync(path.join(ROOT, file), "utf8");
-  const res = await fetch(`${BASE}/.settings/rules.json?ns=${ns}`, { method: "PUT", headers: { Authorization: "Bearer owner" }, body: rules });
-  const text = await res.text();
-  assert.strictEqual(res.status, 200, `${file} не прийнято емулятором: ${text}`);
 }
 
 async function seed(ns) {
-  const admin = client(ns, "admin");
-  assert.strictEqual(await admin.put("", {
+  box.tree = {
     users: {
       alice: { balance: 100, pass: "pbkdf2$1$aa$bb", avatar: "👤" },
       bob: { balance: 50, pass: "pbkdf2$1$aa$bb" },
@@ -96,14 +76,13 @@ async function seed(ns) {
     mp_rooms: { r1: { host: "alice" } },
     site_config: { maintenance: false },
     global_chat: { g1: { user: "alice", text: "hi", ts: 1 } },
-  }), 200);
+  };
 }
 
 const OK = 200, NO = 401;
 
 async function strict() {
   const ns = "strict";
-  await loadRules(ns, "database.rules.json");
   await seed(ns);
   await closedByDefault(ns);
   const anon = client(ns, null);
@@ -171,8 +150,11 @@ async function strict() {
 
   assert.strictEqual(await bob.get("support_chats/alice"), NO, "чужа підтримка");
   assert.strictEqual(await alice.get("support_chats/alice"), OK);
-  assert.strictEqual(await bob.put("telegram_link_tokens/t9", { nick: "alice", createdAt: 1 }), NO, "токен прив'язки на чужий нік");
-  assert.strictEqual(await alice.put("telegram_link_tokens/t9", { nick: "alice", createdAt: 1 }), OK);
+  assert.strictEqual(await bob.put("telegram_link_tokens/t9aaaaaa", { nick: "alice", createdAt: 1 }), NO, "токен прив'язки на чужий нік");
+  assert.strictEqual(await alice.put("telegram_link_tokens/t9aaaaaa", { nick: "alice", createdAt: 1 }), OK);
+  assert.strictEqual(await alice.put("telegram_link_tokens/123456", { nick: "alice", createdAt: 1 }), NO, "короткий код прив'язки можна перебрати");
+  assert.strictEqual(await alice.put("google_links/1", "alice"), NO, "прив'язка Google — лише сервер");
+  assert.strictEqual(await alice.put("stats_src/2026-12-23/x/v", 5), NO, "лічильник джерел — лише сервер");
   const say = (who, key, sender) => who.patch("", { [`lobby_chat/${key}`]: { sender, text: "hi" }, [`chat_rate/${sender}`]: { ".sv": "timestamp" } });
   assert.strictEqual(await say(bob, "m1", "bob"), OK, "повідомлення з міткою часу");
   assert.strictEqual(await say(bob, "m2", "bob"), NO, "друге повідомлення одразу — антиспам");
@@ -272,7 +254,7 @@ async function closedByDefault(ns) {
     "clans/z": { name: "x" }, "online/alice": true, "investPool/total": 1, "p2p_loans/z": { a: 1 }, "global_roulette/z": { a: 1 },
     "casino_stats/totalWagered": 0, "casino_events/x": { a: 1 }, "win_feed/z": { user: "eve", amount: 1 }, "chat_meta/lastClear": 1,
     "chat_rate/eve": { ".sv": "timestamp" }, "leaderboard_weekly/eve": { rank: 1 }, "lottery_history/z": { winner: "eve" },
-    "telegram_link_tokens/z": { nick: "alice", createdAt: 1 }, "minesweeper_records/easy/alice": { t: 1 },
+    "telegram_link_tokens/zzzzzzzz": { nick: "alice", createdAt: 1 }, "minesweeper_records/easy/alice": { t: 1 },
   };
   for (const [p, val] of Object.entries(anonWrites)) assert.strictEqual(await anon.put(p, val), NO, `анонім не пише в /${p}`);
   assert.strictEqual(await anon.del("telegram_links/111"), NO, "анонім не відв'язує чужий Telegram");
@@ -381,31 +363,20 @@ async function rooms(ns, alice, bob, anon) {
   assert.strictEqual(await alice.get("room_invites/alice"), OK, "свої запрошення видно");
   assert.strictEqual(await bob.get("room_invites/alice"), NO, "чужі запрошення — ні");
   assert.strictEqual(await bob.put("room_invites/alice/r2", { from: "bob" }), NO, "запрошення пише лише сервер");
+  // Ключ із лапками чи тегом не пише ніхто з браузера (захист екранів, що вставляють ключі в розмітку).
+  for (const k of ["x');alert(1)//", "<img src=x>", 'a"b', "a&b", "a`b"]) {
+    assert.strictEqual(await alice.put(`clans/${k.replace(/\//g, "")}`, { name: "x" }), NO, "небезпечний ключ у шляху");
+    assert.strictEqual(await alice.put("clans/c9", { members: { [k.replace(/\//g, "")]: 1 } }), NO, "небезпечний ключ у даних");
+  }
+  assert.strictEqual(await alice.put("clans/c9", { name: "Козаки <3", desc: "it's ok" }), OK, "у значеннях — будь-що, їх екранує екран");
   assert.strictEqual(await alice.put("minesweeper_records/easy/alice", { t: 12.5, at: 1 }), OK, "свій рекорд");
   assert.strictEqual(await alice.put("minesweeper_records/easy/bob", { t: 1, at: 1 }), NO, "чужий рекорд");
   assert.strictEqual(await alice.put("minesweeper_records/easy/alice", { t: -1 }), NO, "дурний час");
 }
 
-(async () => {
-  const jar = findJar();
-  if (!jar) {
-    console.log("SKIP — емулятор бази не знайдено (npx firebase-tools setup:emulators:database)");
-    return;
-  }
-  const proc = spawn("java", ["-jar", jar, "--port", String(PORT)], { stdio: "ignore" });
-  try {
-    for (let i = 0; ; i++) {
-      try { await fetch(`${BASE}/.json?ns=ping`); break; } catch {
-        if (i > 60) throw new Error("емулятор не стартував");
-        await new Promise((r) => setTimeout(r, 250));
-      }
-    }
-    await strict();
-    console.log("OK — правила бази закриті за замовчуванням, відбивають атаки й пропускають звичайні дії");
-  } finally {
-    proc.kill();
-  }
-})().catch((e) => {
+strict().then(() => {
+  console.log("OK — правила бази закриті за замовчуванням, відбивають атаки й пропускають звичайні дії");
+}).catch((e) => {
   console.error(e.message);
   process.exit(1);
 });

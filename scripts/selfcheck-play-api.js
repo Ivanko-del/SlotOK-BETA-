@@ -1,7 +1,7 @@
 // Self-check для api/play.js і lib/games.js. Запуск: node scripts/selfcheck-play-api.js
 //
 // Перевіряємо головне, заради чого гра переїхала на сервер:
-//   - без справжнього ID token (чужий підпис, чужий проєкт, прострочений) — 401;
+//   - без справжньої сесії (чужий підпис, підмінений нік, прострочена) — 401;
 //   - ставка/параметри з тіла запиту валідуються (мінус, NaN, дріб, завелика);
 //   - списання й виграш — один атомарний запис, баланс не йде в мінус;
 //   - повтор того самого id не грає вдруге (подвійний клік / ретрай);
@@ -11,62 +11,20 @@
 const assert = require("assert");
 const crypto = require("crypto");
 
-const { privateKey: saKey } = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
-const { privateKey: googleKey, publicKey: googlePub } = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
-const { privateKey: evilKey } = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
-process.env.FIREBASE_SERVICE_ACCOUNT_KEY = JSON.stringify({
-  project_id: "nye-slotok",
-  client_email: "svc@nye-slotok.iam.gserviceaccount.com",
-  private_key: saKey.export({ type: "pkcs8", format: "pem" }),
-});
-
-// ── база в пам'яті з ETag (як справжній REST RTDB) ──
-let tree = {};
-const getPath = (p) => p.split("/").filter(Boolean).reduce((n, k) => (n == null ? null : n[k]), tree) ?? null;
-function setPath(p, value) {
-  const parts = p.split("/").filter(Boolean);
-  const last = parts.pop();
-  const parent = parts.reduce((n, k) => (n[k] ??= {}), tree);
-  if (value === null) delete parent[last]; else parent[last] = value;
-}
-let delayGets = 0;
-global.fetch = async (url, opts = {}) => {
-  if (url === "https://oauth2.googleapis.com/token") return { ok: true, json: async () => ({ access_token: "t", expires_in: 3600 }) };
-  const u = new URL(url);
-  const p = decodeURIComponent(u.pathname.replace(/\.json$/, ""));
-  const method = opts.method || "GET";
-  const etag = JSON.stringify(getPath(p));
-  if (method === "GET") {
-    if (delayGets) await new Promise((r) => setTimeout(r, delayGets));
-    return { ok: true, status: 200, headers: { get: () => etag }, json: async () => getPath(p) };
-  }
-  if (method === "PUT") {
-    const ifMatch = (opts.headers || {})["if-match"];
-    if (ifMatch !== undefined && ifMatch !== JSON.stringify(getPath(p))) return { ok: false, status: 412, text: async () => "" };
-    setPath(p, JSON.parse(opts.body));
-    return { ok: true, status: 200, json: async () => getPath(p) };
-  }
-  if (method === "PATCH") {
-    for (const [k, v] of Object.entries(JSON.parse(opts.body))) setPath(`${p}/${k}`, v);
-    return { ok: true, status: 200, json: async () => getPath(p) };
-  }
-  throw new Error("unexpected " + method + " " + url);
-};
-
-const { _setCertsForTests } = require("../lib/id-token");
-_setCertsForTests({ kid1: googlePub.export({ type: "spki", format: "pem" }) });
+const { installMemDb } = require("./_memdb");
+const box = {};
+installMemDb(box);
 const handler = require("../api/play.js");
 const { GAMES } = require("../lib/games");
 
-const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
-function idToken(uid, { key = googleKey, aud = "nye-slotok", exp = 3600, kid = "kid1" } = {}) {
-  const now = Math.floor(Date.now() / 1000);
-  const h = b64({ alg: "RS256", kid, typ: "JWT" });
-  const p = b64({ sub: uid, aud, iss: `https://securetoken.google.com/${aud}`, iat: now - 10, auth_time: now - 10, exp: now + exp });
-  return `${h}.${p}.${crypto.sign("RSA-SHA256", Buffer.from(`${h}.${p}`), key).toString("base64url")}`;
-}
 
 let seq = 0;
+const { createSession, ACCESS_MS } = require("../lib/session");
+const session = (nick, ago = 0) => {
+  const now = Date.now;
+  Date.now = () => now() - ago;
+  try { return createSession(nick, 0, Date.now(), 1); } finally { Date.now = now; }
+};
 function play(token, body) {
   return new Promise((resolve) => {
     const res = {
@@ -81,16 +39,17 @@ function play(token, body) {
 const dice = (extra = {}) => ({ game: "dice", bet: 100, params: { target: 50, dir: "over" }, ...extra });
 
 (async () => {
-  tree = { users: { alice: { balance: 1000 }, bob: { balance: 100 } } };
-  const alice = idToken("alice");
+  box.tree = { users: { alice: { balance: 1000 }, bob: { balance: 100 } } };
+  const alice = session("alice");
 
   // ── автентифікація ──
   assert.strictEqual((await play(null, dice())).status, 401, "без токена");
-  assert.strictEqual((await play(idToken("alice", { key: evilKey }), dice())).status, 401, "підроблений підпис");
-  assert.strictEqual((await play(idToken("alice", { aud: "other-project" }), dice())).status, 401, "токен чужого проєкту");
-  assert.strictEqual((await play(idToken("alice", { exp: -60 }), dice())).status, 401, "прострочений токен");
-  assert.strictEqual((await play(idToken("alice", { kid: "nope" }), dice())).status, 401, "невідомий ключ");
-  assert.strictEqual(tree.users.alice.balance, 1000);
+  const [payload, sig] = alice.split(".");
+  assert.strictEqual((await play(`${payload}.${"A".repeat(sig.length)}`, dice())).status, 401, "підроблений підпис");
+  assert.strictEqual((await play(`${session("bob").split(".")[0]}.${sig}`, dice())).status, 401, "чужий нік зі своїм підписом");
+  assert.strictEqual((await play(session("alice", ACCESS_MS + 1000), dice())).status, 401, "прострочена сесія");
+  assert.strictEqual((await play("sb_publishable_x", dice())).status, 401, "сміття замість сесії");
+  assert.strictEqual(box.tree.users.alice.balance, 1000);
 
   // ── валідація ──
   for (const bet of [-100, 0, 1.5, "100", NaN, Infinity, 1e7, null]) {
@@ -100,20 +59,20 @@ const dice = (extra = {}) => ({ game: "dice", bet: 100, params: { target: 50, di
   assert.strictEqual((await play(alice, dice({ params: { target: 50, dir: "sideways" } }))).status, 400);
   assert.strictEqual((await play(alice, dice({ game: "slots" }))).status, 400, "невідома гра");
   assert.strictEqual((await play(alice, dice({ id: "../../users" }))).status, 400, "id з шляхом");
-  assert.strictEqual(tree.users.alice.balance, 1000, "жодна невалідна ставка не змінила баланс");
+  assert.strictEqual(box.tree.users.alice.balance, 1000, "жодна невалідна ставка не змінила баланс");
 
   // ── гра й атомарний баланс ──
   let r = await play(alice, dice());
   assert.strictEqual(r.status, 200);
-  assert.strictEqual(tree.users.alice.balance, 1000 - 100 + r.data.payout);
-  assert.strictEqual(r.data.balance, tree.users.alice.balance);
+  assert.strictEqual(box.tree.users.alice.balance, 1000 - 100 + r.data.payout);
+  assert.strictEqual(r.data.balance, box.tree.users.alice.balance);
   assert.ok(r.data.result >= 1 && r.data.result <= 99);
   assert.strictEqual(r.data.win, r.data.result > 50);
-  const logged = tree.game_rounds.alice[r.data.id];
+  const logged = box.tree.game_rounds.alice[r.data.id];
   assert.strictEqual(logged.status, "done", "раунд записано в журнал");
 
   // ── ідемпотентність ──
-  const before = tree.users.alice.balance;
+  const before = box.tree.users.alice.balance;
   const again = await new Promise((resolve) => {
     const res = { statusCode: 200, status(c) { this.statusCode = c; return this; }, json(d) { resolve({ status: this.statusCode, data: d }); } };
     handler({ method: "POST", headers: { authorization: "Bearer " + alice }, body: { ...dice(), id: r.data.id } }, res);
@@ -121,57 +80,57 @@ const dice = (extra = {}) => ({ game: "dice", bet: 100, params: { target: 50, di
   assert.strictEqual(again.status, 200);
   assert.strictEqual(again.data.replay, true);
   assert.strictEqual(again.data.result, r.data.result, "повтор повертає той самий результат");
-  assert.strictEqual(tree.users.alice.balance, before, "повтор не списує вдруге");
+  assert.strictEqual(box.tree.users.alice.balance, before, "повтор не списує вдруге");
 
   // ── недостатньо коштів і паралельні ставки на весь баланс ──
-  assert.strictEqual((await play(idToken("bob"), dice({ bet: 101 }))).status, 402);
-  delayGets = 5;
+  assert.strictEqual((await play(session("bob"), dice({ bet: 101 }))).status, 402);
+  box.delay = 5;
   const loseAll = { game: "dice", bet: 100, params: { target: 98, dir: "over" } }; // виграш лише на 99
-  const both = await Promise.all([play(idToken("bob"), loseAll), play(idToken("bob"), loseAll), play(idToken("bob"), loseAll)]);
-  delayGets = 0;
+  const both = await Promise.all([play(session("bob"), loseAll), play(session("bob"), loseAll), play(session("bob"), loseAll)]);
+  box.delay = 0;
   const ok = both.filter((x) => x.status === 200);
   assert.ok(ok.length >= 1, "хоча б одна ставка пройшла");
-  assert.ok(tree.users.bob.balance >= 0, "баланс не пішов у мінус при паралельних ставках");
-  assert.strictEqual(tree.users.bob.balance, 100 - 100 * ok.length + ok.reduce((s, x) => s + x.data.payout, 0), "кожне списання враховано рівно раз");
+  assert.ok(box.tree.users.bob.balance >= 0, "баланс не пішов у мінус при паралельних ставках");
+  assert.strictEqual(box.tree.users.bob.balance, 100 - 100 * ok.length + ok.reduce((s, x) => s + x.data.payout, 0), "кожне списання враховано рівно раз");
 
   // ── обмеження акаунта ──
-  tree.users.carol = { balance: 500, banned: true };
-  assert.strictEqual((await play(idToken("carol"), dice())).status, 403);
-  tree.users.carol = { balance: 500, autoFrozen: true };
-  assert.strictEqual((await play(idToken("carol"), dice())).status, 403);
-  tree.users.carol = { balance: 500, selfExcludeUntil: Date.now() + 3600000 };
-  assert.strictEqual((await play(idToken("carol"), dice())).status, 403);
-  assert.strictEqual(tree.users.carol.balance, 500);
+  box.tree.users.carol = { balance: 500, banned: true };
+  assert.strictEqual((await play(session("carol"), dice())).status, 403);
+  box.tree.users.carol = { balance: 500, autoFrozen: true };
+  assert.strictEqual((await play(session("carol"), dice())).status, 403);
+  box.tree.users.carol = { balance: 500, selfExcludeUntil: Date.now() + 3600000 };
+  assert.strictEqual((await play(session("carol"), dice())).status, 403);
+  assert.strictEqual(box.tree.users.carol.balance, 500);
 
   // ── Limbo через API ──
-  tree.users.dave = { balance: 1000 };
-  r = await play(idToken("dave"), { game: "limbo", bet: 100, params: { target: 2 } });
+  box.tree.users.dave = { balance: 1000 };
+  r = await play(session("dave"), { game: "limbo", bet: 100, params: { target: 2 } });
   assert.strictEqual(r.status, 200);
   assert.strictEqual(r.data.win, r.data.result >= 2);
-  assert.strictEqual(tree.users.dave.balance, 900 + (r.data.win ? 200 : 0));
+  assert.strictEqual(box.tree.users.dave.balance, 900 + (r.data.win ? 200 : 0));
 
   // ── Слоти: фріспіни й бонус-раунд перевіряє сервер ──
-  tree.users.sam = { balance: 1000, freeSlots: 1 };
-  const sam = idToken("sam");
+  box.tree.users.sam = { balance: 1000, freeSlots: 1 };
+  const sam = session("sam");
   r = await play(sam, { game: "slots", bet: 1000000, params: { mode: "free" } });
   assert.strictEqual(r.status, 200, "фріспін");
   assert.ok(r.data.bet <= 100, "фріспін грається на ставку ≤ 100, а не на будь-яку");
-  assert.ok(tree.users.sam.freeSlots === 0 || r.data.trigger === "free", "фріспін списано");
+  assert.ok(box.tree.users.sam.freeSlots === 0 || r.data.trigger === "free", "фріспін списано");
   if (r.data.trigger !== "free") {
     assert.strictEqual((await play(sam, { game: "slots", bet: 100, params: { mode: "free" } })).status, 409, "другого фріспіна нема");
   }
-  assert.strictEqual(tree.users.sam.balance, 1000 + r.data.payout, "фріспін не списує ставку");
-  delete tree.game_sessions;
+  assert.strictEqual(box.tree.users.sam.balance, 1000 + r.data.payout, "фріспін не списує ставку");
+  delete box.tree.game_sessions;
   assert.strictEqual((await play(sam, { game: "slots", bet: 100, params: { mode: "bonus" } })).status, 409, "бонус-раунду нема — не грається");
-  tree.game_sessions = { sam: { slots: { status: "active", spinsLeft: 2, bet: 50, mult: 3 } } };
-  const balBonus = tree.users.sam.balance;
+  box.tree.game_sessions = { sam: { slots: { status: "active", spinsLeft: 2, bet: 50, mult: 3 } } };
+  const balBonus = box.tree.users.sam.balance;
   r = await play(sam, { game: "slots", bet: 999, params: { mode: "bonus" } });
   assert.strictEqual(r.data.bet, 50, "ставка бонус-раунду — з сервера, не з запиту");
   assert.strictEqual(r.data.bonusSpinsLeft, 1);
   r = await play(sam, { game: "slots", bet: 999, params: { mode: "bonus" } });
-  assert.strictEqual(tree.game_sessions.sam.slots.status, "done");
+  assert.strictEqual(box.tree.game_sessions.sam.slots.status, "done");
   assert.strictEqual((await play(sam, { game: "slots", bet: 100, params: { mode: "bonus" } })).status, 409, "11-го бонус-спіну нема");
-  assert.ok(tree.users.sam.balance >= balBonus, "бонус-спіни нічого не списують");
+  assert.ok(box.tree.users.sam.balance >= balBonus, "бонус-спіни нічого не списують");
   assert.strictEqual((await play(sam, { game: "slots", bet: 100, params: { mode: "turbo" } })).status, 400);
 
   // Точний RTP Classic 777: E = (W + p_bonus·B) / (1 − 5·p_free), де B — 10 бонус-спінів.

@@ -1,9 +1,7 @@
-# Не публікувати як статику: тести, CI, вихідні шматки app.js (src/), нотатки для розробників і правила бази.
-# (lib/, api/ і password.js потрібні серверним функціям — їх не чіпаємо.)
+# Не публікувати як статику: тести, CI, вихідні шматки app.js (src/), схема бази, нотатки для розробників.
+# (lib/, api/, password.js і database.rules.json потрібні серверним функціям — їх не чіпаємо.)
 scripts/
 src/
+supabase/
 .github/
 *.md
-database.rules*.json
-firebase.json
-.firebaserc

@@ -406,9 +406,8 @@ function startChessVsAi(difficulty) {
   const betInput = document.getElementById('chessBetAmount');
   const bet = validateBet(betInput ? betInput.value : 0);
   if(!bet) return;
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-bet));
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
   addWager(bet); trackQuest('totalGames',1); trackLbStat('wager',bet); trackLbStat('games',1);
-  publishLiveBet('Шахи ♟️','♟️', bet, difficulty);
 
   chessGame = {
     board: chessCloneBoard(CHESS_INITIAL_BOARD),
@@ -557,11 +556,11 @@ function chessHandleGameEnd(status) {
 
   if(chessGame.mode === 'ai') {
     if(isDraw) {
-      db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(chessGame.bet));
+      db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(chessGame.bet));
     } else if(playerWon) {
       const mult = CHESS_AI_PAYOUT[chessGame.aiDifficulty] || 2;
       const payout = Math.floor(chessGame.bet * mult);
-      db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(payout));
+      db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(payout));
       trackLbStat('wins', payout); trackLbStat('profit', payout - chessGame.bet);
       if(payout - chessGame.bet >= 500) addToWinFeed('Шахи', payout - chessGame.bet, mult);
       updateStreak(true);
@@ -686,7 +685,7 @@ function createChessRoom() {
   const betInput = document.getElementById('chessBetAmount');
   const bet = validateBet(betInput ? betInput.value : 0);
   if(!bet) return;
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-bet));
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
   addWager(bet);
   const roomRef = db.ref('pvp_chess').push();
   roomRef.set({
@@ -699,7 +698,7 @@ function createChessRoom() {
   // Хост зникне до того, як хтось приєднається — кімната не має висіти
   // в лобі вічно, а ставка не має пропасти.
   roomRef.onDisconnect().update({ status: 'cancelled' });
-  db.ref('users/'+currentUser+'/balance').onDisconnect().set(firebase.database.ServerValue.increment(bet));
+  db.ref('users/'+currentUser+'/balance').onDisconnect().set(SlotDB.inc(bet));
   chessListenOwnRoom(roomRef.key, bet);
 }
 
@@ -736,8 +735,8 @@ function loadChessRooms() {
     if(!entries.length) { el.innerHTML = '<div style="color:var(--fg-4);text-align:center;padding:16px;">Немає активних кімнат. Створи свою!</div>'; return; }
     el.innerHTML = entries.map(([id, r]) => `
       <div style="display:flex;justify-content:space-between;align-items:center;background:var(--surface-1);border-radius:var(--r-md);padding:10px 12px;margin-bottom:8px;">
-        <div><div style="font-weight:700;font-size:13px;">${r.creator}</div><div style="font-size:11px;color:var(--fg-3);">Ставка: ₴${formatNumber(r.bet)}</div></div>
-        <button onclick="joinChessRoom('${id}',${r.bet})" style="background:var(--special);color:var(--on-special);border:none;border-radius:var(--r-md);padding:8px 16px;font-weight:800;font-size:12px;cursor:pointer;">Прийняти</button>
+        <div><div style="font-weight:700;font-size:13px;">${escapeHtml(r.creator)}</div><div style="font-size:11px;color:var(--fg-3);">Ставка: ₴${formatNumber(Number(r.bet)||0)}</div></div>
+        <button onclick="joinChessRoom(${jsArg(id)},${Number(r.bet)||0})" style="background:var(--special);color:var(--on-special);border:none;border-radius:var(--r-md);padding:8px 16px;font-weight:800;font-size:12px;cursor:pointer;">Прийняти</button>
       </div>`).join('');
   });
 }
@@ -753,7 +752,7 @@ function joinChessRoom(roomId, bet) {
     return;
   }, (err, committed) => {
     if(!committed) { notify('Кімнату вже зайнято', 'error'); loadChessRooms(); return; }
-    db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-bet));
+    db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-bet));
     addWager(bet);
     db.ref('pvp_chess/'+roomId).update({ joiner: currentUser, status: 'active' });
     chessGame = {
@@ -788,8 +787,8 @@ function chessListenRoomMoves(roomId) {
     if(r.status === 'abandoned') {
       db.ref('pvp_chess/'+roomId+'/status').transaction(cur => cur === 'abandoned' ? 'finished' : undefined, (err, committed) => {
         if(err || !committed) return;
-        db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(r.bet));
-        if(r.abandonedBy && r.abandonedBy !== currentUser) db.ref('users/'+r.abandonedBy+'/balance').set(firebase.database.ServerValue.increment(r.bet));
+        db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(r.bet));
+        if(r.abandonedBy && r.abandonedBy !== currentUser) db.ref('users/'+r.abandonedBy+'/balance').set(SlotDB.inc(r.bet));
         notify('Суперник відключився. Ставку повернено.', 'info');
         chessUpdateStatusLine('🔌 Суперник вийшов з гри — ставку повернено.');
       });
@@ -833,12 +832,12 @@ function chessResolvePvpGame(status, loserColor) {
       const totalPot = r.bet * 2;
       const payout = Math.floor(totalPot * 0.95); // 5% комісія
       if(status === 'stalemate') {
-        db.ref('users/'+r.creator+'/balance').set(firebase.database.ServerValue.increment(r.bet));
-        db.ref('users/'+r.joiner+'/balance').set(firebase.database.ServerValue.increment(r.bet));
+        db.ref('users/'+r.creator+'/balance').set(SlotDB.inc(r.bet));
+        db.ref('users/'+r.joiner+'/balance').set(SlotDB.inc(r.bet));
       } else {
         const winnerColor = loserColor === 'w' ? 'b' : 'w';
         const winnerUser = winnerColor === 'w' ? r.creator : r.joiner;
-        db.ref('users/'+winnerUser+'/balance').set(firebase.database.ServerValue.increment(payout));
+        db.ref('users/'+winnerUser+'/balance').set(SlotDB.inc(payout));
         trackLbStat('wins', payout);
         if(winnerUser === currentUser) addToWinFeed('Шахи PvP', payout - chessGame.bet, 1.9);
       }

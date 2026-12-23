@@ -38,6 +38,21 @@ const SHOP_ITEMS = [
   { id: 'badge_crown',  type: 'badge', name: 'Значок «Корона»',   desc: 'Корона біля ніку',                      icon: 'crown',    price: 8 },
   { id: 'badge_whale',  type: 'badge', name: 'Значок «Хайролер»', desc: 'Для великих ставок',                   icon: 'gem',      price: 10 },
   { id: 'badge_dragon', type: 'badge', name: 'Значок «Дракон»',   desc: 'Рідкісний значок',                      icon: 'dragon',   price: 12 },
+  // ── Зимовий ярмарок ── за Слотіки не продаються. flakes — ціна в сніжинках у
+  // крамниці ярмарку (lib/winter.js); без flakes — лише подарунок. Лишаються назавжди.
+  { id: 'winter_badge_flake',     type: 'badge', event: 'w26', flakes: 40,  price: 0, name: 'Значок «Сніжинка»',   desc: 'Сніжинка біля ніку',                      icon: 'snowflake' },
+  { id: 'winter_badge_snowman',   type: 'badge', event: 'w26', flakes: 80,  price: 0, name: 'Значок «Сніговик»',   desc: 'Сніговик біля ніку',                      icon: 'snowman' },
+  { id: 'winter_frame_frost',     type: 'frame', event: 'w26', flakes: 120, price: 0, name: 'Рамка «Іній»',        desc: 'Крижана окантовка аватара',               icon: 'snowflake' },
+  { id: 'winter_nick_ice',        type: 'nick',  event: 'w26', flakes: 150, price: 0, name: 'Нік «Крижаний»',      desc: 'Холодний блакитний нік',                  icon: 'type' },
+  { id: 'winter_plate_night',     type: 'plate', event: 'w26', flakes: 220, price: 0, name: 'Табличка «Зимова ніч»', desc: 'Нік на темній плашці зі снігом',        icon: 'moon' },
+  { id: 'winter_nick_aurora',     type: 'nick',  event: 'w26', flakes: 350, price: 0, name: 'Нік «Північне сяйво»', desc: 'Зелено-фіолетовий перелив ніку',        icon: 'type' },
+  { id: 'winter_frame_aurora',    type: 'frame', event: 'w26', flakes: 450, price: 0, name: 'Рамка «Північне сяйво»', desc: 'Сяйво навколо аватара, що повільно міняє колір', icon: 'sparkle' },
+  { id: 'winter_badge_candy',     type: 'badge', event: 'w26', price: 0, name: 'Значок «Подарунок»',  desc: 'З календаря ярмарку',                       icon: 'gift' },
+  { id: 'winter_nick_pine',       type: 'nick',  event: 'w26', price: 0, name: 'Нік «Хвоя»',          desc: 'З календаря ярмарку: темно-зелений нік',    icon: 'type' },
+  { id: 'winter_frame_star',      type: 'frame', event: 'w26', price: 0, name: 'Рамка «Різдвяна зірка»', desc: 'З останнього дня календаря',             icon: 'star' },
+  { id: 'winter_badge_tree',      type: 'badge', event: 'w26', price: 0, name: 'Значок «Ялинка»',     desc: 'Для тих, хто прикрашав спільну ялинку',     icon: 'xmas-tree' },
+  { id: 'winter_frame_garland',   type: 'frame', event: 'w26', price: 0, name: 'Рамка «Гірлянда»',    desc: 'За останній етап спільної ялинки',          icon: 'sparkle' },
+  { id: 'winter_badge_fireworks', type: 'badge', event: 'w26', price: 0, name: 'Значок «Новий рік 2027»', desc: 'Для тих, хто був у грі 1 січня',        icon: 'fireworks' },
   // ── Бусти (рахує сервер) ──
   { id: 'vip_boost_3d', type: 'boost', name: 'Прогрес VIP ×2 · 3 дні',   desc: 'Кожна ставка йде у VIP-рівень подвійно',       icon: 'chart-up',  price: 4,  days: 3,  fx: { wager: 2 } },
   { id: 'vip_boost_7d', type: 'boost', name: 'Прогрес VIP ×2 · 7 днів',  desc: 'Кожна ставка йде у VIP-рівень подвійно',       icon: 'chart-up',  price: 8,  days: 7,  fx: { wager: 2 } },

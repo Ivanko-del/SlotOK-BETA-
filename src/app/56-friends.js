@@ -9,14 +9,14 @@
 // ============================================================
 
 const FR_INVITE_TTL = 5 * 60000;
-const FR_ROOM_GAMES = ['holdem', 'durak', 'eights', 'ludo', 'battleship', 'fourrow', 'minesweeper', 'coinflip', 'rps', 'predict'];
-const FR_GAME_NAMES = { holdem: 'Покер Hold’em', durak: 'Дурень', eights: 'Вісімки', ludo: 'Лудо', battleship: 'Морський бій', fourrow: 'Чотири в ряд', minesweeper: 'Сапер-дуель', coinflip: 'Coinflip', rps: 'Камінь-ножиці', predict: 'Prediction' };
+const FR_ROOM_GAMES = ['holdem', 'durak', 'eights', 'ludo', 'snowballs', 'battleship', 'fourrow', 'minesweeper', 'coinflip', 'rps', 'predict'];
+const FR_GAME_NAMES = { holdem: 'Покер Hold’em', durak: 'Дурень', eights: 'Вісімки', ludo: 'Лудо', snowballs: 'Сніжки', battleship: 'Морський бій', fourrow: 'Чотири в ряд', minesweeper: 'Сапер-дуель', coinflip: 'Coinflip', rps: 'Камінь-ножиці', predict: 'Prediction' };
 const FR_ROOM_ID_RE = /^[a-z0-9]{12,40}$/;
 const FR = { friends: {}, requests: {}, invites: {}, started: false, shown: {}, refs: [], dead: false, retryT: null, reqLoaded: false, reqSeen: {} };
 window.FRIENDS_LIST = [];
 
 const frGameName = (g) => FR_GAME_NAMES[g] || (typeof ROOM_GAME_NAMES !== 'undefined' && ROOM_GAME_NAMES[g]) || g;
-const frFreshInvites = () => Object.entries(FR.invites).filter(([, v]) => v && typeof v.at === 'number' && Date.now() - v.at < FR_INVITE_TTL && FR_ROOM_GAMES.includes(v.game))
+const frFreshInvites = () => Object.entries(FR.invites).filter(([, v]) => v && typeof v.at === 'number' && SlotDB.now() - v.at < FR_INVITE_TTL && FR_ROOM_GAMES.includes(v.game))
   .sort((a, b) => b[1].at - a[1].at);
 
 // Запам'ятати посилання /?room=… до входу (як ?play=… у 08-…)
@@ -42,9 +42,7 @@ function friendsStart() {
   if (FR.started || !db || !currentUser) return;
   FR.started = true;
   friendsSubscribe();
-  // Підписку скасовано (токен прострочився, поки телефон спав, мережа зникла) —
-  // щойно Auth знову дійсний або вкладка повернулась на екран, підписуємось заново.
-  try { firebase.auth().onIdTokenChanged((u) => { if (FR.dead && u && u.uid === currentUser) friendsSubscribe(); }); } catch (e) { /* без Auth */ }
+  // Підписку скасовано — підписуємось заново, щойно вкладка повернулась на екран.
   document.addEventListener('visibilitychange', () => { if (!document.hidden && FR.dead) friendsSubscribe(); });
   setInterval(() => { friendsRender(); friendsInvitePopups(); }, 15000);
   setTimeout(friendsOpenRoomLink, 1200);
@@ -64,13 +62,13 @@ function friendsSubscribe() {
   watch('room_invites', 'invites', () => { friendsRender(); friendsInvitePopups(); });
 }
 
-// Повтор, поки підписка мертва (кожні 5 с, лише з дійсною Auth-сесією).
+// Повтор, поки підписка мертва (кожні 5 с, лише з дійсною сесією).
 function friendsRetrySoon() {
   if (FR.retryT) return;
   FR.retryT = setTimeout(() => {
     FR.retryT = null;
     if (!FR.dead) return;
-    const u = (typeof firebase !== 'undefined' && firebase.auth) ? firebase.auth().currentUser : null;
+    const u = SlotAuth.user();
     if (u && u.uid === currentUser) friendsSubscribe(); else friendsRetrySoon();
   }, 5000);
 }
@@ -154,9 +152,8 @@ function friendsProfileButton(name) {
 }
 
 // ── Запрошення за стіл: вікно вибору друга ──
-function friendsRoomLink(game, id) { return location.origin + '/?room=' + game + ':' + id; }
 async function friendsCopyLink(game, id) {
-  const link = friendsRoomLink(game, id);
+  const link = inviteLink(game, id, inTelegram());
   try { await navigator.clipboard.writeText(link); notify('Посилання скопійовано', 'success'); }
   catch (e) { window.prompt('Скопіюй посилання:', link); }
 }
@@ -170,6 +167,10 @@ function friendsInviteOpen(game, id) {
   wrap.innerHTML = `<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="frInvT">
     <h2 class="dialog-title" id="frInvT">Запросити за стіл</h2>
     <p class="dialog-text">${escapeHtml(frGameName(game))}. Друг сам вирішить, чи заходити: ставку списують лише після його згоди.</p>
+    <div class="fr-invite-share">
+      <button type="button" class="btn btn-primary" onclick="inviteTelegram(${jsArg(game)},${jsArg(id)})"><span class="ic i-send" aria-hidden="true"></span> Telegram</button>
+      <button type="button" class="btn btn-secondary" onclick="inviteShare(${jsArg(game)},${jsArg(id)})"><span class="ic i-share" aria-hidden="true"></span> Надіслати посилання</button>
+    </div>
     <div class="list fr-invite-list">${fr.length ? fr.map((n) => `
       <div class="list-row">
         <span class="list-row-main"><span class="list-row-title">${escapeHtml(n)}${friendsIsOnline(n) ? ' <span class="badge is-pos">онлайн</span>' : ''}</span></span>
@@ -230,7 +231,7 @@ function friendsInvitePopups() {
     });
     el._off = () => ref.off('value', cb);
     try { playSound && playSound('click'); } catch (e) { /* без звуку */ }
-    setTimeout(() => { el._off && el._off(); el.remove(); }, Math.max(1000, FR_INVITE_TTL - (Date.now() - v.at)));
+    setTimeout(() => { el._off && el._off(); el.remove(); }, Math.max(1000, FR_INVITE_TTL - (SlotDB.now() - v.at)));
   });
 }
 function friendsRemovePopup(id) {

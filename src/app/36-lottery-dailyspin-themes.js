@@ -23,7 +23,7 @@ function loadLottery() {
     if(!el) return;
     const d=snap.val();
     if(!d){el.innerHTML='<div style="color:var(--fg-4);text-align:center;padding:14px;">Ще не було розіграшів</div>';return;}
-    el.innerHTML=Object.values(d).reverse().map(h=>`<div class="box" style="padding:10px;margin-bottom:6px;"><div style="font-weight:bold;color:var(--accent);">👑 ${h.winner}</div><div style="font-size:12px;color:var(--fg-4);">+₴${formatNumber(h.prize)} • ${new Date(h.ts).toLocaleDateString('uk-UA')}</div></div>`).join('');
+    el.innerHTML=Object.values(d).reverse().map(h=>`<div class="box" style="padding:10px;margin-bottom:6px;"><div style="font-weight:bold;color:var(--accent);">👑 ${escapeHtml(h.winner)}</div><div style="font-size:12px;color:var(--fg-4);">+₴${formatNumber(h.prize)} • ${new Date(h.ts).toLocaleDateString('uk-UA')}</div></div>`).join('');
   });
 }
 function buyLotteryTickets() {
@@ -36,8 +36,8 @@ function buyLotteryTickets() {
     const tid=db.ref().push().key;
     updates[`lottery/${weekKey}/tickets/${tid}`]={user:currentUser,ts:Date.now()};
   }
-  updates[`lottery/${weekKey}/pool`]=firebase.database.ServerValue.increment(cost*0.8); // 80% to pool
-  db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(-cost));
+  updates[`lottery/${weekKey}/pool`]=SlotDB.inc(cost*0.8); // 80% to pool
+  db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-cost));
   userData.balance-=cost; updateUI();
   db.ref().update(updates).then(()=>{
     notify(`🎟️ Куплено ${count} квитків за ₴${formatNumber(cost)}!`,'success');
@@ -63,10 +63,10 @@ function investInPool() {
   const amt=parseInt(document.getElementById('investAmount').value)||0;
   if(!validateBet(amt)) return;
   const updates={};
-  updates['investPool/total']=firebase.database.ServerValue.increment(amt);
-  updates['investPool/investors/'+currentUser+'/amount']=firebase.database.ServerValue.increment(amt);
+  updates['investPool/total']=SlotDB.inc(amt);
+  updates['investPool/investors/'+currentUser+'/amount']=SlotDB.inc(amt);
   updates['investPool/investors/'+currentUser+'/ts']=Date.now();
-  updates['users/'+currentUser+'/balance']=firebase.database.ServerValue.increment(-amt);
+  updates['users/'+currentUser+'/balance']=SlotDB.inc(-amt);
   userData.balance-=amt; updateUI();
   db.ref().update(updates).then(()=>{notify('📈 Вкладено в пул!','success');loadInvestPool();});
 }
@@ -76,9 +76,9 @@ function withdrawFromPool() {
     const myAmt=snap.val()||0;
     if(amt>myAmt) return notify('Недостатньо коштів у пулі','error');
     const upd={};
-    upd['investPool/total']=firebase.database.ServerValue.increment(-amt);
-    upd['investPool/investors/'+currentUser+'/amount']=firebase.database.ServerValue.increment(-amt);
-    upd['users/'+currentUser+'/balance']=firebase.database.ServerValue.increment(amt);
+    upd['investPool/total']=SlotDB.inc(-amt);
+    upd['investPool/investors/'+currentUser+'/amount']=SlotDB.inc(-amt);
+    upd['users/'+currentUser+'/balance']=SlotDB.inc(amt);
     userData.balance+=amt; updateUI();
     db.ref().update(upd).then(()=>{notify('💸 Виведено з пулу!','success');loadInvestPool();});
   });
@@ -141,7 +141,7 @@ async function doSpinDaily() {
       document.getElementById('dailySpinResult').style.color='var(--accent)';
       document.getElementById('dailySpinStatus').textContent='Приходь завтра!';
       if(!server) {
-        db.ref('users/'+currentUser+'/balance').set(firebase.database.ServerValue.increment(prize));
+        db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(prize));
         db.ref('users/'+currentUser+'/dailySpinDate').set(today);
         userData.balance+=prize; userData.dailySpinDate=today; updateUI();
       }
@@ -241,7 +241,7 @@ const _origAddWager=window.addWager;
 if(typeof addWager==='function') {
   window.addWager=function(amt){
     _origAddWager && _origAddWager(amt);
-    db.ref('jackpot/amount').set(firebase.database.ServerValue.increment(Math.floor(amt*0.001)));
+    db.ref('jackpot/amount').set(SlotDB.inc(Math.floor(amt*0.001)));
   };
 }
 
@@ -405,11 +405,9 @@ function toggleFocusMode(on) {
 function applyDynamicBg(on) {
   if(!on) { document.body.style.background=''; return; }
   const h=new Date().getHours();
-  let bg='';
-  if(h>=5&&h<9)   bg='linear-gradient(180deg,#1a0a00 0%,#050505 100%)'; // Ранок
-  else if(h>=9&&h<17)  bg='linear-gradient(180deg,#050510 0%,#050505 100%)'; // День
-  else if(h>=17&&h<21) bg='linear-gradient(180deg,#1a0505 0%,#050505 100%)'; // Вечір
-  else               bg='linear-gradient(180deg,#000005 0%,#050505 100%)'; // Ніч
+  // Відтінок поверх фону теми: у світлій темі тло лишається світлим, текст — читабельним.
+  const tone = h>=5&&h<9 ? '--accent' : h>=9&&h<17 ? '--info' : h>=17&&h<21 ? '--neg' : '--special'; // ранок, день, вечір, ніч
+  const bg='linear-gradient(180deg, color-mix(in srgb, var('+tone+') 9%, var(--bg)) 0%, var(--bg) 100%)';
   document.body.style.background=bg;
 }
 
@@ -455,6 +453,7 @@ Object.assign(GAME_HELP, {
   eights: { title:'🃏 Вісімка', rules:`<b>2–4 гравці, колода 52 карти.</b> На двох — по 7 карт, на 3–4 — по 5.<br><br><b>Хід:</b> клади карту тієї ж масті або того ж значення, що й верхня.<br>8 — будь-коли, обираєш нову масть.<br>2 — наступний бере 2 карти й пропускає хід.<br>Туз — наступний пропускає хід.<br><br>Нема чим ходити — бери карту; підійшла — можна зіграти, ні — «Пас».<br><br><b>Перемога:</b> хто перший скинув усі карти, забирає банк (мінус 5%). На хід 25 с; тричі не встиг — поразка.` },
   durak: { title:'🃏 Дурень онлайн', rules:`<b>Підкидний на 2–4 гравців, 36 карт</b>, козир — остання карта колоди. Першим ходить той, у кого найменший козир.<br><br><b>Відбій:</b> атакуючий кладе карту; підкидати можуть усі, крім того, хто відбивається, — карти тих рангів, що вже на столі (не більше 6 і не більше, ніж карт у захисника).<br>Відбився — «Бито», і він ходить наступним; не можеш — «Взяти».<br><br>Добір до 6 карт після кожного відбою. Хто без карт, коли колода скінчилась, — вийшов. Останній із картами — <b>дурень</b>; банк ділять усі інші (мінус 5%).` },
   fourrow: { title:'Чотири в ряд', rules:`<b>Сітка 7×6.</b> По черзі кидаєш фішку в колонку — вона падає на найнижчу вільну клітинку.<br><br>Хто першим склав <b>чотири свої фішки підряд</b> (по горизонталі, вертикалі чи діагоналі), забирає банк (мінус 5%). Сітка заповнена без лінії — нічия, ставки повертаються.<br><br>На хід 30 с: не встиг — сервер кине фішку сам; тричі підряд — поразка. Гра рейтингова: впливає на твою лігу.` },
+  snowballs: { title:'❄️ Сніжки', rules:`<b>2–6 гравців, у кожного 3 життя.</b><br><br><b>Раунд (10 с):</b> усі одночасно обирають, за чим сховатись і куди кинути сніжку. У власне сховище кидати не можна.<br><br><b>Влучання:</b> хто сховався там, куди прилетіла чужа сніжка, втрачає одне життя, скільки б сніжок не було.<br><br>Удвох грають чотири сховища, втрьох п’ять, далі шість. Кожні три раунди одне сховище тане.<br><br>Не встиг обрати — сервер обере навмання; тричі підряд — вибуваєш.<br><br><b>Перемога:</b> останній на ногах забирає банк (мінус 5%). Останніх вибило разом — банк порівну; якщо порівну встояли геть усі, ставки повертаються.` },
   ludo: { title:'🎲 Лудо', rules:`<b>2–4 гравці, по 4 фішки.</b> Кубик кидає сервер.<br><br>Вийти з бази можна лише на 6. Шістка дає ще один кидок. Став фішку на клітинку з чужою — та повертається на базу (крім клітинок-стартів і зірочок).<br><br>До фінішу — точним кидком. Хто першим завів усі 4 фішки, забирає банк (мінус 5%). На хід 20 с; тричі не встиг — поразка.` },
   holdem: { title:'♠️ Покер Texas Hold\'em', rules:`<b>2–6 гравців.</b> Ставка — бай-ін, на столі в кожного 1000 фішок. Сліпі 10/20, ростуть у 1,5 раза кожні 5 роздач.<br><br><b>Роздача:</b> 2 закриті карти тобі, 5 спільних на столі (флоп 3, терн 1, рівер 1). Кола ставок: фолд, чек, колл, рейз (не менше за попередній), олин.<br><br><b>Комбінації</b> від старшої: стрит-флеш, каре, фул-хаус, флеш, стрит, сет, дві пари, пара, старша карта. Найкращі 5 із 7 карт.<br><br><b>Кінець гри:</b> коли всі фішки в одного або після 30 роздач. Банк столу ділиться пропорційно фішкам (мінус 5%). На дію 25 с: не встиг — чек або фолд; тричі поспіль — поразка.` },
   cardwar: { title:'⚔️ Card War', rules:`<b>Мета:</b> Твоя карта проти карти дилера — вища виграє.<br><br><b>Виплати:</b><br>Твоя > Дилер → x2<br>Нічия → повернення ставки<br>Твоя < Дилер → програш<br><br><b>Ранги:</b> 2(низька) ... A(висока)` },
