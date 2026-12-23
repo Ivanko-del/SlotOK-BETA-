@@ -45,9 +45,10 @@ alter table rt.config enable row level security;
 alter table rt.ticks enable row level security;
 
 -- ── канали сповіщень ──
--- Вузли, на які підписуються цілком (стрічки, чати, черги заявок).
+-- Вузли, на які підписуються цілком (чати, черги заявок). win_feed тут немає
+-- навмисно: у ньому пише кожен виграш, тож браузер його просто опитує.
 create or replace function rt.is_root(p_top text) returns boolean language sql immutable set search_path = '' as $$
-  select p_top = any (array['win_feed','global_chat','lobby_chat','online','announcement',
+  select p_top = any (array['global_chat','lobby_chat','online','announcement',
     'support_chats','deposit_requests','withdraw_requests','password_reset_requests','feedback']);
 $$;
 -- Канал, який слухає підписник шляху: верхній вузол або «вузол/ключ».
@@ -93,7 +94,7 @@ begin
   end loop;
 end $$;
 
--- p_reqs: [{ p: шлях, m: tree|exists|keys|by, c: поле, t: true — віддати канал }]
+-- p_reqs: [{ p: шлях, m: tree|ver|exists|keys|by, c: поле, t: true — віддати канал }]
 create or replace function public.rt_read(p_reqs jsonb) returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare
   q jsonb; p text; m text; d jsonb; e text; out jsonb := '[]';
@@ -107,6 +108,8 @@ begin
         where n.path = p or (n.path >= p || '/' and n.path < p || '0');
     elsif m = 'exists' then
       e := rt.etag(p, 'exists');
+    elsif m = 'ver' then
+      e := rt.etag(p, 'tree');
     elsif m = 'keys' then
       select coalesce(jsonb_agg(distinct k), '[]') into d from rt.keys(p) k;
     elsif m = 'by' then
@@ -123,10 +126,11 @@ end $$;
 -- ── запис ──
 -- p_sets: [{ p: шлях, r: [[хвіст, значення], …] }] — замінити вузол цілком
 -- (порожнє r — видалити). Значення-об'єкт {".sv": …} — час або приріст.
-create or replace function rt.apply(p_sets jsonb, p_ver bigint) returns void language plpgsql set search_path = '' as $$
+-- Повертає [[шлях, значення], …] лише для серверних значень (час, приріст).
+create or replace function rt.apply(p_sets jsonb, p_ver bigint) returns jsonb language plpgsql set search_path = '' as $$
 declare
-  s jsonb; p text; rows jsonb; parts text[]; anc text[]; i int; top text; b record;
-  changed jsonb := '[]';
+  s jsonb; p text; rows jsonb; parts text[]; anc text[]; i int; b record;
+  changed jsonb := '[]'; solved jsonb := '[]';
 begin
   for s in select * from jsonb_array_elements(p_sets) loop
     p := s->>'p';
@@ -137,8 +141,10 @@ begin
           when r->1->'.sv' = '"timestamp"' then to_jsonb(floor(extract(epoch from clock_timestamp()) * 1000))
           else to_jsonb(coalesce((select case when jsonb_typeof(n.val) = 'number' then (n.val #>> '{}')::numeric end
                  from rt.nodes n where n.path = case when r->>0 = '' then p else p || '/' || (r->>0) end), 0)
-               + (r->1->'.sv'->>'increment')::numeric) end)), '[]')
-      into rows from jsonb_array_elements(coalesce(s->'r', '[]')) r;
+               + (r->1->'.sv'->>'increment')::numeric) end)), '[]'),
+        solved || coalesce(jsonb_agg(case when r->>0 = '' then p else p || '/' || (r->>0) end)
+          filter (where jsonb_typeof(r->1) = 'object'), '[]')
+      into rows, solved from jsonb_array_elements(coalesce(s->'r', '[]')) r;
 
     delete from rt.nodes where path = p or (path >= p || '/' and path < p || '0');
     if jsonb_array_length(rows) > 0 then
@@ -167,12 +173,14 @@ begin
       raise warning 'rt.apply: realtime.send: %', sqlerrm; -- сповіщення не має зривати запис
     end;
   end loop;
+  return (select coalesce(jsonb_agg(jsonb_build_array(n.path, n.val)), '[]') from rt.nodes n
+    where jsonb_array_length(solved) > 0 and n.path in (select jsonb_array_elements_text(solved)));
 end $$;
 
 -- p_checks: [{ p, m, e }] — стан, на підставі якого сервер вирішив писати.
 -- Хоч щось змінилось — нічого не пишемо, сервер перечитає й спробує ще раз.
 create or replace function public.rt_commit(p_checks jsonb, p_sets jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
-declare c jsonb; v bigint;
+declare c jsonb; v bigint; x jsonb;
 begin
   perform pg_advisory_xact_lock(727001);
   for c in select * from jsonb_array_elements(coalesce(p_checks, '[]')) loop
@@ -181,8 +189,8 @@ begin
     end if;
   end loop;
   v := nextval('rt.ver');
-  perform rt.apply(p_sets, v);
-  return jsonb_build_object('ok', true, 'v', v);
+  x := rt.apply(p_sets, v);
+  return jsonb_build_object('ok', true, 'v', v, 'x', x);
 end $$;
 
 -- ── присутність: що зробити, коли гравець зник ──
@@ -230,7 +238,7 @@ create or replace function rt.prune() returns integer language plpgsql set searc
 declare r record; edge bigint; n int; total int := 0;
 begin
   insert into rt.ticks (ver) select last_value from rt.ver on conflict do nothing;
-  for r in select * from (values ('game_rounds', interval '2 days'), ('notify_rate', interval '1 day'),
+  for r in select * from (values ('game_rounds', interval '2 days'), ('notify_rate', interval '1 day'), ('op_seen', interval '1 day'),
     ('live_paid', interval '7 days'), ('win_feed', interval '30 days')) t(top, keep) loop
     select max(ver) into edge from rt.ticks where at < now() - r.keep;
     continue when edge is null;

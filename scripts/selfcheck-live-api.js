@@ -6,56 +6,20 @@
 const assert = require("assert");
 const crypto = require("crypto");
 
-const { privateKey: saKey } = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
-const { privateKey: gKey, publicKey: gPub } = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
-process.env.FIREBASE_SERVICE_ACCOUNT_KEY = JSON.stringify({ project_id: "nye-slotok", client_email: "svc@x", private_key: saKey.export({ type: "pkcs8", format: "pem" }) });
-
-let tree = {};
-const strip = (v) => JSON.parse(JSON.stringify(v, (k, x) => (x === null || (Array.isArray(x) && x.length === 0) ? undefined : x)) ?? "null");
-const getPath = (p) => p.split("/").filter(Boolean).reduce((n, k) => (n == null ? null : n[k]), tree) ?? null;
-function setPath(p, value) {
-  const parts = p.split("/").filter(Boolean);
-  const last = parts.pop();
-  const parent = parts.reduce((n, k) => (n[k] ??= {}), tree);
-  const v = strip(value);
-  if (v === null || v === undefined) delete parent[last]; else parent[last] = v;
-}
-global.fetch = async (url, opts = {}) => {
-  if (url.startsWith("https://oauth2.googleapis.com")) return { ok: true, json: async () => ({ access_token: "t", expires_in: 3600 }) };
-  const p = decodeURIComponent(new URL(url).pathname.replace(/\.json$/, ""));
-  const method = opts.method || "GET";
-  const etag = JSON.stringify(getPath(p));
-  if (method === "GET") return { ok: true, status: 200, headers: { get: () => etag }, json: async () => JSON.parse(JSON.stringify(getPath(p))) };
-  if (method === "PUT") {
-    const im = (opts.headers || {})["if-match"];
-    if (im !== undefined && im !== JSON.stringify(getPath(p))) return { ok: false, status: 412, text: async () => "" };
-    setPath(p, JSON.parse(opts.body));
-    return { ok: true, status: 200, json: async () => getPath(p) };
-  }
-  if (method === "PATCH") {
-    for (const [k, v] of Object.entries(JSON.parse(opts.body))) setPath(`${p}/${k}`, v);
-    return { ok: true, status: 200, json: async () => getPath(p) };
-  }
-  throw new Error("unexpected " + method);
-};
-require("../lib/id-token")._setCertsForTests({ k: gPub.export({ type: "spki", format: "pem" }) });
+const { installMemDb, authFor } = require("./_memdb");
+const box = {};
+installMemDb(box);
 const live = require("../lib/live");
 const handler = require("../api/live.js");
 
-const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
-function tok(uid) {
-  const now = Math.floor(Date.now() / 1000);
-  const h = b64({ alg: "RS256", kid: "k" }), pl = b64({ sub: uid, aud: "nye-slotok", iss: "https://securetoken.google.com/nye-slotok", iat: now, auth_time: now, exp: now + 600 });
-  return `${h}.${pl}.${crypto.sign("RSA-SHA256", Buffer.from(`${h}.${pl}`), gKey).toString("base64url")}`;
-}
 const call = (uid, body) => new Promise((resolve) => {
   const res = { statusCode: 200, status(c) { this.statusCode = c; return this; }, json(d) { resolve({ status: this.statusCode, data: d }); }, end() { resolve({ status: this.statusCode, data: null }); } };
-  handler({ method: "POST", headers: { authorization: "Bearer " + tok(uid) }, body }, res);
+  handler({ method: "POST", headers: authFor(uid), body }, res);
 });
-const bal = (u) => tree.users[u].balance;
+const bal = (u) => box.tree.users[u].balance;
 
 (async () => {
-  tree = { users: { ann: { balance: 100000 }, ben: { balance: 100000 } } };
+  box.tree = { users: { ann: { balance: 100000 }, ben: { balance: 100000 } } };
 
   // ── Колесо фортуни: склад і RTP ──
   const counts = {};
@@ -96,7 +60,7 @@ const bal = (u) => tree.users[u].balance;
   assert.strictEqual(done[0].win, Math.floor(1200 * mult));
   assert.strictEqual(bal("ann"), 100000 - 1700 + Math.floor(1200 * mult), "виграш лише на сектор, що випав");
   assert.deepStrictEqual(await live.settleMine("ann", (n + 1) * P + 20), [], "вдруге не платить");
-  tree.live_open = { ann: { [`w5_${n}`]: (n + 1) * P } }; // навіть якщо відкритий запис повернувся
+  box.tree.live_open = { ann: { [`w5_${n}`]: (n + 1) * P } }; // навіть якщо відкритий запис повернувся
   await live.settleMine("ann", (n + 1) * P + 30);
   assert.strictEqual(bal("ann"), 100000 - 1700 + Math.floor(1200 * mult), "live_paid не дає заплатити двічі");
 
@@ -158,7 +122,7 @@ const bal = (u) => tree.users[u].balance;
   if (r.data.crash.point === null) assert.strictEqual(r.data.crash.seed, null);
   r = await call("ann", { action: "wheelBet", game: "w10", choice: "a", amount: 5 });
   assert.strictEqual(r.status, 400, "мінімальна ставка");
-  tree.users.ben.balance = 50;
+  box.tree.users.ben.balance = 50;
   r = await call("ben", { action: "wheelBet", game: "w10", choice: "a", amount: 100 });
   assert.ok(r.status === 402 || r.status === 409);
 

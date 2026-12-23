@@ -1,7 +1,7 @@
 // ============================================================
 // SlotOK — серверна гра «одним запитом» (Vercel Serverless Function)
 //
-// POST /api/play  Authorization: Bearer <Firebase ID token>
+// POST /api/play  Authorization: Bearer <сесія>
 //   { game: "dice"|"limbo", bet, params, id }
 //
 // Сервер сам: перевіряє, хто гравець (ID token), кидає випадкове число
@@ -13,12 +13,11 @@
 // вже збережений результат з game_rounds/<нік>/<id>. Це і є журнал раундів:
 // у браузера туди немає доступу ні на читання, ні на запис.
 //
-// 503 { error: "not_configured" } без FIREBASE_SERVICE_ACCOUNT_KEY — тоді
-// застосунок грає по-старому, в браузері.
+// 503 { error: "not_configured" } без SUPABASE_SECRET_KEY.
 // ============================================================
 
 const crypto = require("crypto");
-const { dbGet, dbSet, dbUpdate, dbIncrement, dbTransaction } = require("../lib/firebase");
+const { configured, dbGet, dbSet, dbUpdate, dbIncrement, dbTransaction } = require("../lib/db");
 const SHOP = require("../shared/shop");
 
 // Фріспін: freeSlots > 0 → −1. Спін бонус-раунду: spinsLeft > 0 → −1.
@@ -50,8 +49,7 @@ async function spendSlotsSpin(nick, mode) {
   });
   return t.committed ? { ok: true, bet: s.bet, mult: s.mult, spinsLeft: s.spinsLeft - 1 } : { ok: false };
 }
-const { getServiceAccount } = require("../lib/google-auth");
-const { verifyIdToken } = require("../lib/id-token");
+const { verifySession, bearer } = require("../lib/session");
 const { GAMES, parseBet } = require("../lib/games");
 const { safeRecordWager } = require("../lib/progress");
 
@@ -77,12 +75,11 @@ function fail(res, status, error, message, extra) {
 
 module.exports = async (req, res) => {
   if (req.method !== "POST") return res.status(405).end();
-  if (!getServiceAccount()) return fail(res, 503, "not_configured", "Серверні ігри ще не налаштовані");
+  if (!configured()) return fail(res, 503, "not_configured", "Серверні ігри ще не налаштовані");
 
   let nick;
   try {
-    const auth = String((req.headers || {}).authorization || "");
-    nick = await verifyIdToken(auth.replace(/^Bearer\s+/i, ""));
+    nick = verifySession(bearer(req));
   } catch (e) {
     if (e.code === "bad_token") return fail(res, 401, "unauthorized", "Сесія застаріла — увійди ще раз");
     console.error("play: token check failed", e);

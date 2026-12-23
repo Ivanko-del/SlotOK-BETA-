@@ -9,68 +9,30 @@
 const assert = require("assert");
 const crypto = require("crypto");
 
-const { privateKey: saKey } = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
-const { privateKey: gKey, publicKey: gPub } = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
-process.env.FIREBASE_SERVICE_ACCOUNT_KEY = JSON.stringify({ project_id: "nye-slotok", client_email: "svc@x", private_key: saKey.export({ type: "pkcs8", format: "pem" }) });
-
-let tree = {};
-const strip = (v) => JSON.parse(JSON.stringify(v, (k, x) => (x === null || (Array.isArray(x) && x.length === 0) ? undefined : x)) ?? "null");
-const getPath = (p) => p.split("/").filter(Boolean).reduce((n, k) => (n == null ? null : n[k]), tree) ?? null;
-function setPath(p, value) {
-  const parts = p.split("/").filter(Boolean);
-  const last = parts.pop();
-  const parent = parts.reduce((n, k) => (n[k] ??= {}), tree);
-  const v = strip(value);
-  if (v === null || v === undefined) delete parent[last]; else parent[last] = v;
-}
-let delay = 0;
-global.fetch = async (url, opts = {}) => {
-  if (url.startsWith("https://oauth2.googleapis.com")) return { ok: true, json: async () => ({ access_token: "t", expires_in: 3600 }) };
-  const p = decodeURIComponent(new URL(url).pathname.replace(/\.json$/, ""));
-  const method = opts.method || "GET";
-  if (delay) await new Promise((r) => setTimeout(r, delay * Math.random()));
-  const etag = JSON.stringify(getPath(p));
-  if (method === "GET") return { ok: true, status: 200, headers: { get: () => etag }, json: async () => JSON.parse(JSON.stringify(getPath(p))) };
-  if (method === "PUT") {
-    const im = (opts.headers || {})["if-match"];
-    if (im !== undefined && im !== JSON.stringify(getPath(p))) return { ok: false, status: 412, text: async () => "" };
-    setPath(p, JSON.parse(opts.body));
-    return { ok: true, status: 200, json: async () => getPath(p) };
-  }
-  if (method === "PATCH") {
-    for (const [k, v] of Object.entries(JSON.parse(opts.body))) setPath(`${p}/${k}`, v);
-    return { ok: true, status: 200, json: async () => getPath(p) };
-  }
-  throw new Error("unexpected " + method);
-};
-require("../lib/id-token")._setCertsForTests({ k: gPub.export({ type: "spki", format: "pem" }) });
+const { installMemDb, authFor } = require("./_memdb");
+const box = {};
+installMemDb(box);
 require("../lib/player")._resetRateLimitForTests();
 const handler = require("../api/room.js");
 const { ROOM_GAMES } = require("../lib/room-games");
 
-const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
-function tok(uid) {
-  const now = Math.floor(Date.now() / 1000);
-  const h = b64({ alg: "RS256", kid: "k" }), pl = b64({ sub: uid, aud: "nye-slotok", iss: "https://securetoken.google.com/nye-slotok", iat: now, auth_time: now, exp: now + 600 });
-  return `${h}.${pl}.${crypto.sign("RSA-SHA256", Buffer.from(`${h}.${pl}`), gKey).toString("base64url")}`;
-}
 const resetRate = require("../lib/player")._resetRateLimitForTests;
 let calls = 0;
 const call = (uid, body) => new Promise((resolve) => {
   if (++calls % 40 === 0) resetRate();
   const res = { statusCode: 200, status(c) { this.statusCode = c; return this; }, json(d) { resolve({ status: this.statusCode, data: d }); }, end() { resolve({ status: this.statusCode, data: null }); } };
-  handler({ method: "POST", headers: { authorization: "Bearer " + tok(uid) }, body }, res);
+  handler({ method: "POST", headers: authFor(uid), body }, res);
 });
-const bal = (u) => tree.users[u].balance;
-const full = (id) => JSON.parse(tree.room_state[id].j);
-const pubOf = (game, id) => tree.rooms[game][id];
-const privOf = (id, nick) => tree.room_private && tree.room_private[id] && tree.room_private[id][nick];
-const total = () => Object.values(tree.users).reduce((a, u) => a + u.balance, 0);
+const bal = (u) => box.tree.users[u].balance;
+const full = (id) => JSON.parse(box.tree.room_state[id].j);
+const pubOf = (game, id) => box.tree.rooms[game][id];
+const privOf = (id, nick) => box.tree.room_private && box.tree.room_private[id] && box.tree.room_private[id][nick];
+const total = () => Object.values(box.tree.users).reduce((a, u) => a + u.balance, 0);
 const rng = { int: (a, b) => crypto.randomInt(a, b) };
 
 (async () => {
   const names = ["ann", "ben", "cid", "dan", "eve"];
-  tree = { users: Object.fromEntries(names.map((n) => [n, { balance: 10000 }])) };
+  box.tree = { users: Object.fromEntries(names.map((n) => [n, { balance: 10000 }])) };
 
   // ── Coinflip: сервер кидає монету при вході суперника ──
   for (const g of ["constructor", "__proto__"]) {
@@ -94,13 +56,13 @@ const rng = { int: (a, b) => crypto.randomInt(a, b) };
   assert.strictEqual((await call("cid", { action: "join", id: cf })).status, 409, "у завершену кімнату не зайти");
 
   // ── Одночасний вхід трьох у кімнату на двох: зайде один, решті повернуть ──
-  tree.users.cid.balance = tree.users.dan.balance = tree.users.eve.balance = 10000;
+  box.tree.users.cid.balance = box.tree.users.dan.balance = box.tree.users.eve.balance = 10000;
   const before = total();
   r = await call("ann", { action: "create", game: "coinflip", bet: 500, opts: { side: "tails" } });
   const race = r.data.id;
-  delay = 15;
+  box.delay = 15;
   const joins = await Promise.all(["cid", "dan", "eve"].map((n) => call(n, { action: "join", id: race })));
-  delay = 0;
+  box.delay = 0;
   assert.strictEqual(joins.filter((x) => x.status === 200).length, 1, "зайшов рівно один");
   assert.strictEqual(total(), before - 50, "зайві входи повернуто, комісія лише з одного банку");
 
@@ -133,7 +95,7 @@ const rng = { int: (a, b) => crypto.randomInt(a, b) };
   await call("ben", { action: "join", id });
   await call("ben", { action: "act", id, move: { m: "paper" } });
   assert.strictEqual((await call("ann", { action: "tick", id })).data.status, "playing", "до дедлайну таймер нічого не робить");
-  const st = JSON.parse(tree.room_state[id].j); st.state.until = Date.now() - 1; tree.room_state[id].j = JSON.stringify(st);
+  const st = JSON.parse(box.tree.room_state[id].j); st.state.until = Date.now() - 1; box.tree.room_state[id].j = JSON.stringify(st);
   r = await call("cid", { action: "tick", id });
   assert.strictEqual(r.data.status, "finished");
   assert.deepStrictEqual(r.data.result.winners, ["ben"], "не встиг — програв");
@@ -242,7 +204,7 @@ const rng = { int: (a, b) => crypto.randomInt(a, b) };
     const x = full(id);
     if (x.status !== "playing") break;
     x.state.until = Date.now() - 1;
-    tree.room_state[id].j = JSON.stringify(x);
+    box.tree.room_state[id].j = JSON.stringify(x);
     await call("cid", { action: "tick", id });
   }
   s = full(id);
@@ -258,7 +220,7 @@ const rng = { int: (a, b) => crypto.randomInt(a, b) };
   r = await call("dan", { action: "create", game: "rps", bet: 700 });
   id = r.data.id;
   const d0 = bal("dan");
-  const w = full(id); w.created = Date.now() - rooms.WAIT_MS - 1000; tree.room_state[id].j = JSON.stringify(w);
+  const w = full(id); w.created = Date.now() - rooms.WAIT_MS - 1000; box.tree.room_state[id].j = JSON.stringify(w);
   await call("eve", { action: "tick", id });
   assert.strictEqual(bal("dan"), d0 + 700, "скасовано й повернено");
   await call("eve", { action: "tick", id });
@@ -270,13 +232,13 @@ const rng = { int: (a, b) => crypto.randomInt(a, b) };
   assert.ok(mineList.some((x) => x.id === r.data.id));
   assert.strictEqual((await call("eve", { action: "create", game: "nope", bet: 100 })).status, 400);
   assert.strictEqual((await call("eve", { action: "create", game: "rps", bet: 5 })).status, 400, "мінімальна ставка");
-  tree.users.eve.balance = 50;
+  box.tree.users.eve.balance = 50;
   assert.strictEqual((await call("eve", { action: "create", game: "rps", bet: 100 })).status, 402, "без грошей не створити");
 
   // ── Масові ігри: швидкий вхід, старт за таймером лобі ──
   const ROOMS = require("../lib/rooms");
-  const setState = (id, fn) => { const x = full(id); fn(x); tree.room_state[id].j = JSON.stringify(x); };
-  ["ann", "ben", "cid", "dan"].forEach((n) => { tree.users[n].balance = 10000; });
+  const setState = (id, fn) => { const x = full(id); fn(x); box.tree.room_state[id].j = JSON.stringify(x); };
+  ["ann", "ben", "cid", "dan"].forEach((n) => { box.tree.users[n].balance = 10000; });
   let q1 = await call("ann", { action: "quick", game: "bingo", bet: 100 });
   assert.strictEqual(q1.status, 200, JSON.stringify(q1.data));
   const bingoId = q1.data.id;
@@ -309,7 +271,7 @@ const rng = { int: (a, b) => crypto.randomInt(a, b) };
   assert.strictEqual(bal("dan"), d1 + 500, "сам за столом — ставку повернено");
 
   // ── Королівська битва ──
-  ["ann", "ben", "cid", "dan"].forEach((n) => { tree.users[n].balance = 10000; });
+  ["ann", "ben", "cid", "dan"].forEach((n) => { box.tree.users[n].balance = 10000; });
   q1 = await call("ann", { action: "quick", game: "royale", bet: 200 });
   const roy = q1.data.id;
   for (const n of ["ben", "cid", "dan"]) await call(n, { action: "quick", game: "royale", bet: 200 });
@@ -327,7 +289,7 @@ const rng = { int: (a, b) => crypto.randomInt(a, b) };
   assert.ok(fr.result.winners.length >= 1);
 
   // ── Вікторина ──
-  ["ann", "ben"].forEach((n) => { tree.users[n].balance = 10000; });
+  ["ann", "ben"].forEach((n) => { box.tree.users[n].balance = 10000; });
   q1 = await call("ann", { action: "quick", game: "quizbattle", bet: 300 });
   const qb = q1.data.id;
   await call("ben", { action: "quick", game: "quizbattle", bet: 300 });
@@ -376,7 +338,7 @@ const rng = { int: (a, b) => crypto.randomInt(a, b) };
     },
   };
   for (const game of ["eights", "durak", "ludo"]) {
-    ["ann", "ben", "cid", "dan"].forEach((n) => { tree.users[n].balance = 10000; });
+    ["ann", "ben", "cid", "dan"].forEach((n) => { box.tree.users[n].balance = 10000; });
     r = await call("ann", { action: "create", game, bet: 400, size: 4 });
     const tid = r.data.id;
     await call("ben", { action: "join", id: tid });
@@ -416,7 +378,7 @@ const rng = { int: (a, b) => crypto.randomInt(a, b) };
   assert.deepStrictEqual(sp.won, [300, 800, 0], "олин на 100 бере лише головний банк, побічний — другому");
 
   // ── Покер: кишенькові карти приховані, повна гра через API ──
-  ["ann", "ben", "cid", "dan"].forEach((n) => { tree.users[n].balance = 10000; });
+  ["ann", "ben", "cid", "dan"].forEach((n) => { box.tree.users[n].balance = 10000; });
   r = await call("ann", { action: "create", game: "holdem", bet: 500, size: 6 });
   const pk = r.data.id;
   await call("ben", { action: "join", id: pk });

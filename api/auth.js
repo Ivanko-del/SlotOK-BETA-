@@ -1,40 +1,40 @@
 // ============================================================
 // SlotOK — server-side sign-in (Vercel Serverless Function)
 //
-// Until now "being logged in" meant localStorage.slotok_user = <nick>:
-// the browser downloaded the password hash, compared it itself, and anyone
-// could skip all that by typing another nick into localStorage — including
-// the owner's. This endpoint moves the password check to the server and
-// hands back a Firebase Auth custom token (uid = nick). After
-// signInWithCustomToken() the database rules see auth.uid, which is what
-// database.rules.json builds on.
+// The password is checked here, on the server; the browser gets back a signed
+// session token (lib/session.js) and sends it with every api/* call. The
+// database rules see the nick from that token as auth.uid.
 //
 // GET                         → { serverAuth: bool }
 // POST { action: "login",    nick, password }
 // POST { action: "register", nick, password, birthDate ("YYYY-MM-DD"), termsAccepted: true, termsVersion, parentConsent (якщо <18), email?, promo?, secQ, secA, ref? }
 // POST { action: "reset",    nick, answer, newPassword }      (security question)
-// POST { action: "change-password", nick, password, newPassword }
+// POST { action: "change-password", nick, password, newPassword }   → { ok, token }
+// POST { action: "refresh" }  + Authorization: Bearer <сесія>      → { token, nick }
 // POST { action: "set-security", nick, password, question, answer }
 // POST { action: "nick-check",    nick }   → { free: bool }    (крок 1 реєстрації, до входу)
 // POST { action: "reset-info",    nick }   → { question | null }  (до входу: яке питання показати)
 // POST { action: "reset-request", nick }   → { ok, id }  (заявка адміну, якщо відповідь забуто)
-// POST { action: "admin-reset",   id }     + Authorization: Bearer <ID token адміна>
+// POST { action: "admin-reset",   id }     + Authorization: Bearer <сесія адміна>
 //                                          → { ok, user }  (тимчасовий пароль іде гравцю в ПП)
 //
 // Success → 200 { token, nick }   (reset/change-password → 200 { ok: true })
 // Errors  → 4xx { error: <code>, message: <Ukrainian text for the player> }
-// 503 { error: "not_configured" } when FIREBASE_SERVICE_ACCOUNT_KEY is not
-// set — the app then falls back to its old client-side login.
+// 503 { error: "not_configured" } when SUPABASE_SECRET_KEY is not set.
+//
+// Нік власника сайту (OWNER) зареєструвати може лише той, хто знає пароль з
+// OWNER_PASSWORD (Vercel → Environment Variables): база створена з нуля, і
+// інакше адмінку отримав би перший, хто встигне взяти цей нік.
 // ============================================================
 
-const { dbGet, dbUpdate, dbPush, dbIncrement, dbTransaction, dbDelete } = require("../lib/firebase");
-const { createCustomToken, getServiceAccount } = require("../lib/google-auth");
+const crypto = require("crypto");
+const { configured, dbGet, dbUpdate, dbPush, dbIncrement, dbTransaction, dbDelete } = require("../lib/db");
+const { createSession, verifySession, sessionClaims, bearer } = require("../lib/session");
 const { allow } = require("../lib/rate-limit");
-const { getSecret, setSecrets, migrateSecrets } = require("../lib/secrets");
+const { getSecret, setSecrets } = require("../lib/secrets");
 const { setPrivate } = require("../lib/private-profile");
 const SlotOKPassword = require("../password.js");
 const { MIN_AGE, ageFromBirthDate } = require("../shared/age.js");
-const { verifyIdToken } = require("../lib/id-token");
 const { createResetRequest, approveResetRequest, tempPasswordText } = require("../lib/password-reset");
 
 const OWNER = "theivankoo";
@@ -78,15 +78,15 @@ async function throttle(req, action, nick) {
 async function login(req, res, body) {
   const nick = str(body.nick, 40);
   const password = str(body.password, MAX_PASSWORD);
-  // Old accounts may predate NICK_RE, so any valid RTDB key is accepted here.
   if (!nick || !password || !/^[^.#$[\]/\x00-\x1f]{1,40}$/.test(nick)) {
     return fail(res, 400, "bad_request", "Введіть нікнейм і пароль");
   }
   if (!(await throttle(req, "login", nick))) {
     return fail(res, 429, "rate_limited", "Забагато спроб входу. Зачекай 10 хвилин.");
   }
-  const [pass, banned, banReason, isAdmin, maintenance] = await Promise.all([
+  const [pass, sv, banned, banReason, isAdmin, maintenance] = await Promise.all([
     getSecret(nick, "pass"),
+    getSecret(nick, "sv"),
     dbGet(`users/${nick}/banned`),
     dbGet(`users/${nick}/banReason`),
     dbGet(`users/${nick}/isAdmin`),
@@ -97,15 +97,35 @@ async function login(req, res, body) {
 
   const check = await SlotOKPassword.verify(password, pass);
   if (!check.ok) return fail(res, 401, "wrong_password", "Невірний пароль");
-  // Хеш їде з публічного users/<нік> у закритий user_secrets/<нік>.
-  if (check.needsUpgrade) await setSecrets(nick, { pass: await SlotOKPassword.hash(password) });
-  await migrateSecrets(nick);
+  if (check.needsUpgrade) await setSecrets(nick, { pass: await SlotOKPassword.hash(password), sv: sv || 0 });
 
   const admin = nick.toLowerCase() === OWNER || isAdmin === true;
   if (!admin && maintenance) {
     return fail(res, 403, "maintenance", "Сайт тимчасово на технічному обслуговуванні. Спробуй пізніше.");
   }
-  res.status(200).json({ token: createCustomToken(nick), nick });
+  res.status(200).json({ token: createSession(nick, sv), nick });
+}
+
+// Тихе продовження сесії: токен живе 2 години, вхід — 30 днів. Після зміни
+// пароля старі сесії не оновлюються (інша версія sv).
+async function refresh(req, res) {
+  let c;
+  try { c = sessionClaims(bearer(req)); }
+  catch (e) {
+    if (e.code === "bad_token") return fail(res, 401, "unauthorized", "Сесія застаріла — увійди ще раз");
+    throw e;
+  }
+  const [pass, sv] = await Promise.all([getSecret(c.nick, "pass"), getSecret(c.nick, "sv")]);
+  if (!pass || (sv || 0) !== c.version) return fail(res, 401, "unauthorized", "Сесія застаріла — увійди ще раз");
+  res.status(200).json({ token: createSession(c.nick, sv, c.since), nick: c.nick });
+}
+
+// Чи може ця людина взяти нік власника сайту (будь-яким регістром — ні).
+function ownerNickRefused(nick, password) {
+  if (nick.toLowerCase() !== OWNER) return false;
+  const want = process.env.OWNER_PASSWORD || "";
+  const h = (s) => crypto.createHash("sha256").update(s).digest();
+  return !(nick === OWNER && want && crypto.timingSafeEqual(h(want), h(password)));
 }
 
 async function register(req, res, body) {
@@ -133,6 +153,7 @@ async function register(req, res, body) {
   if (!(await throttle(req, "register", null))) {
     return fail(res, 429, "rate_limited", "Забагато реєстрацій з цієї мережі. Спробуй пізніше.");
   }
+  if (ownerNickRefused(nick, password)) return fail(res, 403, "nick_reserved", "Цей нікнейм зарезервовано за власником сайту");
 
   // Bonus rules mirror the old client-side authRegister().
   let bonus = 1000, spins = 10;
@@ -160,8 +181,9 @@ async function register(req, res, body) {
   // Create-if-absent: two simultaneous sign-ups for one nick can't both win.
   const { committed } = await dbTransaction(`users/${nick}`, (cur) => (cur ? undefined : newUser));
   if (!committed) return fail(res, 409, "nick_taken", `Нікнейм "${nick}" вже зайнятий`);
+  let sv;
   try {
-    await setSecrets(nick, {
+    sv = await setSecrets(nick, {
       pass: await SlotOKPassword.hash(password),
       securityAnswerHash: await SlotOKPassword.hash(secA.trim().toLowerCase()),
       birthDate, // не в публічному users/: вузол читають усі
@@ -178,7 +200,7 @@ async function register(req, res, body) {
     dbPush(`users/${nick}/history`, { text: "🎉 Реєстрація! Бонус: +" + bonus + "₴", date: now }),
     newUser.referredBy ? dbIncrement(`users/${newUser.referredBy}/referrals`, 1) : null,
   ]);
-  res.status(200).json({ token: createCustomToken(nick), nick, bonus, spins });
+  res.status(200).json({ token: createSession(nick, sv), nick, bonus, spins });
 }
 
 async function reset(req, res, body) {
@@ -197,7 +219,6 @@ async function reset(req, res, body) {
   const updates = { pass: await SlotOKPassword.hash(newPassword) };
   if (check.needsUpgrade) updates.securityAnswerHash = await SlotOKPassword.hash(answer.trim().toLowerCase());
   await setSecrets(nick, updates);
-  await migrateSecrets(nick);
   res.status(200).json({ ok: true });
 }
 
@@ -212,9 +233,8 @@ async function changePassword(req, res, body) {
   if (!pass || !(await SlotOKPassword.verify(password, pass)).ok) {
     return fail(res, 401, "wrong_password", "Поточний пароль невірний");
   }
-  await setSecrets(nick, { pass: await SlotOKPassword.hash(newPassword) });
-  await migrateSecrets(nick);
-  res.status(200).json({ ok: true });
+  const sv = await setSecrets(nick, { pass: await SlotOKPassword.hash(newPassword) });
+  res.status(200).json({ ok: true, token: createSession(nick, sv) });
 }
 
 // Нове контрольне питання/відповідь — лише з поточним паролем.
@@ -233,7 +253,6 @@ async function setSecurity(req, res, body) {
   }
   await setSecrets(nick, { securityAnswerHash: await SlotOKPassword.hash(answer.trim().toLowerCase()) });
   await dbPatchQuestion(nick, question);
-  await migrateSecrets(nick);
   res.status(200).json({ ok: true });
 }
 
@@ -275,11 +294,11 @@ async function resetRequest(req, res, body) {
   res.status(200).json({ ok: true, id });
 }
 
-// Скидання пароля з адмінки: хто адмін — з ID token, а не з тіла запиту.
+// Скидання пароля з адмінки: хто адмін — із сесії, а не з тіла запиту.
 async function adminReset(req, res, body) {
   let sender;
   try {
-    sender = await verifyIdToken(String((req.headers || {}).authorization || "").replace(/^Bearer\s+/i, ""));
+    sender = verifySession(bearer(req));
   } catch (e) {
     if (e.code === "bad_token") return fail(res, 401, "unauthorized", "Сесія застаріла — увійди ще раз");
     throw e;
@@ -296,14 +315,13 @@ async function adminReset(req, res, body) {
 }
 
 const ACTIONS = {
-  login, register, reset, "change-password": changePassword, "set-security": setSecurity,
+  login, refresh, register, reset, "change-password": changePassword, "set-security": setSecurity,
   "nick-check": nickCheck, "reset-info": resetInfo, "reset-request": resetRequest, "admin-reset": adminReset,
 };
 
 module.exports = async (req, res) => {
-  const configured = !!getServiceAccount();
   if (req.method === "GET") {
-    res.status(200).json({ serverAuth: configured });
+    res.status(200).json({ serverAuth: configured() });
     return;
   }
   if (req.method !== "POST") {
@@ -315,7 +333,7 @@ module.exports = async (req, res) => {
   if (origin && !/^https:\/\/slot-ok-beta(-[a-z0-9-]+)?\.vercel\.app$|^http:\/\/localhost(:\d+)?$/.test(origin)) {
     return fail(res, 403, "bad_origin", "Запит з чужого сайту відхилено");
   }
-  if (!configured) return fail(res, 503, "not_configured", "Серверний вхід ще не налаштований");
+  if (!configured()) return fail(res, 503, "not_configured", "Серверний вхід ще не налаштований");
 
   const body = req.body && typeof req.body === "object" ? req.body : {};
   // hasOwn: "constructor"/"__proto__" не мають давати «обробник» (запит завис би без відповіді)

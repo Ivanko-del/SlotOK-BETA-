@@ -6,57 +6,10 @@
 // серія росте, переривається пропуском і йде по 7-денній драбині;
 // невиконану місію не забрати; збій виплати знімає позначку.
 const assert = require("assert");
-const crypto = require("crypto");
 
-const { privateKey: saKey } = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
-const { privateKey: googleKey, publicKey: googlePub } = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
-process.env.FIREBASE_SERVICE_ACCOUNT_KEY = JSON.stringify({
-  project_id: "nye-slotok",
-  client_email: "svc@nye-slotok.iam.gserviceaccount.com",
-  private_key: saKey.export({ type: "pkcs8", format: "pem" }),
-});
-
-// ── база в пам'яті з ETag (як справжній REST RTDB) ──
-let tree = {};
-const getPath = (p) => p.split("/").filter(Boolean).reduce((n, k) => (n == null ? null : n[k]), tree) ?? null;
-function setPath(p, value) {
-  const parts = p.split("/").filter(Boolean);
-  const last = parts.pop();
-  const parent = parts.reduce((n, k) => (n[k] ??= {}), tree);
-  if (value === null) delete parent[last]; else parent[last] = value;
-}
-let pushSeq = 0;
-global.fetch = async (url, opts = {}) => {
-  if (url === "https://oauth2.googleapis.com/token") return { ok: true, json: async () => ({ access_token: "t", expires_in: 3600 }) };
-  const u = new URL(url);
-  const p = decodeURIComponent(u.pathname.replace(/\.json$/, ""));
-  const method = opts.method || "GET";
-  const etag = JSON.stringify(getPath(p));
-  // Невелика затримка на читанні — щоб паралельні запити справді перетинались.
-  if (method === "GET") {
-    await new Promise((r) => setTimeout(r, 1));
-    return { ok: true, status: 200, headers: { get: () => etag }, json: async () => getPath(p) };
-  }
-  if (method === "PUT") {
-    const ifMatch = (opts.headers || {})["if-match"];
-    if (ifMatch !== undefined && ifMatch !== JSON.stringify(getPath(p))) return { ok: false, status: 412, text: async () => "" };
-    setPath(p, JSON.parse(opts.body));
-    return { ok: true, status: 200, json: async () => getPath(p) };
-  }
-  if (method === "PATCH") {
-    for (const [k, v] of Object.entries(JSON.parse(opts.body))) setPath(`${p}/${k}`, v);
-    return { ok: true, status: 200, json: async () => getPath(p) };
-  }
-  if (method === "POST") {
-    const key = "k" + String(++pushSeq).padStart(6, "0");
-    setPath(`${p}/${key}`, JSON.parse(opts.body));
-    return { ok: true, status: 200, json: async () => ({ name: key }) };
-  }
-  throw new Error("unexpected " + method + " " + url);
-};
-
-const { _setCertsForTests } = require("../lib/id-token");
-_setCertsForTests({ kid1: googlePub.export({ type: "spki", format: "pem" }) });
+const { installMemDb, failWriteOnce, authFor } = require("./_memdb");
+const box = {};
+installMemDb(box);
 const reward = require("../api/reward.js");
 const play = require("../api/play.js");
 const R = require("../shared/rewards");
@@ -64,13 +17,6 @@ const M = require("../shared/missions");
 const L = require("../lib/missions");
 const { _resetRateLimitForTests } = require("../lib/player");
 
-const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
-function idToken(uid) {
-  const now = Math.floor(Date.now() / 1000);
-  const h = b64({ alg: "RS256", kid: "kid1", typ: "JWT" });
-  const p = b64({ sub: uid, aud: "nye-slotok", iss: "https://securetoken.google.com/nye-slotok", iat: now - 10, auth_time: now - 10, exp: now + 3600 });
-  return `${h}.${p}.${crypto.sign("RSA-SHA256", Buffer.from(`${h}.${p}`), googleKey).toString("base64url")}`;
-}
 function call(handler, nick, body) {
   return new Promise((resolve) => {
     const res = {
@@ -79,23 +25,15 @@ function call(handler, nick, body) {
       json(d) { resolve({ status: this.statusCode, data: d }); },
       end() { resolve({ status: this.statusCode, data: null }); },
     };
-    handler({ method: "POST", headers: { authorization: nick ? "Bearer " + idToken(nick) : "" }, body }, res);
+    handler({ method: "POST", headers: nick ? authFor(nick) : {}, body }, res);
   });
 }
 // Ліміт частоти (20 за 10 с) тут не перевіряємо — скидаємо перед кожним запитом.
 const claim = (nick, action, extra = {}) => { _resetRateLimitForTests(); return call(reward, nick, { action, ...extra }); };
-const user = (nick) => tree.users[nick];
+const user = (nick) => box.tree.users[nick];
 const HOUR = 3600000, DAY = 24 * HOUR;
 const season = R.getBpSeasonInfo().num;
 
-
-// Збій виплати: наступний PUT у баланс кидає помилку (лише раз).
-let failBalanceOnce = false;
-const realFetch = global.fetch;
-global.fetch = async (url, opts = {}) => {
-  if (failBalanceOnce && (opts.method || "GET") === "PUT" && String(url).includes("/balance")) { failBalanceOnce = false; throw new Error("db down"); }
-  return realFetch(url, opts);
-};
 
 // Усе, що виконує будь-які три місії: ставки в 6 іграх, партія в кімнаті, перемоги ×6 у Crash.
 async function finishAll(nick, now) {
@@ -103,7 +41,7 @@ async function finishAll(nick, now) {
   await L.record(nick, { bet: 100, game: "bingo", room: true }, now);
   for (let k = 0; k < 12; k++) await L.record(nick, { game: "crash", win: true, mult: 6 }, now);
 }
-const node = (nick) => tree.missions[nick];
+const node = (nick) => box.tree.missions[nick];
 
 (async () => {
   // ── детермінований добір ──
@@ -122,7 +60,7 @@ const node = (nick) => tree.missions[nick];
   assert.notDeepStrictEqual(Array.from({ length: 10 }, (_, k) => L.pick(day, "u" + k).map((t) => t.id).join()).filter((v, i, a) => a.indexOf(v) === i).length, 1, "різні гравці — різні набори");
 
   // ── доступ, стан, невиконану не забрати ──
-  tree = { users: { alice: { balance: 0 } } };
+  box.tree = { users: { alice: { balance: 0 } } };
   assert.strictEqual((await claim(null, "missions")).status, 401);
   let r = await claim("alice", "missions");
   assert.strictEqual(r.status, 200);
@@ -142,7 +80,7 @@ const node = (nick) => tree.missions[nick];
   await claim("alice", "missions", { c: { rounds: 999 } });
   assert.ok(!node("alice").c || !node("alice").c.rounds, "бонус/стан не додають прогрес");
   // Платна ставка в api/play — рахується.
-  tree.users.alice.balance = 100000;
+  box.tree.users.alice.balance = 100000;
   r = await call(play, "alice", { game: "dice", bet: 200, params: { target: 50, dir: "over" }, id: "mission-play-0001" });
   assert.strictEqual(r.status, 200);
   assert.strictEqual(node("alice").c.rounds, 1);
@@ -153,7 +91,7 @@ const node = (nick) => tree.missions[nick];
   await call(play, "alice", { game: "dice", bet: 200, params: { target: 50, dir: "over" }, id: "mission-play-0001" });
   assert.strictEqual(node("alice").c.rounds, 1, "повтор запиту не додає раунд");
   // Безкоштовний спін ставкою не є.
-  tree.users.alice.freeSlots = 1;
+  box.tree.users.alice.freeSlots = 1;
   await call(play, "alice", { game: "slots", bet: 50, params: { mode: "free" }, id: "mission-free-0001" });
   assert.strictEqual(node("alice").c.rounds, 1, "фріспін не рахується");
 
@@ -173,7 +111,7 @@ const node = (nick) => tree.missions[nick];
   assert.strictEqual(n.c.room, 1);
 
   // ── виконання, нагорода рівно раз ──
-  tree = { users: { bob: { balance: 0 } } };
+  box.tree = { users: { bob: { balance: 0 } } };
   await finishAll("bob", t);
   r = await claim("bob", "missions");
   assert.ok(r.data.missions.every((m) => m.done), "усі три виконані");
@@ -186,7 +124,7 @@ const node = (nick) => tree.missions[nick];
   assert.strictEqual((await claim("bob", "missionClaim", { i: 0 })).status, 409, "вдруге — ні");
   assert.strictEqual(user("bob").balance, first.reward.coins);
   // Збій виплати: позначку знято, можна забрати знову, гроші один раз.
-  failBalanceOnce = true;
+  failWriteOnce(box, "/balance");
   r = await claim("bob", "missionClaim", { i: 1 });
   assert.strictEqual(r.status, 500);
   assert.ok(!node("bob").cl[1], "позначку знято");
@@ -244,7 +182,7 @@ const node = (nick) => tree.missions[nick];
   assert.strictEqual((await L.claimMission("bob", 0, t + 10 * DAY)).status, 409);
 
   // ── нова доба посеред ставок: подія одразу відкриває чисту добу ──
-  tree = { users: { cat: { balance: 0 } } };
+  box.tree = { users: { cat: { balance: 0 } } };
   await L.record("cat", { bet: 100, game: "dice" }, t);
   await L.record("cat", { bet: 100, game: "dice" }, t + DAY);
   assert.strictEqual(node("cat").c.rounds, 1, "вчорашні раунди не переходять на нову добу");

@@ -8,62 +8,24 @@
 const assert = require("assert");
 const crypto = require("crypto");
 
-const { privateKey: saKey } = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
-const { privateKey: gKey, publicKey: gPub } = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
-process.env.FIREBASE_SERVICE_ACCOUNT_KEY = JSON.stringify({ project_id: "nye-slotok", client_email: "svc@x", private_key: saKey.export({ type: "pkcs8", format: "pem" }) });
-
-let tree = {};
-const strip = (v) => JSON.parse(JSON.stringify(v, (k, x) => (x === null || (Array.isArray(x) && x.length === 0) ? undefined : x)) ?? "null");
-const getPath = (p) => p.split("/").filter(Boolean).reduce((n, k) => (n == null ? null : n[k]), tree) ?? null;
-function setPath(p, value) {
-  const parts = p.split("/").filter(Boolean);
-  const last = parts.pop();
-  const parent = parts.reduce((n, k) => (n[k] ??= {}), tree);
-  const v = strip(value);
-  if (v === null || v === undefined) delete parent[last]; else parent[last] = v;
-}
-let delay = 0;
-global.fetch = async (url, opts = {}) => {
-  if (url.startsWith("https://oauth2.googleapis.com")) return { ok: true, json: async () => ({ access_token: "t", expires_in: 3600 }) };
-  const p = decodeURIComponent(new URL(url).pathname.replace(/\.json$/, ""));
-  const method = opts.method || "GET";
-  if (delay) await new Promise((r) => setTimeout(r, delay * Math.random()));
-  const etag = JSON.stringify(getPath(p));
-  if (method === "GET") return { ok: true, status: 200, headers: { get: () => etag }, json: async () => JSON.parse(JSON.stringify(getPath(p))) };
-  if (method === "PUT") {
-    const im = (opts.headers || {})["if-match"];
-    if (im !== undefined && im !== JSON.stringify(getPath(p))) return { ok: false, status: 412, text: async () => "" };
-    setPath(p, JSON.parse(opts.body));
-    return { ok: true, status: 200, json: async () => getPath(p) };
-  }
-  if (method === "PATCH") {
-    for (const [k, v] of Object.entries(JSON.parse(opts.body))) setPath(`${p}/${k}`, v);
-    return { ok: true, status: 200, json: async () => getPath(p) };
-  }
-  throw new Error("unexpected " + method);
-};
-require("../lib/id-token")._setCertsForTests({ k: gPub.export({ type: "spki", format: "pem" }) });
+const { installMemDb, authFor } = require("./_memdb");
+const box = {};
+installMemDb(box);
 const handler = require("../api/round.js");
 const { SESSION_GAMES } = require("../lib/sessions");
 
-const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
-function tok(uid) {
-  const now = Math.floor(Date.now() / 1000);
-  const h = b64({ alg: "RS256", kid: "k" }), pl = b64({ sub: uid, aud: "nye-slotok", iss: "https://securetoken.google.com/nye-slotok", iat: now, auth_time: now, exp: now + 600 });
-  return `${h}.${pl}.${crypto.sign("RSA-SHA256", Buffer.from(`${h}.${pl}`), gKey).toString("base64url")}`;
-}
 const call = (uid, body) => new Promise((resolve) => {
   const res = { statusCode: 200, status(c) { this.statusCode = c; return this; }, json(d) { resolve({ status: this.statusCode, data: d }); }, end() { resolve({ status: this.statusCode, data: null }); } };
-  handler({ method: "POST", headers: { authorization: "Bearer " + tok(uid) }, body }, res);
+  handler({ method: "POST", headers: authFor(uid), body }, res);
 });
-const bal = (u) => tree.users[u].balance;
-const secret = (u, g) => tree.game_sessions[u][g];
+const bal = (u) => box.tree.users[u].balance;
+const secret = (u, g) => box.tree.game_sessions[u][g];
 
 const rng = { int: (a, b) => crypto.randomInt(a, b) };
 const cardValFor = (c) => (c.r === 12 ? 11 : c.r >= 8 ? 10 : c.r + 2);
 
 (async () => {
-  tree = { users: { ann: { balance: 1000 }, ben: { balance: 1000 }, cid: { balance: 50 } } };
+  box.tree = { users: { ann: { balance: 1000 }, ben: { balance: 1000 }, cid: { balance: 50 } } };
 
   // ── Mines ──
   let r = await call("ann", { action: "start", game: "mines", bet: 100, params: { mines: 3 } });
@@ -82,9 +44,9 @@ const cardValFor = (c) => (c.r === 12 ? 11 : c.r >= 8 ? 10 : c.r + 2);
   r = await call("ann", { action: "move", game: "mines", move: { cell: safeCells[1] } });
   const mult2 = r.data.mult;
   // паралельні кешаути — платимо рівно раз
-  delay = 15;
+  box.delay = 15;
   const outs = await Promise.all([1, 2, 3].map(() => call("ann", { action: "cashout", game: "mines" })));
-  delay = 0;
+  box.delay = 0;
   assert.strictEqual(outs.filter((o) => o.status === 200).length, 1, "кешаут пройшов рівно раз");
   assert.strictEqual(bal("ann"), 900 + Math.floor(100 * mult2));
   assert.ok(outs.find((o) => o.status === 200).data.view.mines.length === 3, "після кінця міни показуємо");
@@ -92,15 +54,15 @@ const cardValFor = (c) => (c.r === 12 ? 11 : c.r >= 8 ? 10 : c.r + 2);
 
   // кешаут одночасно зі стартом нового раунду: виграш не платиться двічі,
   // а новий раунд не затирається позначкою «done» старого
-  tree.users.dan = { balance: 1000 };
+  box.tree.users.dan = { balance: 1000 };
   await call("dan", { action: "start", game: "mines", bet: 100, params: { mines: 3 } });
   const dMines = secret("dan", "mines").state.mines;
   const dSafe = Array.from({ length: 25 }, (_, i) => i).find((i) => !dMines.includes(i));
   r = await call("dan", { action: "move", game: "mines", move: { cell: dSafe } });
   const dPay = Math.floor(100 * r.data.mult);
-  delay = 15;
+  box.delay = 15;
   const racing = await Promise.all([call("dan", { action: "cashout", game: "mines" }), call("dan", { action: "start", game: "mines", bet: 100, params: { mines: 3 } })]);
-  delay = 0;
+  box.delay = 0;
   assert.ok(racing.every((o) => o.status === 200 || o.status === 409), "гонка cashout/start без 500: " + JSON.stringify(racing.map((o) => o.status)));
   const newStarted = racing[1].status === 200;
   assert.strictEqual(bal("dan"), 900 + dPay - (newStarted ? 100 : 0), "виграш старого раунду зараховано рівно раз");
@@ -133,7 +95,7 @@ const cardValFor = (c) => (c.r === 12 ? 11 : c.r >= 8 ? 10 : c.r + 2);
   assert.strictEqual(bal("cid"), 50);
 
   // ── Tower ──
-  tree.users.dan = { balance: 1000 };
+  box.tree.users.dan = { balance: 1000 };
   r = await call("dan", { action: "start", game: "tower", bet: 100, params: { diff: 1 } });
   assert.strictEqual(r.status, 200);
   let level = 0, alive = true;
@@ -150,7 +112,7 @@ const cardValFor = (c) => (c.r === 12 ? 11 : c.r >= 8 ? 10 : c.r + 2);
   assert.strictEqual((await call("dan", { action: "move", game: "tower", move: { col: 9 } })).status, alive ? 409 : 409);
 
   // ── Hi-Lo ──
-  tree.users.eve = { balance: 1000 };
+  box.tree.users.eve = { balance: 1000 };
   r = await call("eve", { action: "start", game: "hilo", bet: 100, params: {} });
   assert.strictEqual(r.status, 200);
   assert.strictEqual(r.data.view.deck, undefined, "колода — секрет");
@@ -170,7 +132,7 @@ const cardValFor = (c) => (c.r === 12 ? 11 : c.r >= 8 ? 10 : c.r + 2);
   }
 
   // ── Dragon Tower ──
-  tree.users.gus = { balance: 1000 };
+  box.tree.users.gus = { balance: 1000 };
   assert.strictEqual((await call("gus", { action: "start", game: "dragon", bet: 100, params: { cols: 5, dragons: 1 } })).status, 400, "лише відомі режими");
   r = await call("gus", { action: "start", game: "dragon", bet: 100, params: { cols: 3, dragons: 1 } });
   assert.strictEqual(r.status, 200);
@@ -224,7 +186,7 @@ const cardValFor = (c) => (c.r === 12 ? 11 : c.r >= 8 ? 10 : c.r + 2);
     assert.strictEqual(BJ.move(st, { action: "hit" }), null, "після кінця ходів нема");
 
     // API: доплата за double списується; покинута роздача розраховується
-    tree.users.hal = { balance: 1000 };
+    box.tree.users.hal = { balance: 1000 };
     r = await call("hal", { action: "start", game: "blackjack", bet: 100, params: {} });
     assert.strictEqual(r.status, 200);
     assert.strictEqual(JSON.stringify(r.data).includes('"deck"'), false, "колода — секрет");
@@ -237,7 +199,7 @@ const cardValFor = (c) => (c.r === 12 ? 11 : c.r >= 8 ? 10 : c.r + 2);
       assert.strictEqual(bal("hal"), before - 100 + (r.data.payout || 0), "доплата списана, виплата зарахована");
       assert.strictEqual((await call("hal", { action: "move", game: "blackjack", move: { action: "hit" } })).status, 409);
     }
-    tree.users.ivy = { balance: 150 };
+    box.tree.users.ivy = { balance: 150 };
     r = await call("ivy", { action: "start", game: "blackjack", bet: 100, params: {} });
     if (r.data.status === "active") {
       assert.strictEqual((await call("ivy", { action: "move", game: "blackjack", move: { action: "double" } })).status, 402, "на double не вистачає");
@@ -268,7 +230,7 @@ const cardValFor = (c) => (c.r === 12 ? 11 : c.r >= 8 ? 10 : c.r + 2);
   }
 
   // ── Crash / Balloon (реальний час) ──
-  tree.users.fay = { balance: 1000 };
+  box.tree.users.fay = { balance: 1000 };
   r = await call("fay", { action: "start", game: "crash", bet: 100, params: { auto: 0 } });
   assert.strictEqual(r.status, 200);
   assert.strictEqual(r.data.view.point, undefined, "точку вибуху клієнт не знає");
@@ -304,12 +266,12 @@ const cardValFor = (c) => (c.r === 12 ? 11 : c.r >= 8 ? 10 : c.r + 2);
   assert.strictEqual(bal("fay"), b2 + 150);
   assert.strictEqual((await call("fay", { action: "start", game: "crash", bet: 1, params: { auto: 0.5 } })).status, 400, "невірна ціль автокешауту");
   // Страховка Крашу: вибух до ×1.20 — ставка повертається, лічильник −1
-  tree.users.fay.crashInsurance = 1;
+  box.tree.users.fay.crashInsurance = 1;
   const b3 = bal("fay");
   r = await call("fay", { action: "start", game: "crash", bet: 100, params: { insure: true } });
   assert.strictEqual(r.status, 200);
   assert.strictEqual(r.data.insured, true);
-  assert.strictEqual(tree.users.fay.crashInsurance, 0, "страховку витрачено");
+  assert.strictEqual(box.tree.users.fay.crashInsurance, 0, "страховку витрачено");
   st().crashTick = 2; st().point = 1.06; st().startedAt = Date.now() - 2000;
   r = await call("fay", { action: "move", game: "crash", move: { poll: true } });
   assert.strictEqual(r.data.status, "refunded");
@@ -317,7 +279,7 @@ const cardValFor = (c) => (c.r === 12 ? 11 : c.r >= 8 ? 10 : c.r + 2);
   assert.strictEqual((await call("fay", { action: "start", game: "crash", bet: 100, params: { insure: true } })).status, 409, "страховок немає");
   assert.strictEqual(bal("fay"), b3, "без страховки раунд не почався");
   // Застрахований, але вибух вище порогу — звичайний програш
-  tree.users.fay.crashInsurance = 1;
+  box.tree.users.fay.crashInsurance = 1;
   await call("fay", { action: "start", game: "crash", bet: 100, params: { insure: true } });
   st().crashTick = 40; st().point = 2.5; st().startedAt = Date.now() - 60000;
   r = await call("fay", { action: "move", game: "crash", move: { poll: true } });
@@ -325,7 +287,7 @@ const cardValFor = (c) => (c.r === 12 ? 11 : c.r >= 8 ? 10 : c.r + 2);
   assert.strictEqual(bal("fay"), b3 - 100);
 
   // Підказка в Мінах: безпечна, не повторюється, витрачає minesHints
-  tree.users.gus = { balance: 1000, minesHints: 2 };
+  box.tree.users.gus = { balance: 1000, minesHints: 2 };
   assert.strictEqual((await call("gus", { action: "hint", game: "mines" })).status, 409, "без раунду");
   await call("gus", { action: "start", game: "mines", bet: 100, params: { mines: 22 } });
   const gm = secret("gus", "mines").state.mines;
@@ -333,7 +295,7 @@ const cardValFor = (c) => (c.r === 12 ? 11 : c.r >= 8 ? 10 : c.r + 2);
   const h2 = await call("gus", { action: "hint", game: "mines" });
   assert.ok(!gm.includes(h1.data.cell) && !gm.includes(h2.data.cell), "підказка — безпечна клітинка");
   assert.notStrictEqual(h1.data.cell, h2.data.cell, "та сама клітинка двічі не підказується");
-  assert.strictEqual(tree.users.gus.minesHints, 0);
+  assert.strictEqual(box.tree.users.gus.minesHints, 0);
   assert.strictEqual((await call("gus", { action: "hint", game: "mines" })).status, 409, "підказки скінчились");
   assert.strictEqual((await call("gus", { action: "hint", game: "tower" })).status, 400);
 

@@ -4,63 +4,25 @@
 const assert = require("assert");
 const crypto = require("crypto");
 
-const { privateKey: saKey } = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
-const { privateKey: gKey, publicKey: gPub } = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
-process.env.FIREBASE_SERVICE_ACCOUNT_KEY = JSON.stringify({ project_id: "nye-slotok", client_email: "svc@x", private_key: saKey.export({ type: "pkcs8", format: "pem" }) });
-
-let tree = {};
-const strip = (v) => JSON.parse(JSON.stringify(v, (k, x) => (x === null || (Array.isArray(x) && x.length === 0) ? undefined : x)) ?? "null");
-const getPath = (p) => p.split("/").filter(Boolean).reduce((n, k) => (n == null ? null : n[k]), tree) ?? null;
-function setPath(p, value) {
-  const parts = p.split("/").filter(Boolean);
-  const last = parts.pop();
-  const parent = parts.reduce((n, k) => (n[k] ??= {}), tree);
-  const v = strip(value);
-  if (v === null || v === undefined) delete parent[last]; else parent[last] = v;
-}
-let delay = 0;
-global.fetch = async (url, opts = {}) => {
-  if (url.startsWith("https://oauth2.googleapis.com")) return { ok: true, json: async () => ({ access_token: "t", expires_in: 3600 }) };
-  const p = decodeURIComponent(new URL(url).pathname.replace(/\.json$/, ""));
-  const method = opts.method || "GET";
-  if (delay) await new Promise((r) => setTimeout(r, delay * Math.random()));
-  const etag = JSON.stringify(getPath(p));
-  if (method === "GET") return { ok: true, status: 200, headers: { get: () => etag }, json: async () => JSON.parse(JSON.stringify(getPath(p))) };
-  if (method === "PUT") {
-    const im = (opts.headers || {})["if-match"];
-    if (im !== undefined && im !== JSON.stringify(getPath(p))) return { ok: false, status: 412, text: async () => "" };
-    setPath(p, JSON.parse(opts.body));
-    return { ok: true, status: 200, json: async () => getPath(p) };
-  }
-  if (method === "PATCH") {
-    for (const [k, v] of Object.entries(JSON.parse(opts.body))) setPath(`${p}/${k}`, v);
-    return { ok: true, status: 200, json: async () => getPath(p) };
-  }
-  throw new Error("unexpected " + method);
-};
-require("../lib/id-token")._setCertsForTests({ k: gPub.export({ type: "spki", format: "pem" }) });
+const { installMemDb, authFor } = require("./_memdb");
+const box = {};
+installMemDb(box);
 require("../lib/player")._resetRateLimitForTests();
 const handler = require("../api/room.js");
 const { ROOM_GAMES } = require("../lib/room-games");
 
-const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
-function tok(uid) {
-  const now = Math.floor(Date.now() / 1000);
-  const h = b64({ alg: "RS256", kid: "k" }), pl = b64({ sub: uid, aud: "nye-slotok", iss: "https://securetoken.google.com/nye-slotok", iat: now, auth_time: now, exp: now + 600 });
-  return `${h}.${pl}.${crypto.sign("RSA-SHA256", Buffer.from(`${h}.${pl}`), gKey).toString("base64url")}`;
-}
 const resetRate = require("../lib/player")._resetRateLimitForTests;
 let calls = 0;
 const call = (uid, body) => new Promise((resolve) => {
   if (++calls % 40 === 0) resetRate();
   const res = { statusCode: 200, status(c) { this.statusCode = c; return this; }, json(d) { resolve({ status: this.statusCode, data: d }); }, end() { resolve({ status: this.statusCode, data: null }); } };
-  handler({ method: "POST", headers: { authorization: "Bearer " + tok(uid) }, body }, res);
+  handler({ method: "POST", headers: authFor(uid), body }, res);
 });
-const bal = (u) => tree.users[u].balance;
-const full = (id) => JSON.parse(tree.room_state[id].j);
-const pubOf = (game, id) => tree.rooms[game][id];
-const privOf = (id, nick) => tree.room_private && tree.room_private[id] && tree.room_private[id][nick];
-const total = () => Object.values(tree.users).reduce((a, u) => a + u.balance, 0);
+const bal = (u) => box.tree.users[u].balance;
+const full = (id) => JSON.parse(box.tree.room_state[id].j);
+const pubOf = (game, id) => box.tree.rooms[game][id];
+const privOf = (id, nick) => box.tree.room_private && box.tree.room_private[id] && box.tree.room_private[id][nick];
+const total = () => Object.values(box.tree.users).reduce((a, u) => a + u.balance, 0);
 const rng = { int: (a, b) => crypto.randomInt(a, b) };
 
 const FR = ROOM_GAMES.fourrow;
@@ -84,7 +46,7 @@ const mk = (cells) => { const b = Array(W * H).fill("."); Object.entries(cells).
   assert.ok(dr && dr.over && dr.winners.length === 0 && FR.result(dr).draw, "повна сітка без лінії — нічия");
 
   const names = ["ann", "ben", "cid"];
-  tree = { users: Object.fromEntries(names.map((n) => [n, { balance: 10000 }])) };
+  box.tree = { users: Object.fromEntries(names.map((n) => [n, { balance: 10000 }])) };
 
   // ── Повна партія до перемоги ──
   let r = await call("ann", { action: "create", game: "fourrow", bet: 500 });
@@ -124,7 +86,7 @@ const mk = (cells) => { const b = Array(W * H).fill("."); Object.entries(cells).
   assert.strictEqual(bal(first), 9500 + 950);
 
   // ── Таймаути: автохід, потім три пропуски підряд — поразка ──
-  const setState = (rid, f) => { const y = full(rid); f(y); tree.room_state[rid].j = JSON.stringify(y); };
+  const setState = (rid, f) => { const y = full(rid); f(y); box.tree.room_state[rid].j = JSON.stringify(y); };
   r = await call("ann", { action: "create", game: "fourrow", bet: 100 });
   id = r.data.id;
   await call("ben", { action: "join", id });

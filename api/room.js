@@ -1,7 +1,7 @@
 // ============================================================
 // SlotOK — онлайн-кімнати на сервері (lib/rooms.js + lib/room-games/*)
 //
-// POST /api/room  Authorization: Bearer <Firebase ID token>
+// POST /api/room  Authorization: Bearer <сесія>
 //   { action: "create", game, bet, size?, opts? }  — нова кімната, ставка списується
 //   { action: "join",   id }                       — увійти (ставка списується)
 //   { action: "quick",  game, bet }                — масові ігри: у найближчу гру з цією ставкою
@@ -17,7 +17,7 @@
 // кораблі / міни лише тоді, коли гра їх відкрила.
 // ============================================================
 
-const { getServiceAccount } = require("../lib/google-auth");
+const { configured } = require("../lib/db");
 const { parseBet } = require("../lib/games");
 const { fail, authNick, tooFast, blockedReason } = require("../lib/player");
 const { safeRecordWager } = require("../lib/progress");
@@ -38,7 +38,7 @@ function send(res, out, extra) {
 
 module.exports = async (req, res) => {
   if (req.method !== "POST") return res.status(405).end();
-  if (!getServiceAccount()) return fail(res, 503, "not_configured", "Онлайн-кімнати ще не налаштовані");
+  if (!configured()) return fail(res, 503, "not_configured", "Онлайн-кімнати ще не налаштовані");
   const nick = await authNick(req, res, "api/room");
   if (!nick) return;
   if (tooFast(nick, 60)) return fail(res, 429, "rate_limited", "Занадто швидко — зачекай секунду");

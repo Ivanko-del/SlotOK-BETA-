@@ -17,7 +17,7 @@
 //   BOT_TOKEN, ADMIN_SETUP_CODE, WEBHOOK_SECRET
 // ============================================================
 
-const { dbGet, dbSet, dbUpdate, dbPush, dbIncrement, dbTransaction } = require("../lib/firebase");
+const { dbGet, dbSet, dbUpdate, dbPush, dbIncrement, dbTransaction } = require("../lib/db");
 const { sendMessage, editMessageText, answerCallbackQuery, setMyCommands, esc } = require("../lib/telegram");
 const { completeLink, unlink, resolveNick } = require("../lib/telegram-linking");
 const { startDeposit, startWithdraw, handleMoneyFlowReply, getState, clearState } = require("../lib/telegram-money-flow");

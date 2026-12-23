@@ -8,38 +8,19 @@ const assert = require("assert");
 
 process.env.BOT_TOKEN = "test-token";
 
-let tree = {};
-let failGet = false;
-
-function getPath(path) {
-  return path.split("/").filter(Boolean).reduce((n, k) => (n == null ? null : n[k]), tree) ?? null;
-}
-function setPath(path, value) {
-  const parts = path.split("/").filter(Boolean);
-  const last = parts.pop();
-  parts.reduce((n, k) => (n[k] ??= {}), tree)[last] = value;
-}
-
 const sent = [];
 let now = 1_000_000;
-
-global.fetch = async (url, opts) => {
-  if (url.startsWith("https://api.telegram.org")) {
-    sent.push(JSON.parse((opts && opts.body) || "{}"));
-    return { ok: true, json: async () => ({ ok: true, result: {} }) };
-  }
-  const path = decodeURIComponent(url.split(".firebaseio.com/")[1].replace(/\.json.*$/, ""));
-  const method = (opts && opts.method) || "GET";
-  if (method === "GET") {
-    if (failGet) throw new Error("network down");
-    return { ok: true, headers: { get: () => "etag" }, json: async () => getPath(path) };
-  }
-  if (method === "PUT") { setPath(path, JSON.parse(opts.body)); return { ok: true, json: async () => getPath(path) }; }
-  if (method === "PATCH") { setPath(path, { ...(getPath(path) || {}), ...JSON.parse(opts.body) }); return { ok: true, json: async () => getPath(path) }; }
-  if (method === "POST") { const k = "k" + Math.random(); setPath(`${path}/${k}`, JSON.parse(opts.body)); return { ok: true, json: async () => ({ name: k }) }; }
-  if (method === "DELETE") { return { ok: true, json: async () => null }; }
-  throw new Error("unhandled " + method);
+const { installMemDb, authFor } = require("./_memdb");
+const TREE = require("../shared/tree.js");
+const box = {};
+const telegram = async (url, opts) => {
+  if (!String(url).startsWith("https://api.telegram.org")) throw new Error("неочікуваний запит: " + url);
+  sent.push(JSON.parse((opts && opts.body) || "{}"));
+  return { ok: true, json: async () => ({ ok: true, result: {} }) };
 };
+installMemDb(box, telegram);
+const getPath = (p) => TREE.get(box.tree, p);
+const setPath = (p, v) => { box.tree = TREE.set(box.tree, p, v) || {}; };
 
 const realNow = Date.now;
 Date.now = () => now;
@@ -47,7 +28,7 @@ Date.now = () => now;
 const { allow, sanitize } = require("../lib/rate-limit");
 const notify = require("../api/notify.js");
 
-function fakeReq(body) { return { method: "POST", body }; }
+function fakeReq(body, nick) { return { method: "POST", body, headers: nick ? authFor(nick) : {} }; }
 function fakeRes() {
   const r = { code: 200, status(c) { this.code = c; return this; }, end() {} };
   return r;
@@ -76,22 +57,22 @@ async function main() {
   assert.strictEqual(await allow("ping:кто/то.ещё", 1, 60000), false, "санітизований ключ має лишатись стабільним");
 
   // 4. Недоступна БД не повинна глушити легітимні сповіщення.
-  failGet = true;
+  box.down = true;
   assert.strictEqual(await allow("будь-що", 1, 60000), true, "при помилці БД дросель має пропускати");
-  failGet = false;
+  box.down = false;
 
   // 5. Наскрізь через сам ендпоінт: реплей одного й того самого player-ping
   //    не має слати в Telegram більше за ліміт.
-  tree = {};
-  setPath("users/victim/telegramChatId", 42);
+  box.tree = {};
+  setPath("user_private/victim/telegramChatId", 42);
   sent.length = 0;
   for (let i = 0; i < 15; i++) {
-    await notify(fakeReq({ type: "player-ping", to: "victim", kind: "clan-chat" }), fakeRes());
+    await notify(fakeReq({ type: "player-ping", to: "victim", kind: "clan-chat" }, "sender"), fakeRes());
   }
   assert.strictEqual(sent.length, 10, `очікували 10 повідомлень (ліміт), отримали ${sent.length}`);
 
   // 6. Реплей заявки на депозит не має спамити адміна.
-  tree = {};
+  box.tree = {};
   setPath("bot_config/adminChatId", 999);
   setPath("deposit_requests/req1", { user: "vasya", amount: 500, method: "mono", status: "pending" });
   sent.length = 0;
