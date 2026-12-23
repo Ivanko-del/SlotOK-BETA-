@@ -669,11 +669,6 @@ function updateCurrencyDisplay() {
   if(!userData || userData.balance === undefined) return;
   const balVal = formatCurrency(userData.balance);
   document.querySelectorAll('.bal').forEach(el => { el.textContent = balVal; });
-  const curEl = document.getElementById('headerCurrencyCode');
-  if(curEl) {
-    const cur = CURRENCIES[currentCurrency] || CURRENCIES.UAH;
-    curEl.textContent = currentCurrency;
-  }
   updateRateTicker();
   buildMiniRatesList();
   // Update settings currency name too
@@ -684,7 +679,6 @@ function updateCurrencyDisplay() {
 }
 
 function updateRateTicker() {
-  const headerLine = document.getElementById('currencyRateLine');
   const tickerInner = document.getElementById('rateTickerInner');
 
   const allCodes = ['USD','EUR','PLN','GBP','BTC','ETH','USDT','BNB','SOL'];
@@ -698,10 +692,6 @@ function updateRateTicker() {
     else                     rateStr = uahPer1.toFixed(6);
     return { flag:cur.flag, code, rateStr };
   }).filter(Boolean);
-
-  if(headerLine) {
-    headerLine.textContent = items.slice(0,4).map(i=>`${i.code} ${i.rateStr} ₴`).join('  ·  ');
-  }
 
   if(tickerInner) {
     // Статичний ряд чипів замість біжучої стрічки: читається з першого погляду

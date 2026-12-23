@@ -465,7 +465,6 @@ function loadTourneyStatsBar() {
 let _lobbyWinsRef = null, _lobbyWinsCb = null;
 
 function startLobbyTimers() {
-  try { renderFavoriteHearts(); applyLobbyFilters(); renderRecentGames(); } catch(e) { console.warn(e); }
   // Повторний вхід у вкладку без виходу не має множити слухачі
   stopLobbyTimers();
   const feed = document.getElementById('lobbyWinsFeed');
@@ -485,94 +484,6 @@ function startLobbyTimers() {
 function stopLobbyTimers() {
   if(_lobbyWinsRef && _lobbyWinsCb) { try { _lobbyWinsRef.off('value', _lobbyWinsCb); } catch(e) {} }
   _lobbyWinsRef = _lobbyWinsCb = null;
-}
-
-// ── Фільтри лоббі ────────────────────────────────────────────────
-// Один стан на пошук, категорію й режим (усі/популярні/нові/обрані),
-// щоб фільтри поєднувались, а не скидали одне одного.
-const lobbyState = { cat: 'all', mode: 'all', q: '' };
-
-function lobbyCardId(card) {
-  const m = (card.getAttribute('onclick') || '').match(/(?:openGame|switchTab)\('(\w+)'\)/);
-  return m ? m[1] : '';
-}
-
-function applyLobbyFilters() {
-  const grid = document.getElementById('casinoGamesGrid');
-  if(!grid) return;
-  const favs = JSON.parse(localStorage.getItem('slotok_favs') || '[]');
-  const q = lobbyState.q;
-  let shown = 0;
-  grid.querySelectorAll('.casino-game-card').forEach(card => {
-    const cat = card.getAttribute('data-cat') || 'all';
-    const name = (card.querySelector('.casino-game-card-name')?.textContent || '').toLowerCase();
-    const sub = (card.querySelector('.casino-game-card-prov')?.textContent || '').toLowerCase();
-    const okCat = lobbyState.cat === 'all' || cat === lobbyState.cat;
-    const okQ = !q || name.includes(q) || sub.includes(q);
-    let okMode = true;
-    if(lobbyState.mode === 'hot') okMode = !!card.querySelector('.casino-badge-hot');
-    else if(lobbyState.mode === 'new') okMode = !!card.querySelector('.casino-badge-new');
-    else if(lobbyState.mode === 'fav') okMode = favs.includes(lobbyCardId(card));
-    const ok = okCat && okQ && okMode && (!card.classList.contains('adult-only') || isAdultPlayer());
-    card.style.display = ok ? '' : 'none';
-    if(ok) shown++;
-  });
-  const count = document.getElementById('lobbyGridCount');
-  if(count) count.textContent = shown;
-  const empty = document.getElementById('lobbyEmpty');
-  if(empty) {
-    empty.classList.toggle('hidden', shown > 0);
-    const t = empty.querySelector('.empty-state-title');
-    if(t) t.textContent = lobbyState.mode === 'fav' && !favs.length ? 'Обраних поки немає' : 'Нічого не знайдено';
-  }
-  const title = document.getElementById('lobbyGridTitle');
-  if(title) title.textContent = { all: 'Усі ігри', hot: 'Популярні', new: 'Нові', fav: 'Обрані' }[lobbyState.mode];
-}
-
-function setChipGroup(selector, el) {
-  document.querySelectorAll(selector).forEach(b => { b.classList.remove('active'); b.setAttribute('aria-pressed', 'false'); });
-  if(el) { el.classList.add('active'); el.setAttribute('aria-pressed', 'true'); }
-}
-
-// Категорія; повторне натискання знімає фільтр.
-function filterCasinoGames(cat, btn) {
-  if(btn && btn.classList.contains('active') && cat !== 'all') { cat = 'all'; btn = null; }
-  lobbyState.cat = cat;
-  setChipGroup('.casino-cat-btn', btn);
-  applyLobbyFilters();
-}
-
-function lobbySetMode(mode, el) {
-  lobbyState.mode = mode;
-  setChipGroup('.game-sort-btn', el);
-  applyLobbyFilters();
-}
-
-function lobbyReset() {
-  lobbyState.cat = 'all'; lobbyState.mode = 'all'; lobbyState.q = '';
-  const inp = document.getElementById('lobbySearch');
-  if(inp) inp.value = '';
-  setChipGroup('.casino-cat-btn', null);
-  setChipGroup('.game-sort-btn', document.querySelector('.game-sort-btn'));
-  applyLobbyFilters();
-}
-
-// Casino game info modal
-function openCasinoGameCard(gameId, emoji, name, meta) {
-  const modal = document.getElementById('casinoGameModal');
-  if(!modal) return;
-  document.getElementById('casinoGameModalTitle').textContent  = name;
-  document.getElementById('casinoGameModalEmoji').textContent  = emoji;
-  document.getElementById('casinoGameModalName').textContent   = name;
-  document.getElementById('casinoGameModalMeta').textContent   = meta;
-  document.getElementById('casinoGameModalPlayBtn').onclick    = () => { closeCasinoModal(); openGame(gameId); };
-  modal.style.display = 'flex';
-  modal.classList.remove('hidden');
-}
-
-function closeCasinoModal() {
-  const modal = document.getElementById('casinoGameModal');
-  if(modal) { modal.style.display = 'none'; modal.classList.add('hidden'); }
 }
 
 // Hook into tab switching to start/stop timers

@@ -8,21 +8,13 @@ let chatListener = null;
 // ============================================
 let homeTabInited = { chat: false, news: false };
 
-function initHomeTab() {
-  startWinTicker();
-  if(!chatListener) initLobbyChat();
-  initBannerCarousel();
-  renderMysteryBoxWidget();
-  renderFriendsFeed();
-  renderHomeLastUpdate();
-}
-
 function switchHomeTab(tab, el) {
   document.querySelectorAll('.home-tab-btn').forEach(b => b.classList.remove('active'));
   document.querySelectorAll('.home-panel').forEach(p => p.classList.remove('active'));
   if(el) el.classList.add('active');
   const panel = document.getElementById('hp-' + tab);
   if(panel) panel.classList.add('active');
+  navMark(tab === 'chat' ? 'chat' : 'home');
 
   if(tab === 'news') { switchNewsTab('news'); }
   if(tab === 'chat') {
@@ -44,37 +36,6 @@ function switchHomeTab(tab, el) {
 function appendChatEmoji(emoji) {
   const inp = document.getElementById('lobbyChatInput');
   if(inp) { inp.value += emoji; inp.focus(); }
-}
-
-// ===== WIN TICKER =====
-const TICKER_GAMES = ['Slots','Blackjack','Crash','Roulette','Mines','Poker','Plinko','Keno','Fortune'];
-let tickerIdx = 0;
-let tickerItems = [];
-
-function startWinTicker() {
-  const el = document.getElementById('winTicker');
-  if(!el) return;
-  // Завантажимо реальні виграші + додамо фейкові між ними
-  db.ref('win_feed').limitToLast(20).once('value', snap => {
-    // Лише реальні виграші з бази; немає даних — стрічка прихована.
-    const real = (snap.val() ? Object.values(snap.val()) : []).filter(r => r && !r.isBot && r.user && r.amount);
-    tickerItems = real.map(r => ({ user:r.user, game:tr(r.game), amount:r.amount, mult:r.mult }));
-    if(!tickerItems.length) { el.textContent = ''; return; }
-    animateTicker();
-  });
-}
-
-function animateTicker() {
-  const el = document.getElementById('winTicker');
-  if(!el || !tickerItems.length) return;
-  const item = tickerItems[tickerIdx % tickerItems.length];
-  tickerIdx++;
-  const emojis = { Slots:'🎰', Blackjack:'🃏', Crash:'🚀', Roulette:'🎡', Mines:'💣', Poker:'♠️', Plinko:'🔻', Keno:'🔢', Fortune:'🎡' };
-  el.textContent = (emojis[item.game]||'🎮') + ' ' + item.user + ' виграв ' + formatNumber(item.amount) + '₴ × ' + item.mult + ' у ' + item.game;
-  el.style.opacity = '0';
-  el.style.transition = 'opacity 0.5s';
-  setTimeout(() => { el.style.opacity = '1'; }, 50);
-  setTimeout(animateTicker, 4000);
 }
 
 // ============================================
@@ -140,6 +101,7 @@ function initLobbyChat() {
     const data = snap.val() || {};
     const users = Object.keys(data);
     window._onlineUsers = users;
+    renderPlayerCard();
     const el = document.getElementById('onlineCount');
     if(el) el.textContent = users.length;
   });

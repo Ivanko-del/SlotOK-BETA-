@@ -27,6 +27,7 @@ const bal = (u) => box.tree.users[u].balance;
 const full = (id) => JSON.parse(box.tree.room_state[id].j);
 const pubOf = (game, id) => box.tree.rooms[game][id];
 const privOf = (id, nick) => box.tree.room_private && box.tree.room_private[id] && box.tree.room_private[id][nick];
+const openOf = (id) => ((box.tree.tables_open || {}).all || {})[id];
 const total = () => Object.values(box.tree.users).reduce((a, u) => a + u.balance, 0);
 const rng = { int: (a, b) => crypto.randomInt(a, b) };
 
@@ -44,6 +45,8 @@ const rng = { int: (a, b) => crypto.randomInt(a, b) };
   const cf = r.data.id;
   assert.strictEqual(bal("ann"), 9000, "ставку творця списано");
   assert.strictEqual(pubOf("coinflip", cf).status, "waiting");
+  assert.deepStrictEqual(Object.keys(openOf(cf).players), ["ann"], "стіл видно в загальному списку");
+  assert.strictEqual(openOf(cf).status, "waiting");
   assert.strictEqual((await call("ann", { action: "join", id: cf })).status, 200, "повторний вхід — без нового списання");
   assert.strictEqual(bal("ann"), 9000);
   r = await call("ben", { action: "join", id: cf });
@@ -51,6 +54,7 @@ const rng = { int: (a, b) => crypto.randomInt(a, b) };
   assert.strictEqual(r.data.status, "finished");
   const cfWinner = r.data.result.winners[0];
   assert.ok(["ann", "ben"].includes(cfWinner));
+  assert.ok(!openOf(cf), "завершений стіл зі списку зник");
   assert.strictEqual(bal(cfWinner), 9000 + 1900, "банк 2000 мінус 5%");
   assert.strictEqual(total(), 50000 - 100, "гроші не з'являються з нізвідки");
   assert.strictEqual((await call("cid", { action: "join", id: cf })).status, 409, "у завершену кімнату не зайти");
@@ -119,6 +123,7 @@ const rng = { int: (a, b) => crypto.randomInt(a, b) };
   await call("ann", { action: "leave", id });
   assert.strictEqual(bal("ann"), ann1 + 400, "вийшов до старту — ставку повернено");
   assert.strictEqual(pubOf("minesweeper", id).status, "cancelled");
+  assert.ok(!openOf(id), "скасований стіл зі списку зник");
 
   // ── Сапер: міни не видно до кінця; підрив = поразка; повний прохід = перемога ──
   r = await call("ann", { action: "create", game: "minesweeper", bet: 400, opts: { level: "easy" } });

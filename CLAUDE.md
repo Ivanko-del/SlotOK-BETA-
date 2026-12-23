@@ -94,6 +94,22 @@ translations in `src/i18n/landing.json`; styles in `src/css/73-landing.css`). Th
 `src/app/08-…`). `npm test` fails if the pages are stale. When a game's rules
 change, update its text there too.
 
+## Game catalogue, covers, live tables
+
+- `shared/games.js` — the one list of games (`GAMES`: id, name, note, `cats`,
+  `people`, `solo`, `badge`, `added`). Home shelves, the «Ігри» catalogue, the
+  search and the admin on/off switches are all built from it. A new game = one
+  entry there + an id in `shared/age.js` + a scene in `src/covers/scenes.js`.
+- Covers are generated SVG: `npm run build:covers` → `covers/<id>.svg` and
+  `covers/<id>-wide.svg` (`npm test` fails if stale). `icons/og-image*.jpg` —
+  `node scripts/build-og-image.js` (needs Playwright, run by hand).
+- Tiles, filters, shelves and live tables — `src/app/68-catalog.js`; the player
+  card and the showcase — `src/app/69-home.js`. After inserting tiles call
+  `tilesReady()` (disabled games + age gate).
+- `tables_open/all/<room>` — short public rows of tables that wait or play,
+  written only by `lib/rooms.js`; adult games are filtered in the browser for
+  minors and refused by the server anyway.
+
 ## Where the remaining work is written down
 
 Big unfinished directions live in `ROADMAP.md` at the repo root — sports-bet

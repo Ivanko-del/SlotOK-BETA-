@@ -472,14 +472,7 @@ function updateUI() {
     document.getElementById('profileEmail').textContent = (typeof getPrivateProfile === 'function' && getPrivateProfile('email')) || "-";
     document.getElementById('profileTag').textContent = tr(userData.tag) || "Гравець";
     document.getElementById('cashierUserId').textContent = userData.id || '---';
-    const avDiv = document.getElementById('currentAvatar');
-    if(userData.avatarUrl) {
-      avDiv.innerHTML = `<img src="${safeUrl(userData.avatarUrl)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;
-    } else if(userData.avatar && userData.avatar.length > 2) {
-      avDiv.innerHTML = `<img src="${safeUrl(userData.avatar)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;
-    } else {
-      avDiv.innerHTML = escapeHtml(userData.avatar || '👤');
-    }
+    renderPlayerCard();
     if(userData.bioInput) {
       const bio = document.getElementById('bioInput');
       if(bio && !bio.value) bio.value = userData.bioInput;
@@ -526,13 +519,6 @@ function updateUI() {
       loadMyWithdraws();
       loadMyDeposits();
     }
-    const hb = document.getElementById('homeStatBalance');
-    const hv = document.getElementById('homeStatVip');
-    const hs = document.getElementById('homeStatStreak');
-    if(hb) animateNumberText(hb, userData.balance||0, '₴');
-    if(hs) hs.textContent = (userData.dailyStreak||0) + '🔥';
-    const vipLevel = getVipLevel ? getVipLevel(userData.totalWagered||0) : null;
-    if(hv) hv.textContent = vipLevel ? vipLevel.name : 'Немає';
     refreshCasinoCounters();
 } // end updateProfileUI
 
@@ -3391,46 +3377,6 @@ function setQuickBet(inputId, val) {
 }
 
 // ═══════════════════════════════════════════════════════
-// 🎮 GAME SEARCH + FAVORITES + RECENTLY PLAYED
-// ═══════════════════════════════════════════════════════
-let favoriteGames = JSON.parse(localStorage.getItem('slotok_favs')||'[]');
-let recentlyPlayed = JSON.parse(localStorage.getItem('slotok_recent')||'[]');
-
-function toggleFavorite(gameId, el) {
-  event.stopPropagation();
-  const idx = favoriteGames.indexOf(gameId);
-  if(idx >= 0) { favoriteGames.splice(idx,1); if(el) el.classList.remove('active'); }
-  else { favoriteGames.push(gameId); if(el) el.classList.add('active'); }
-  if(el) el.setAttribute('aria-pressed', el.classList.contains('active') ? 'true' : 'false');
-  localStorage.setItem('slotok_favs', JSON.stringify(favoriteGames));
-  if(typeof applyLobbyFilters === 'function' && typeof lobbyState !== 'undefined' && lobbyState.mode === 'fav') applyLobbyFilters();
-}
-
-function trackRecentGame(gameId) {
-  recentlyPlayed = [gameId, ...recentlyPlayed.filter(g=>g!==gameId)].slice(0,8);
-  localStorage.setItem('slotok_recent', JSON.stringify(recentlyPlayed));
-  renderRecentGames();
-}
-
-function renderRecentGames() {
-  const section = document.getElementById('recentGamesSection');
-  if(section) section.style.display = recentlyPlayed.length>0?'block':'none';
-  const el = document.getElementById('recentGamesRow');
-  if(!el || !recentlyPlayed.length) return;
-  const gameMap = {slots:'🎰',crash:'🚀',mines:'💣',plinko:'🔻',blackjack:'🃏',dice:'🎲',roulette:'🎡',poker:'♠️',hilo:'🃏',limbo:'🎯',dragon:'🐉',balloon:'🎈',horseracing:'🏇',colorbet:'🎨'};
-  el.innerHTML = recentlyPlayed.map(g=>`<button type="button" class="chip recent-game-chip" onclick="openGame('${g}')">${gameMap[g]||'🎮'} ${g}</button>`).join('');
-}
-
-// Старі точки входу фільтрів — тепер усе йде через спільний стан лоббі
-// (applyLobbyFilters у src/app/31-…), щоб пошук і фільтри поєднувались.
-function sortGames(mode, el) { lobbySetMode(mode === 'rtp' ? 'all' : mode, el); }
-function showFavorites(el) { lobbySetMode('fav', el); }
-function searchGames(query) {
-  lobbyState.q = String(query || '').trim().toLowerCase();
-  applyLobbyFilters();
-}
-
-// ═══════════════════════════════════════════════════════
 // 💰 RAKEBACK — це той самий VIP-кешбек
 // ═══════════════════════════════════════════════════════
 // Ракебек у налаштуваннях і кешбек у Касі — одна й та сама накопичена сума
@@ -5116,21 +5062,13 @@ let chatListener = null;
 // ============================================
 let homeTabInited = { chat: false, news: false };
 
-function initHomeTab() {
-  startWinTicker();
-  if(!chatListener) initLobbyChat();
-  initBannerCarousel();
-  renderMysteryBoxWidget();
-  renderFriendsFeed();
-  renderHomeLastUpdate();
-}
-
 function switchHomeTab(tab, el) {
   document.querySelectorAll('.home-tab-btn').forEach(b => b.classList.remove('active'));
   document.querySelectorAll('.home-panel').forEach(p => p.classList.remove('active'));
   if(el) el.classList.add('active');
   const panel = document.getElementById('hp-' + tab);
   if(panel) panel.classList.add('active');
+  navMark(tab === 'chat' ? 'chat' : 'home');
 
   if(tab === 'news') { switchNewsTab('news'); }
   if(tab === 'chat') {
@@ -5152,37 +5090,6 @@ function switchHomeTab(tab, el) {
 function appendChatEmoji(emoji) {
   const inp = document.getElementById('lobbyChatInput');
   if(inp) { inp.value += emoji; inp.focus(); }
-}
-
-// ===== WIN TICKER =====
-const TICKER_GAMES = ['Slots','Blackjack','Crash','Roulette','Mines','Poker','Plinko','Keno','Fortune'];
-let tickerIdx = 0;
-let tickerItems = [];
-
-function startWinTicker() {
-  const el = document.getElementById('winTicker');
-  if(!el) return;
-  // Завантажимо реальні виграші + додамо фейкові між ними
-  db.ref('win_feed').limitToLast(20).once('value', snap => {
-    // Лише реальні виграші з бази; немає даних — стрічка прихована.
-    const real = (snap.val() ? Object.values(snap.val()) : []).filter(r => r && !r.isBot && r.user && r.amount);
-    tickerItems = real.map(r => ({ user:r.user, game:tr(r.game), amount:r.amount, mult:r.mult }));
-    if(!tickerItems.length) { el.textContent = ''; return; }
-    animateTicker();
-  });
-}
-
-function animateTicker() {
-  const el = document.getElementById('winTicker');
-  if(!el || !tickerItems.length) return;
-  const item = tickerItems[tickerIdx % tickerItems.length];
-  tickerIdx++;
-  const emojis = { Slots:'🎰', Blackjack:'🃏', Crash:'🚀', Roulette:'🎡', Mines:'💣', Poker:'♠️', Plinko:'🔻', Keno:'🔢', Fortune:'🎡' };
-  el.textContent = (emojis[item.game]||'🎮') + ' ' + item.user + ' виграв ' + formatNumber(item.amount) + '₴ × ' + item.mult + ' у ' + item.game;
-  el.style.opacity = '0';
-  el.style.transition = 'opacity 0.5s';
-  setTimeout(() => { el.style.opacity = '1'; }, 50);
-  setTimeout(animateTicker, 4000);
 }
 
 // ============================================
@@ -5248,6 +5155,7 @@ function initLobbyChat() {
     const data = snap.val() || {};
     const users = Object.keys(data);
     window._onlineUsers = users;
+    renderPlayerCard();
     const el = document.getElementById('onlineCount');
     if(el) el.textContent = users.length;
   });
@@ -5284,10 +5192,45 @@ function sendLobbyMsg() {
 // ════════════════════════════════════════════════
 
 // Перше оновлення — записане в Firebase при першому запуску
-const CURRENT_VERSION = '128';
+const CURRENT_VERSION = '129';
 const CHANGELOG_KEY   = 'slotok_seen_version';
 
 const BUILTIN_CHANGELOG = [
+  {
+    version: '129',
+    title: 'Оновлення v129 — нова Головна і каталог ігор',
+    date: Date.UTC(2026, 11, 24),
+    dev: 'SlotOK Dev',
+    sections: [
+      {
+        type: 'new',
+        title: '🎮 Справжня ігрова платформа',
+        items: [
+          'У кожної гри тепер своя намальована обкладинка',
+          'Головна: велика вітрина з новинками й подіями, полички ігор з друзями та соло, а ще ті, у які ти грав нещодавно',
+          'Каталог «Ігри»: пошук, фільтри й обрані — тисни на сердечко',
+          'На великому екрані меню збоку показує все одразу: чат, клани, ліги, рейтинги, турніри, магазин',
+        ],
+      },
+      {
+        type: 'new',
+        title: '👥 Столи, які чекають на гравців',
+        items: [
+          'Головна й каталог показують відкриті столи просто зараз: хто сидить, скільки місць і яка ставка',
+          'Натисни «Сісти» — і ти за столом. Партію, що вже йде, можна подивитись',
+        ],
+      },
+      {
+        type: 'improve',
+        title: '✨ Зручніше щодня',
+        items: [
+          'Картка гравця на Головній: рівень VIP, Battle Pass, серія днів і Слотіки',
+          'Пошук угорі знаходить і ігри, і гравців',
+          'Нова картинка, коли ділишся посиланням на сайт, — трьома мовами',
+        ],
+      },
+    ],
+  },
   {
     version: '128',
     title: 'Оновлення v128 — Зимовий ярмарок і новий початок',
@@ -7994,46 +7937,39 @@ function exportHistoryCSV() {
 // 3. ГЛОБАЛЬНИЙ ПОШУК
 var _searchDebounce = null;
 function openGlobalSearch() {
-  var ex = document.getElementById('globalSearchModal');
-  if(ex) { ex.remove(); return; }
-  var m = document.createElement('div');
+  if(document.getElementById('globalSearchModal')) return closeGlobalSearch();
+  const m = document.createElement('div');
   m.id = 'globalSearchModal';
-  m.style.cssText = 'position:fixed;inset:0;background:rgb(var(--recess-rgb) / calc(0.96 * var(--recess-k)));z-index:9997;padding:16px;overflow-y:auto;';
-  m.innerHTML = '<div style="display:flex;gap:10px;margin-bottom:14px;align-items:center;">'
-    + '<div style="position:relative;flex:1;"><span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:16px;">🔍</span>'
-    + '<input id="globalSearchInput" placeholder="Пошук гравців, ігор..." style="padding-left:40px;font-size:15px;" oninput="onGlobalSearch(this.value)"></div>'
-    + '<button onclick="document.getElementById(\'globalSearchModal\').remove()" style="background:rgb(var(--tint-rgb) / 0.06);border:1px solid var(--line);border-radius:var(--r-md);padding:10px 14px;color:var(--fg-3);cursor:pointer;">✕</button></div>'
-    + '<div id="searchResults" style="color:var(--fg-4);text-align:center;padding:30px;font-size:13px;">Введіть запит</div>';
+  m.className = 'modal-backdrop search-modal';
+  m.setAttribute('role', 'dialog');
+  m.setAttribute('aria-modal', 'true');
+  m.setAttribute('aria-label', 'Пошук');
+  m.innerHTML = `<div class="dialog search-dialog">
+      <div class="search-top">
+        <label class="game-search-wrap"><span class="ic i-search game-search-icon" aria-hidden="true"></span><span class="sr-only">Пошук ігор і гравців</span>
+          <input class="game-search-input" id="globalSearchInput" type="search" placeholder="Гра або нік гравця" autocomplete="off" maxlength="40" oninput="onGlobalSearch(this.value)"></label>
+        <button type="button" class="close-btn" onclick="closeGlobalSearch()" aria-label="Закрити"><span class="ic i-close" aria-hidden="true"></span></button>
+      </div>
+      <div id="searchResults" aria-live="polite"></div>
+    </div>`;
+  m.addEventListener('click', (e) => { if(e.target === m) closeGlobalSearch(); });
+  m.addEventListener('keydown', (e) => { if(e.key === 'Escape') closeGlobalSearch(); });
   document.body.appendChild(m);
-  setTimeout(function() { var el = document.getElementById('globalSearchInput'); if(el) el.focus(); }, 100);
+  onGlobalSearch('');
+  document.getElementById('globalSearchInput').focus();
 }
+function closeGlobalSearch() { document.getElementById('globalSearchModal')?.remove(); }
+// Ігри — одразу, гравці — із затримкою (запит до бази).
 function onGlobalSearch(query) {
   clearTimeout(_searchDebounce);
-  var res = document.getElementById('searchResults');
-  if(!res) return;
-  if(query.length < 2) { res.innerHTML = '<div style="color:var(--fg-4);text-align:center;padding:20px;">Мін. 2 символи</div>'; return; }
-  _searchDebounce = setTimeout(function() { runGlobalSearch(query); }, 400);
+  const q = query.trim(), ql = q.toLowerCase();
+  const games = (ql ? GAMES.filter((g) => gameMatches(g, ql)) : recentlyPlayed.map(gameById).filter(Boolean).concat(GAMES.filter((g) => !recentlyPlayed.includes(g.id)))).filter(gameAllowed).slice(0, ql ? 12 : 6);
+  showSearchResults(games, null, q);
+  if(q.length < 2 || !db) return;
+  _searchDebounce = setTimeout(() => runGlobalSearch(q, games), 350);
 }
-function runGlobalSearch(q) {
-  var res = document.getElementById('searchResults');
-  if(!res) return;
-  var ql = q.toLowerCase();
-  var results = [];
-  var gamesList = [
-    {name:'Слоти 🎰',tab:'slots'},{name:'Краш 🚀',tab:'crash'},{name:'Майнер 💣',tab:'mines'},
-    {name:'Dice 🎲',tab:'dice'},{name:'Plinko 🔻',tab:'plinko'},{name:'Блекджек 🃏',tab:'blackjack'},
-    {name:'Рулетка 🎡',tab:'roulette'},{name:'Coinflip 🪙',tab:'coinflip'},{name:'Hi-Lo 🃏',tab:'hilo'},
-    {name:'Limbo 🌀',tab:'limbo'},{name:'Tower 🗼',tab:'tower'},{name:'Keno 🔢',tab:'keno'},
-    {name:'Скачки 🏇',tab:'horseracing'},{name:'Quiz 🧠',tab:'quiz'},{name:'Balloon 🎈',tab:'balloon'},
-    {name:'Бакара 🃏',tab:'baccarat'},{name:'Відеопокер 🎴',tab:'videpoker'},
-  ];
-  gamesList.filter(function(g){ return g.name.toLowerCase().indexOf(ql) >= 0 || g.tab.toLowerCase().indexOf(ql) >= 0; }).forEach(function(g) {
-    results.push({type:'Гра', icon:'🎮', name:g.name, action:"switchTab('" + g.tab + "');document.getElementById('globalSearchModal').remove()"});
-  });
-  if(!db) {
-    showSearchResults(results, res);
-    return;
-  }
+function runGlobalSearch(q, games) {
+  const ql = q.toLowerCase();
   // Пошук за початком ніку (ключі в базі чутливі до регістру — пробуємо кілька
   // варіантів). Раніше читали перші 100 користувачів цілком і шукали серед них:
   // важко, а гравці далі за алфавітом не знаходились зовсім.
@@ -8042,26 +7978,22 @@ function runGlobalSearch(q) {
   Promise.all(variants.map(function(v) {
     return db.ref('users').orderByKey().startAt(v).endAt(v + '\uf8ff').limitToFirst(15).once('value').then(function(s) { return s.val() || {}; }).catch(function() { return {}; });
   })).then(function(parts) {
-    var users = Object.assign.apply(null, [{}].concat(parts));
-    Object.entries(users).filter(function(entry){ return entry[0].toLowerCase().indexOf(ql) >= 0 && !entry[1].isBot && entry[0] !== currentUser; })
-      .slice(0, 15)
-      .forEach(function(entry) {
-        var nick = entry[0], u = entry[1];
-        results.push({type:'Гравець', icon:(u.avatar && u.avatar.length <= 8) ? u.avatar : '👤', name:nick, sub:tr(u.tag)||'',
-          action:"showPlayerCard(" + jsArg(nick) + ");document.getElementById('globalSearchModal').remove()"});
-      });
-    showSearchResults(results, res);
+    const input = document.getElementById('globalSearchInput');
+    if(!input || input.value.trim() !== q) return; // уже шукають інше
+    const users = Object.assign.apply(null, [{}].concat(parts));
+    showSearchResults(games, Object.entries(users).filter(([n, u]) => n.toLowerCase().includes(ql) && !u.isBot && n !== currentUser).slice(0, 12), q);
   });
 }
-function showSearchResults(results, res) {
-  if(!results.length) { res.innerHTML = '<div style="color:var(--fg-4);text-align:center;padding:20px;">😔 Нічого не знайдено</div>'; return; }
-  res.innerHTML = results.slice(0,20).map(function(r) {
-    return '<div onclick="' + r.action + '" style="display:flex;align-items:center;gap:12px;padding:12px;background:rgb(var(--tint-rgb) / 0.04);border:1px solid rgb(var(--tint-rgb) / 0.07);border-radius:var(--r-lg);margin-bottom:8px;cursor:pointer;">'
-      + '<div style="width:40px;height:40px;border-radius:var(--r-md);background:rgb(var(--accent-rgb) / 0.1);display:flex;align-items:center;justify-content:center;font-size:20px;">' + escapeHtml(r.icon) + '</div>'
-      + '<div style="flex:1;"><div style="font-weight:700;font-size:14px;">' + escapeHtml(r.name) + '</div>' + (r.sub ? '<div style="font-size:11px;color:var(--fg-3);">' + escapeHtml(r.sub) + '</div>' : '') + '</div>'
-      + '<div style="font-size:9px;color:var(--fg-4);background:rgb(var(--tint-rgb) / 0.04);border-radius:var(--r-sm);padding:3px 8px;">' + r.type + '</div>'
-      + '</div>';
-  }).join('');
+function showSearchResults(games, players, q) {
+  const res = document.getElementById('searchResults');
+  if(!res) return;
+  const gameRows = games.map((g) => `<button type="button" class="list-row search-row" onclick="closeGlobalSearch();openGame('${g.id}')">
+      <img class="search-cover" src="${coverUrl(g.id)}" alt="" width="300" height="400"><span class="list-row-main"><span class="list-row-title">${escapeHtml(g.name)}</span><span class="list-row-sub">${escapeHtml(g.note)}</span></span></button>`).join('');
+  const playerRows = (players || []).map(([nick, u]) => `<button type="button" class="list-row search-row" onclick="closeGlobalSearch();showPlayerCard(${jsArg(nick)})">
+      <span class="ava" data-pa="${escapeHtml(nick)}">${escapeHtml(u.avatar && u.avatar.length <= 8 ? u.avatar : '👤')}</span><span class="list-row-main"><span class="list-row-title" data-pn="${escapeHtml(nick)}">${escapeHtml(nick)}</span>${u.tag ? `<span class="list-row-sub">${escapeHtml(tr(u.tag))}</span>` : ''}</span></button>`).join('');
+  res.innerHTML = (gameRows ? `<div class="section-header"><span>${q ? 'Ігри' : 'Спробуй'}</span></div><div class="list">${gameRows}</div>` : '')
+    + (playerRows ? `<div class="section-header"><span>Гравці</span></div><div class="list">${playerRows}</div>` : '')
+    || `<div class="empty-state"><span class="ic i-search" aria-hidden="true"></span><div class="empty-state-title">${players ? 'Нічого не знайдено' : 'Шукаємо гравців…'}</div></div>`;
 }
 
 // 7. КРИПТО-СИМУЛЯТОР — прибрано (v121). Портфель жив лише в localStorage,
@@ -11031,8 +10963,6 @@ function updateVipUI() {
   const nextVip = VIP_LEVELS[Math.min(vip.index + 1, VIP_LEVELS.length - 1)];
   
   // Значок у профілі
-  const slotikyHeaderEl = document.getElementById('headerSlotiky');
-  if(slotikyHeaderEl) slotikyHeaderEl.textContent = formatNumber(userData.slotiky||0);
   const badge = document.getElementById('profileVipBadge');
   if(badge) badge.innerHTML = `<span class="vip-badge vip-${vip.class}">${vip.icon} ${vip.name}</span>`;
 
@@ -11571,24 +11501,22 @@ function claimQuest(questId, pathSuffix, reward) {
 // ОНОВЛЕННЯ switchTab + ІНТЕГРАЦІЯ КВЕСТІВ
 // ============================================
 const _origSwitchTab = switchTab;
-// Яка nav-кнопка відповідає якому табу
-const NAV_TAB_MAP = {
-  home:0, lobby:1, cashier:2, notifications:3, profile:4, settings:5, more:5,
-  slots:1, roulette:1, crash:1, mines:1, fortune:1, poker:1, blackjack:1,
-  scratch:1, chests:1, plinko:1, keno:1, dice:1, hilo:1, tower:1,
-  cardgame:1, monopoly:1, 'monopoly-mp':1,
-  tournaments:5, referrals:5, vip:5, quests:5, lootboxes:5,
-  winter:0, hourly:5, clans:5, leaderboard:5, slotiky:5,
-  achievements:5, battlepass:5, stats:5, bank:5, admin:4,
-  baccarat:1, videpoker:1,
-  pm:5, themes:5,
-  coinflip:1, rps:1, predict:1,
-  limbo:1, dragon:1, sicbo:1, cardwar:1,
-  plinko3d:1, wheel3d:1, craps:1, slot5:1, match3:1, minesweeper:1, battleship:1, fourrow:1, livecrash:1, bingo:1, quizbattle:1, royale:1, eights:1, durak:1, ludo:1, snowballs:1, holdem:1,
-  balloon:1, russianroulette:1, quiz:5, horseracing:1, colorbet:1, chat:5,
-  autobet:5, insurance:5, copytrade:5,
-  lottery:5, investpool:5,
-};
+// Пункт меню для вкладки: власний, якщо він зараз видимий (широка бічна панель),
+// інакше — розділ, до якого вона належить.
+const NAV_PARENT = { winter: 'home', 'monopoly-mp': 'lobby', pm: 'friends', profile: null, notifications: null };
+let _navTab = 'home';
+function navMark(id) {
+  _navTab = id;
+  const wide = matchMedia('(min-width: 1200px)').matches ? '' : ':not(.nav-extra *)';
+  const find = (nav) => document.querySelector(`[data-nav="${nav}"]${wide}`);
+  const item = find(id) || find(id in NAV_PARENT ? NAV_PARENT[id] : gameById(id) ? 'lobby' : 'more');
+  document.querySelectorAll('[data-nav]').forEach((b) => {
+    b.classList.toggle('active', b === item);
+    if(b === item) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
+}
+matchMedia('(min-width: 1200px)').addEventListener('change', () => navMark(_navTab));
+navMark(_navTab);
 
 // Кеш вимкнених ігор — оновлюється в реальному часі, дозволяє
 // синхронну перевірку прямо всередині switchTab без await
@@ -11598,12 +11526,13 @@ function startDisabledGamesWatcher() {
   db.ref('site_config/disabledGames').on('value', snap => {
     _disabledGamesCache = snap.val() || {};
     updateDisabledGameCardsUI();
+    renderShowcase();
+    tablesRender();
   });
 }
 
-// Знаходить ВСІ картки ігор по всьому DOM (лобі, каруселі, "Ще") через
-// їхній власний onclick="openGame('id')"/"switchTab('id')" — без потреби
-// вручну редагувати кожну з 30+ карток руками
+// Усі кнопки, що відкривають гру (плитки каталогу, полиці, «Ще»), знаходимо за
+// їхнім onclick="openGame('id')"/"switchTab('id')"; підпис «Вимкнено» — лише на плитці.
 function updateDisabledGameCardsUI() {
   const amAdmin = isAdminUser();
   const selectors = document.querySelectorAll('[onclick*="openGame("], [onclick*="switchTab("]');
@@ -11611,46 +11540,21 @@ function updateDisabledGameCardsUI() {
     const match = el.getAttribute('onclick').match(/(?:openGame|switchTab)\('(\w+)'\)/);
     if(!match) return;
     const gameId = match[1];
-    if(!ADMIN_TOGGLEABLE_GAMES.some(g => g.id === gameId)) return; // не гра — пропускаємо
+    if(!gameById(gameId)) return; // не гра — пропускаємо
     const isOff = !!_disabledGamesCache[gameId];
     // Гравцям — повністю заблокована і затемнена картка.
     // Адміну — тільки позначка "вимкнено", клік лишається робочим (щоб міг зайти й перевірити/увімкнути).
     el.classList.toggle('game-card-disabled', isOff && !amAdmin);
     el.classList.toggle('game-card-disabled-admin', isOff && amAdmin);
     let badge = el.querySelector('.game-disabled-badge');
-    if(isOff && !badge) {
-      badge = document.createElement('div');
+    if(isOff && !badge && el.classList.contains('gt-open')) {
+      badge = document.createElement('span');
       badge.className = 'game-disabled-badge';
       badge.textContent = amAdmin ? '🔒 Вимкнено (тільки ти бачиш)' : '🔒 Вимкнено';
-      el.style.position = el.style.position || 'relative';
       el.appendChild(badge);
     } else if(!isOff && badge) {
       badge.remove();
     }
-  });
-}
-
-// Додає сердечко "Улюблене" на кожну картку гри в лобі — знаходить картки так само,
-// як updateDisabledGameCardsUI(), щоб не залежати від того, скільки їх намальовано в HTML
-function renderFavoriteHearts() {
-  document.querySelectorAll('.casino-game-card').forEach(el => {
-    const match = (el.getAttribute('onclick') || '').match(/(?:openGame|switchTab)\('(\w+)'\)/);
-    if(!match) return;
-    const gameId = match[1];
-    let heart = el.querySelector('.fav-heart-btn');
-    if(!heart) {
-      heart = document.createElement('button');
-      heart.type = 'button';
-      heart.className = 'fav-heart-btn';
-      heart.setAttribute('aria-label', 'Додати в обрані');
-      heart.innerHTML = '<span class="ic i-heart fav-off" aria-hidden="true"></span><span class="ic i-heart-fill fav-on" aria-hidden="true"></span>';
-      heart.setAttribute('onclick', `toggleFavorite('${gameId}', this)`);
-      heart.addEventListener('keydown', e => e.stopPropagation());
-      el.appendChild(heart);
-    }
-    const isFav = favoriteGames.includes(gameId);
-    heart.classList.toggle('active', isFav);
-    heart.setAttribute('aria-pressed', isFav ? 'true' : 'false');
   });
 }
 
@@ -11672,7 +11576,7 @@ function showAdminBypassBanner(gameId) {
 // 3D-нахили й паралакс карток прибрано в редизайні «Нічна друкарня»:
 // пласка мова друку замість «скла» й об'єму (DESIGN_SYSTEM.md).
 
-function switchTab(id, el) {
+function switchTab(id) {
   // Переписка ПМ висить поверх усього (у <body>) — закриваємо при виході
   if(id !== 'pm') try { pmThreadForceClose(); } catch(e) {}
   // Kill-switch: якщо гру вимкнено адміном — не пускаємо звичайних гравців
@@ -11707,16 +11611,7 @@ function switchTab(id, el) {
   } catch(e) { console.error('switchTab hide error:', e); }
 
   try {
-    const navItems = document.querySelectorAll('.nav-item');
-    navItems.forEach(n => { n.classList.remove('active'); n.removeAttribute('aria-current'); });
-    let activeNav = null;
-    if(el && el.classList && el.classList.contains('nav-item')) {
-      activeNav = el;
-    } else {
-      const navIdx = NAV_TAB_MAP[id];
-      if(navIdx !== undefined && navItems[navIdx]) activeNav = navItems[navIdx];
-    }
-    if(activeNav) { activeNav.classList.add('active'); activeNav.setAttribute('aria-current', 'page'); }
+    navMark(id);
   } catch(e) { console.error('switchTab nav error:', e); }
 
   // Stop crash if leaving
@@ -11770,8 +11665,9 @@ function switchTab(id, el) {
   if(id==='monopoly-mp')  safe(() => loadMpRooms());
   if(id==='notifications') safe(() => renderNotifs());
   if(id==='settings')     safe(() => { loadSettings(); updateRGLossWarnUI(); updateRakebackUI(); });
-  if(id==='home')         safe(() => { initHomeTab(); updateHomeStats(); renderHomeProgressBars(); updateDisabledGameCardsUI(); renderFavoriteHearts(); });
-  if(id==='lobby')        safe(() => { updateDisabledGameCardsUI(); renderFavoriteHearts(); });
+  if(id==='home')         safe(() => { initHomeTab(); renderHomeProgressBars(); });
+  if(id==='lobby')        safe(() => applyLobbyFilters());
+  if(id==='friends')      safe(() => friendsRender());
   if(id==='baccarat')     safe(() => initBaccarat());
   if(id==='videpoker')    safe(() => initVideoPoker());
   if(id==='pm')           safe(() => {
@@ -13483,11 +13379,6 @@ function updateCurrencyDisplay() {
   if(!userData || userData.balance === undefined) return;
   const balVal = formatCurrency(userData.balance);
   document.querySelectorAll('.bal').forEach(el => { el.textContent = balVal; });
-  const curEl = document.getElementById('headerCurrencyCode');
-  if(curEl) {
-    const cur = CURRENCIES[currentCurrency] || CURRENCIES.UAH;
-    curEl.textContent = currentCurrency;
-  }
   updateRateTicker();
   buildMiniRatesList();
   // Update settings currency name too
@@ -13498,7 +13389,6 @@ function updateCurrencyDisplay() {
 }
 
 function updateRateTicker() {
-  const headerLine = document.getElementById('currencyRateLine');
   const tickerInner = document.getElementById('rateTickerInner');
 
   const allCodes = ['USD','EUR','PLN','GBP','BTC','ETH','USDT','BNB','SOL'];
@@ -13512,10 +13402,6 @@ function updateRateTicker() {
     else                     rateStr = uahPer1.toFixed(6);
     return { flag:cur.flag, code, rateStr };
   }).filter(Boolean);
-
-  if(headerLine) {
-    headerLine.textContent = items.slice(0,4).map(i=>`${i.code} ${i.rateStr} ₴`).join('  ·  ');
-  }
 
   if(tickerInner) {
     // Статичний ряд чипів замість біжучої стрічки: читається з першого погляду
@@ -15853,30 +15739,6 @@ async function aiSupportReply(userMsg) {
 
 
 // ─── src/app/30-home-achievements-stream.js ───
-// ========================
-// HOME STATS + JACKPOT
-// ========================
-function updateHomeStats() {
-  if(!currentUser) return;
-  const statBets = document.getElementById('homeStatBets');
-  const statWins = document.getElementById('homeStatWins');
-  const statVip  = document.getElementById('homeStatVip');
-  const jackEl   = document.getElementById('homeJackpot');
-  if(statBets && userData) {
-    animateNumberText(statBets, userData.totalBets||0, '');
-    animateNumberText(statWins, userData.totalWins||0, '₴');
-  }
-  // VIP level
-  if(statVip && userData) {
-    // Був третій захардкоджений список рівнів із власними порогами, та ще й
-    // по полю totalWager, якого ніхто не пише — герб на Головній вічно
-    // показував «Iron». Джерело те саме, що й на екрані VIP.
-    statVip.textContent = getVipLevel(userData.totalWagered || 0).name;
-  }
-}
-
-
-
 // ============================================================
 // ===== СИСТЕМА ДОСЯГНЕНЬ (50 штук) =====
 // ============================================================
@@ -16510,7 +16372,6 @@ function loadTourneyStatsBar() {
 let _lobbyWinsRef = null, _lobbyWinsCb = null;
 
 function startLobbyTimers() {
-  try { renderFavoriteHearts(); applyLobbyFilters(); renderRecentGames(); } catch(e) { console.warn(e); }
   // Повторний вхід у вкладку без виходу не має множити слухачі
   stopLobbyTimers();
   const feed = document.getElementById('lobbyWinsFeed');
@@ -16530,94 +16391,6 @@ function startLobbyTimers() {
 function stopLobbyTimers() {
   if(_lobbyWinsRef && _lobbyWinsCb) { try { _lobbyWinsRef.off('value', _lobbyWinsCb); } catch(e) {} }
   _lobbyWinsRef = _lobbyWinsCb = null;
-}
-
-// ── Фільтри лоббі ────────────────────────────────────────────────
-// Один стан на пошук, категорію й режим (усі/популярні/нові/обрані),
-// щоб фільтри поєднувались, а не скидали одне одного.
-const lobbyState = { cat: 'all', mode: 'all', q: '' };
-
-function lobbyCardId(card) {
-  const m = (card.getAttribute('onclick') || '').match(/(?:openGame|switchTab)\('(\w+)'\)/);
-  return m ? m[1] : '';
-}
-
-function applyLobbyFilters() {
-  const grid = document.getElementById('casinoGamesGrid');
-  if(!grid) return;
-  const favs = JSON.parse(localStorage.getItem('slotok_favs') || '[]');
-  const q = lobbyState.q;
-  let shown = 0;
-  grid.querySelectorAll('.casino-game-card').forEach(card => {
-    const cat = card.getAttribute('data-cat') || 'all';
-    const name = (card.querySelector('.casino-game-card-name')?.textContent || '').toLowerCase();
-    const sub = (card.querySelector('.casino-game-card-prov')?.textContent || '').toLowerCase();
-    const okCat = lobbyState.cat === 'all' || cat === lobbyState.cat;
-    const okQ = !q || name.includes(q) || sub.includes(q);
-    let okMode = true;
-    if(lobbyState.mode === 'hot') okMode = !!card.querySelector('.casino-badge-hot');
-    else if(lobbyState.mode === 'new') okMode = !!card.querySelector('.casino-badge-new');
-    else if(lobbyState.mode === 'fav') okMode = favs.includes(lobbyCardId(card));
-    const ok = okCat && okQ && okMode && (!card.classList.contains('adult-only') || isAdultPlayer());
-    card.style.display = ok ? '' : 'none';
-    if(ok) shown++;
-  });
-  const count = document.getElementById('lobbyGridCount');
-  if(count) count.textContent = shown;
-  const empty = document.getElementById('lobbyEmpty');
-  if(empty) {
-    empty.classList.toggle('hidden', shown > 0);
-    const t = empty.querySelector('.empty-state-title');
-    if(t) t.textContent = lobbyState.mode === 'fav' && !favs.length ? 'Обраних поки немає' : 'Нічого не знайдено';
-  }
-  const title = document.getElementById('lobbyGridTitle');
-  if(title) title.textContent = { all: 'Усі ігри', hot: 'Популярні', new: 'Нові', fav: 'Обрані' }[lobbyState.mode];
-}
-
-function setChipGroup(selector, el) {
-  document.querySelectorAll(selector).forEach(b => { b.classList.remove('active'); b.setAttribute('aria-pressed', 'false'); });
-  if(el) { el.classList.add('active'); el.setAttribute('aria-pressed', 'true'); }
-}
-
-// Категорія; повторне натискання знімає фільтр.
-function filterCasinoGames(cat, btn) {
-  if(btn && btn.classList.contains('active') && cat !== 'all') { cat = 'all'; btn = null; }
-  lobbyState.cat = cat;
-  setChipGroup('.casino-cat-btn', btn);
-  applyLobbyFilters();
-}
-
-function lobbySetMode(mode, el) {
-  lobbyState.mode = mode;
-  setChipGroup('.game-sort-btn', el);
-  applyLobbyFilters();
-}
-
-function lobbyReset() {
-  lobbyState.cat = 'all'; lobbyState.mode = 'all'; lobbyState.q = '';
-  const inp = document.getElementById('lobbySearch');
-  if(inp) inp.value = '';
-  setChipGroup('.casino-cat-btn', null);
-  setChipGroup('.game-sort-btn', document.querySelector('.game-sort-btn'));
-  applyLobbyFilters();
-}
-
-// Casino game info modal
-function openCasinoGameCard(gameId, emoji, name, meta) {
-  const modal = document.getElementById('casinoGameModal');
-  if(!modal) return;
-  document.getElementById('casinoGameModalTitle').textContent  = name;
-  document.getElementById('casinoGameModalEmoji').textContent  = emoji;
-  document.getElementById('casinoGameModalName').textContent   = name;
-  document.getElementById('casinoGameModalMeta').textContent   = meta;
-  document.getElementById('casinoGameModalPlayBtn').onclick    = () => { closeCasinoModal(); openGame(gameId); };
-  modal.style.display = 'flex';
-  modal.classList.remove('hidden');
-}
-
-function closeCasinoModal() {
-  const modal = document.getElementById('casinoGameModal');
-  if(modal) { modal.style.display = 'none'; modal.classList.add('hidden'); }
 }
 
 // Hook into tab switching to start/stop timers
@@ -18885,28 +18658,6 @@ function applyDynamicBg(on) {
 }
 
 // ══════════════════════════════════════════════════════
-// 📊 MINI BALANCE CHART
-// ══════════════════════════════════════════════════════
-function renderMiniBalanceChart() {
-  const canvas=document.getElementById('miniBalanceChart');
-  if(!canvas) return;
-  // Read last 30 games from history
-  db.ref('users/'+currentUser+'/balanceHistory').limitToLast(30).once('value',snap=>{
-    const data=snap.val()?Object.values(snap.val()):[userData?.balance||1000];
-    const ctx=canvas.getContext('2d');
-    const w=canvas.offsetWidth||300, h=50;
-    canvas.width=w; canvas.height=h;
-    const min=Math.min(...data), max=Math.max(...data), range=max-min||1;
-    ctx.clearRect(0,0,w,h);
-    ctx.beginPath();
-    data.forEach((v,i)=>{ const x=i/(data.length-1||1)*w; const y=h-(v-min)/range*(h-4)-2; i===0?ctx.moveTo(x,y):ctx.lineTo(x,y); });
-    ctx.strokeStyle='#d4af37'; ctx.lineWidth=2; ctx.stroke();
-    const grad=ctx.createLinearGradient(0,0,0,h); grad.addColorStop(0,'rgba(212,175,55,.3)'); grad.addColorStop(1,'transparent');
-    ctx.lineTo(w,h); ctx.lineTo(0,h); ctx.fillStyle=grad; ctx.fill();
-  });
-}
-
-// ══════════════════════════════════════════════════════
 // ADD GAME HELP ENTRIES FOR NEW GAMES
 // ══════════════════════════════════════════════════════
 Object.assign(GAME_HELP, {
@@ -18940,7 +18691,6 @@ function initV62Features() {
   applyDynamicBg(true);
   setTimeout(initProgressiveJackpot, 1200);
   setTimeout(initEventCalendarMini, 1500);
-  setTimeout(renderMiniBalanceChart, 2000);
 }
 
 // ── PM BADGE watcher ──
@@ -20494,131 +20244,6 @@ function applyCardSkin(skinId) {
 // нагадувань про продовження тут немає.
 
 // ╔══════════════════════════════════════════════════════════════╗
-// ║  BANNER CAROUSEL — авто-ротація + свайп + крапки            ║
-// ╚══════════════════════════════════════════════════════════════╝
-var _bannerIndex = 0;
-var _bannerCount = 0;   // рахується з розмітки в initBannerCarousel
-var _bannerAutoTimer = null;
-var _bannerTouchStartX = 0;
-var _bannerTouchDeltaX = 0;
-var _bannerDragging = false;
-
-function initBannerCarousel() {
-  var dotsEl = document.getElementById('bannerDots');
-  var trackEl = document.getElementById('bannerTrack');
-  if(!dotsEl || !trackEl) return;
-
-  _bannerCount = trackEl.querySelectorAll('.banner-slide').length;
-  if(!_bannerCount) return;
-
-  // Побудова крапок (один раз)
-  if(!dotsEl.dataset.built) {
-    dotsEl.innerHTML = '';
-    for(var i = 0; i < _bannerCount; i++) {
-      var d = document.createElement('div');
-      d.className = 'banner-dot' + (i === 0 ? ' active' : '');
-      d.onclick = (function(idx) { return function() { goToBannerSlide(idx); resetBannerAutoRotate(); }; })(i);
-      dotsEl.appendChild(d);
-    }
-    dotsEl.dataset.built = '1';
-
-    // Touch swipe
-    trackEl.addEventListener('touchstart', function(e) {
-      _bannerTouchStartX = e.touches[0].clientX;
-      _bannerDragging = true;
-      trackEl.style.transition = 'none';
-    }, { passive: true });
-
-    trackEl.addEventListener('touchmove', function(e) {
-      if(!_bannerDragging) return;
-      _bannerTouchDeltaX = e.touches[0].clientX - _bannerTouchStartX;
-      var pct = (-_bannerIndex * 100) + (_bannerTouchDeltaX / trackEl.offsetWidth * 100);
-      trackEl.style.transform = 'translateX(' + pct + '%)';
-    }, { passive: true });
-
-    trackEl.addEventListener('touchend', function() {
-      if(!_bannerDragging) return;
-      _bannerDragging = false;
-      trackEl.style.transition = '';
-      if(_bannerTouchDeltaX > 50 && _bannerIndex > 0) {
-        goToBannerSlide(_bannerIndex - 1);
-      } else if(_bannerTouchDeltaX < -50 && _bannerIndex < _bannerCount - 1) {
-        goToBannerSlide(_bannerIndex + 1);
-      } else {
-        goToBannerSlide(_bannerIndex); // повернутись на місце
-      }
-      _bannerTouchDeltaX = 0;
-      resetBannerAutoRotate();
-    });
-  }
-
-  updateBannerDynamicContent();
-  startBannerAutoRotate();
-}
-
-function goToBannerSlide(idx) {
-  if(idx < 0) idx = _bannerCount - 1;
-  if(idx >= _bannerCount) idx = 0;
-  _bannerIndex = idx;
-  var trackEl = document.getElementById('bannerTrack');
-  if(trackEl) trackEl.style.transform = 'translateX(-' + (idx * 100) + '%)';
-  document.querySelectorAll('.banner-dot').forEach(function(d, i) {
-    d.classList.toggle('active', i === idx);
-  });
-}
-
-function startBannerAutoRotate() {
-  clearInterval(_bannerAutoTimer);
-  _bannerAutoTimer = setInterval(function() {
-    goToBannerSlide(_bannerIndex + 1);
-  }, 5000);
-}
-
-function resetBannerAutoRotate() {
-  startBannerAutoRotate();
-}
-
-// Заповнюємо динамічні поля всередині слайдів реальними даними
-function updateBannerDynamicContent() {
-  // Battle Pass рівень
-  var bpEl = document.getElementById('bannerBpLevel');
-  if(bpEl) bpEl.textContent = getBpData().level + 1 > BP_MAX_LEVEL ? 'MAX' : getBpData().level + 1;
-  // Реферальний заробіток
-  var refEl = document.getElementById('bannerRefEarned');
-  if(refEl) refEl.textContent = '₴' + formatNumber(userData.referralEarnings || 0);
-  // Моє місце в денному рейтингу (та сама таблиця, що й у «Ще» → Рейтинги)
-  var lbRankEl = document.getElementById('bannerLbRank');
-  if(lbRankEl && db && currentUser) {
-    db.ref('leaderboards/' + getLbPeriodKey('day')).once('value').then(function(snap) {
-      var sorted = Object.entries(snap.val() || {})
-        .map(function(e) { return { name: e[0], val: e[1].wager || 0 }; })
-        .filter(function(u) { return u.val > 0; })
-        .sort(function(a, b) { return b.val - a.val; });
-      var i = sorted.findIndex(function(u) { return u.name === currentUser; });
-      lbRankEl.textContent = i >= 0 ? '#' + (i + 1) : '—';
-    }).catch(function() {});
-  }
-  // Місце в турнірній таблиці
-  var rankEl = document.getElementById('bannerTourneyRank');
-  if(rankEl && db && currentUser) {
-    db.ref('leaderboard_weekly/' + currentUser + '/rank').once('value').then(function(snap) {
-      rankEl.textContent = snap.exists() ? ('#' + snap.val()) : '—';
-    }).catch(function() {});
-  }
-  // Останній результат глобальної рулетки
-  var rouletteEl = document.getElementById('bannerRouletteLast');
-  if(rouletteEl && db) {
-    db.ref('live_results/r60').limitToLast(1).once('value').then(function(snap) {
-      var vals = Object.values(snap.val() || {});
-      if(!vals.length) { rouletteEl.textContent = '—'; return; }
-      var last = vals[0];
-      var colorDot = last.win === 'red' ? '🔴' : last.win === 'black' ? '⚫' : '🟢';
-      rouletteEl.textContent = colorDot + ' ' + last.num;
-    }).catch(function() {});
-  }
-}
-
-// ╔══════════════════════════════════════════════════════════════╗
 // ║  МОДЕРАЦІЯ v2 — бан/мут (write-side яких раніше не було),   ║
 // ║  maintenance mode, живий онлайн-монітор, нотатки, kill-switch║
 // ╚══════════════════════════════════════════════════════════════╝
@@ -20767,28 +20392,8 @@ function savePlayerNotes() {
 }
 
 // ── KILL-SWITCH ДЛЯ ІГОР ──
-// Повний список усіх ігор сайту (синхронізовано з картками "Всі ігри" в лобі) —
-// раніше тут було лише 9 ігор і решту адмін не міг вимкнути з панелі модерації.
-const ADMIN_TOGGLEABLE_GAMES = [
-  {id:'slots', name:'🎰 Classic 777'}, {id:'crash', name:'🚀 Crash'}, {id:'mines', name:'💣 Mines'},
-  {id:'blackjack', name:'🃏 Blackjack'}, {id:'plinko', name:'🔻 Plinko'}, {id:'dice', name:'🎲 Dice Roll'},
-  {id:'fortune', name:'🎡 Колесо Фортуни'}, {id:'poker', name:'♠️ Video Poker'}, {id:'hilo', name:'🃏 Hi-Lo Cards'},
-  {id:'scratch', name:'🎟️ Скретч'}, {id:'limbo', name:'🎯 Limbo'}, {id:'tower', name:'🗼 Tower Climb'},
-  {id:'roulette', name:'🎡 Roulette'}, {id:'keno', name:'🔢 Keno'}, {id:'monopoly', name:'🎩 Магнат'},
-  {id:'cardgame', name:'🃏 Карти (Дурень)'}, {id:'chests', name:'📦 Magic Chests'}, {id:'coinflip', name:'🪙 Coinflip'},
-  {id:'rps', name:'✊ Камінь-Ножиці'}, {id:'predict', name:'🔮 Prediction Duel'}, {id:'double', name:'🎰 Double'},
-  {id:'dragon', name:'🐉 Dragon Tower'},
-  {id:'sicbo', name:'🎲 Sic Bo'},
-  {id:'cardwar', name:'⚔️ Card War'}, {id:'chess', name:'♟️ Шахи'},
-  {id:'balloon', name:'🎈 Balloon Pop'}, {id:'russianroulette', name:'🔫 Рулетка Ризику'}, {id:'quiz', name:'🧠 Quiz Battle'},
-  {id:'horseracing', name:'🏇 Horse Racing'}, {id:'colorbet', name:'🎨 Color Bet'},
-  {id:'diamond', name:'💎 Diamond Rush'},
-  {id:'plinko3d', name:'⚪ Plinko 3D'}, {id:'wheel3d', name:'🎡 Колесо удачі 3D'}, {id:'craps', name:'🎲 Кубики 3D'},
-  {id:'slot5', name:'🍒 Слот 5×3'}, {id:'match3', name:'💎 Три в ряд'},
-  {id:'minesweeper', name:'💣 Сапер'}, {id:'battleship', name:'🚢 Морський бій'},
-  {id:'livecrash', name:'🚀 Краш наживо'}, {id:'bingo', name:'🎱 Бінго'}, {id:'quizbattle', name:'🧠 Вікторина-баттл'}, {id:'royale', name:'⚔️ Королівська битва'},
-  {id:'eights', name:'🃏 Вісімка'}, {id:'durak', name:'🃏 Дурень онлайн'}, {id:'ludo', name:'🎲 Лудо'}, {id:'snowballs', name:'❄️ Сніжки'}, {id:'holdem', name:'♠️ Покер Hold\'em'},
-];
+// Повний список ігор — каталог shared/games.js.
+const ADMIN_TOGGLEABLE_GAMES = GAMES;
 
 let _gameToggleDisabledCache = {};
 function renderGameToggleList() {
@@ -21868,10 +21473,10 @@ async function claimWelcomeBackBonus(bonus) {
 // ╚══════════════════════════════════════════════════════════════╝
 
 const ONBOARDING_STEPS = [
-  { selector: '.nav-item[onclick*="lobby"]', title: '🎰 Тут всі ігри', text: 'Понад 40 ігор. Казино — з 18 років, решта — для всіх. Обирай будь-яку і починай грати!' },
-  { selector: '.nav-item[onclick*="cashier"]', title: '<span class="ic i-wallet" aria-hidden="true"></span> Гаманець', text: 'Тут ігровий баланс, донат на підтримку проєкту, кешбек і твоя картка — її вигляд можна змінити, скінів понад сотню.' },
-  { selector: '#homeStatVip', title: '💎 VIP та бонуси', text: 'Щоденний бонус росте з кожним днем поспіль. Не пропускай візити!' },
-  { selector: '.nav-item[onclick*="profile"]', title: '👤 Твій профіль', text: 'Статистика в реальному часі, досягнення і налаштування — все тут.' },
+  { selector: '.nav-item[data-nav="lobby"]', title: '🎮 Тут усі ігри', text: 'Понад 50 ігор. Казино — з 18 років, решта — для всіх. Обирай будь-яку і починай грати!' },
+  { selector: '.nav-item[data-nav="cashier"]', title: '<span class="ic i-wallet" aria-hidden="true"></span> Гаманець', text: 'Тут ігровий баланс, донат на підтримку проєкту, кешбек і твоя картка — її вигляд можна змінити, скінів понад сотню.' },
+  { selector: '#playerCard', title: '💎 Твій прогрес', text: 'VIP-рівень, Battle Pass і серія днів. Щоденний бонус росте з кожним днем поспіль.' },
+  { selector: '.hdr-ava', title: '👤 Твій профіль', text: 'Статистика в реальному часі, досягнення і налаштування — все тут.' },
 ];
 let _onboardStepIdx = 0;
 
@@ -21904,6 +21509,7 @@ function showOnboardStep() {
   const target = document.querySelector(step.selector);
   if(!target) { _onboardStepIdx++; showOnboardStep(); return; }
 
+  target.scrollIntoView({ block: 'nearest', behavior: 'instant' });
   const rect = target.getBoundingClientRect();
   const spotlight = document.createElement('div');
   spotlight.id = 'onboardSpotlight';
@@ -21955,12 +21561,11 @@ function renderMysteryBoxWidget() {
   if(!canClaimMysteryBox()) { el.innerHTML = ''; el.classList.add('hidden'); return; }
   el.classList.remove('hidden');
   el.innerHTML = `
-    <div class="mystery-box-card anim-press" onclick="openMysteryBox()">
-      <div class="mystery-box-icon">🎁</div>
-      <div style="font-family:var(--font-display);font-weight:900;color:var(--special);font-size:15px;margin-top:8px;">MYSTERY BOX</div>
-      <div style="font-size:11px;color:var(--fg-3);margin-top:4px;">Ексклюзивно для нових гравців · 24 години</div>
-      <div style="font-size:10px;color:var(--fg-3);margin-top:6px;">Натисни щоб відкрити 🔓</div>
-    </div>`;
+    <button type="button" class="callout" style="--tone-rgb:var(--special-rgb)" onclick="openMysteryBox()">
+      <span class="callout-ic"><span class="ic i-package" aria-hidden="true"></span></span>
+      <span class="callout-body"><span class="callout-title">Mystery Box</span><span class="callout-sub">Ексклюзивно для нових гравців · 24 години</span></span>
+      <span class="ic i-chevron-right callout-go" aria-hidden="true"></span>
+    </button>`;
 }
 
 function openMysteryBox() {
@@ -26154,7 +25759,7 @@ function friendsSubscribe() {
     const cb = ref.on('value', (s) => { FR[key] = s.val() || {}; after(); }, () => { FR.dead = true; friendsRetrySoon(); });
     FR.refs.push({ ref, cb });
   };
-  watch('friends', 'friends', () => { window.FRIENDS_LIST = Object.keys(FR.friends); friendsRender(); });
+  watch('friends', 'friends', () => { window.FRIENDS_LIST = Object.keys(FR.friends); friendsRender(); renderPlayerCard(); tablesRender(); });
   watch('friend_requests', 'requests', friendsOnRequests);
   watch('room_invites', 'invites', () => { friendsRender(); friendsInvitePopups(); });
 }
@@ -26173,7 +25778,7 @@ function friendsRetrySoon() {
 // Новий вхідний запит — короткий тост, а не лише лічильник у меню «Ще».
 function friendsOnRequests() {
   const now = Object.keys(FR.requests);
-  if (FR.reqLoaded) now.filter((n) => !FR.reqSeen[n]).forEach((n) => notify(n + ' хоче додати тебе в друзі — Ще → Друзі', 'info'));
+  if (FR.reqLoaded) now.filter((n) => !FR.reqSeen[n]).forEach((n) => notify(n + ' хоче додати тебе в друзі — дивись у «Друзях»', 'info'));
   FR.reqSeen = Object.fromEntries(now.map((n) => [n, 1]));
   FR.reqLoaded = true;
   friendsRender();
@@ -26368,12 +25973,14 @@ async function friendsOpenRoomLink() {
   const players = Object.keys(room.players || {});
   if (players.includes(currentUser)) { try { openGame(game); } catch (e) { /* ігровий екран */ } return; }
   if (players.length >= room.size) return notify('За цим столом уже немає місць', 'error');
-  const ok = await confirmAction({
+  if (await friendsConfirmJoin(game, room)) await friendsJoinRoom(game, id);
+}
+function friendsConfirmJoin(game, room) {
+  return confirmAction({
     title: 'Приєднатись до столу?',
     text: `${frGameName(game)} · господар ${room.host || '?'} · ставка ₴${formatNumber(room.bet)}. Ставку буде списано одразу після підтвердження.`,
     confirm: 'Приєднатись · ₴' + formatNumber(room.bet),
   });
-  if (ok) await friendsJoinRoom(game, id);
 }
 // ─── src/app/57-missions.js ───
 // ============================================================
@@ -26409,7 +26016,7 @@ function openMissions() {
 // Видима Головна (сама картка може бути прихована, поки немає даних) + відкрита вкладка браузера + є вхід.
 function missionsVisible() {
   const el = missionsEl();
-  return !!(currentUser && !_ms.off && el && document.visibilityState === 'visible' && el.parentElement && el.parentElement.offsetParent !== null);
+  return !!(currentUser && !_ms.off && el && document.visibilityState === 'visible' && homeShown());
 }
 
 function missionsDetach() {
@@ -26685,7 +26292,7 @@ setInterval(() => { if(!_lg.ref) leaguesWatch(); }, 5000);
 // Картка на Головній (показується лише коли сервер відповів).
 async function leagueCardRender() {
   const el = document.getElementById('leagueCard');
-  if(!el || !currentUser || document.visibilityState !== 'visible' || !el.parentElement || el.parentElement.offsetParent === null) return;
+  if(!el || !currentUser || document.visibilityState !== 'visible' || !homeShown()) return;
   const st = await leagueLoad(false);
   if(!st) return;
   el.classList.remove('hidden');
@@ -27112,8 +26719,7 @@ function applyAgeGate() {
   });
   // Кнопки категорій, у яких для цього гравця не лишилось жодної гри.
   document.querySelectorAll('.casino-cat-btn').forEach(btn => {
-    const m = /filterCasinoGames\('(\w+)'/.exec(btn.getAttribute('onclick') || '');
-    if(m) btn.classList.toggle('adult-only', !document.querySelector(`.casino-game-card[data-cat="${m[1]}"]:not(.adult-only)`));
+    btn.classList.toggle('adult-only', !GAMES.some(g => g.cat === btn.dataset.cat && !isAdultGame(g.id)));
   });
 }
 
@@ -27121,7 +26727,7 @@ const _ageSwitchTab = switchTab;
 switchTab = function (id, el) {
   if(!ageAllows(id)) return;
   const r = _ageSwitchTab.apply(this, arguments);
-  try { applyAgeGate(); if(id === 'lobby') applyLobbyFilters(); } catch(e) { console.error('age gate:', e); }
+  try { applyAgeGate(); } catch(e) { console.error('age gate:', e); }
   return r;
 };
 SlotAuth.onChange(() => applyAgeGate());
@@ -27325,27 +26931,28 @@ function winterRender() {
 function winterCardRender(now, phase) {
   const el = document.getElementById('winterCard');
   if(!el) return;
-  el.classList.toggle('hidden', phase === 'off' || !currentUser);
-  if(phase === 'off' || !currentUser) return;
+  // До відкриття ярмарок показує вітрина (69-home.js) — картка з'являється в день старту.
+  const show = currentUser && (phase === 'on' || phase === 'close');
+  el.classList.toggle('hidden', !show);
+  if(!show) return winterTimers(now, phase);
   const node = winterNode(), today = winterDay(now), day = 'd' + today;
   const gift = phase === 'on' && WN.node && !(node.cal && node.cal[day]);
   const toNy = WINTER.newYear - now, ny = phase === 'on' && toNy > 0;
-  const title = phase === 'soon' ? 'Зимовий ярмарок' : winterIsNewYearDay(now) ? 'З Новим роком!' : 'Зимовий ярмарок';
-  const sub = phase === 'soon' ? 'Відкриття за <b class="num" data-wn-timer></b>'
-    : ny ? 'До Нового року <b class="num" data-wn-timer></b>'
+  const title = winterIsNewYearDay(now) ? 'З Новим роком!' : 'Зимовий ярмарок';
+  const sub = ny ? 'До Нового року <b class="num" data-wn-timer></b>'
     : phase === 'on' ? 'До кінця <b class="num" data-wn-timer></b>' : 'Крамниця відчинена до 13 січня';
-  const html = `<span class="wn-card-ic"><span class="ic i-${phase === 'soon' ? 'snowflake' : 'xmas-tree'}" aria-hidden="true"></span></span>
+  const html = `<span class="wn-card-ic"><span class="ic i-xmas-tree" aria-hidden="true"></span></span>
     <span class="wn-card-main"><span class="wn-card-title">${title}</span><span class="wn-card-sub">${sub}</span></span>
-    ${phase === 'soon' ? '' : flakesHtml(node.f)}
-    ${phase === 'soon' ? '' : `<span class="wn-card-act">${gift ? '<button type="button" class="btn btn-primary btn-sm" onclick="winterGift(winterDay(winterNow()))"><span class="ic i-gift" aria-hidden="true"></span>Подарунок дня</button>' : ''}
+    ${flakesHtml(node.f)}
+    <span class="wn-card-act">${gift ? '<button type="button" class="btn btn-primary btn-sm" onclick="winterGift(winterDay(winterNow()))"><span class="ic i-gift" aria-hidden="true"></span>Подарунок дня</button>' : ''}
       <button type="button" class="btn btn-secondary btn-sm" onclick="openWinter()">На ярмарок</button>
-      <button type="button" class="btn btn-ghost btn-sm" onclick="openGame('snowballs')">Сніжки</button></span>`}`;
+      <button type="button" class="btn btn-ghost btn-sm" onclick="openGame('snowballs')">Сніжки</button></span>`;
   if(WN.cardHtml !== html) { el.innerHTML = html; WN.cardHtml = html; }
   winterTimers(now, phase);
 }
 function winterTimers(now, phase) {
-  const t = document.querySelector('[data-wn-timer]');
-  if(t) t.textContent = winterLeft((phase === 'soon' ? WINTER.start : now < WINTER.newYear ? WINTER.newYear : WINTER.end) - now);
+  const left = winterLeft((phase === 'soon' ? WINTER.start : now < WINTER.newYear ? WINTER.newYear : WINTER.end) - now);
+  document.querySelectorAll('[data-wn-timer]').forEach((t) => { t.textContent = left; });
 }
 
 // ── Новорічна ніч ──
@@ -27912,3 +27519,383 @@ async function loadSourceStats() {
   authInviteNote();
   socRender();
 })();
+// ─── src/app/68-catalog.js ───
+// ============================================================
+// КАТАЛОГ ІГОР: плитка з обкладинкою, екран «Ігри», полиці на Головній
+// і «Столи чекають на гравців».
+//   які є ігри       — shared/games.js
+//   обкладинки       — covers/<id>.svg (src/covers → npm run build:covers)
+//   відкриті столи   — вузол tables_open/all, його веде сервер (lib/rooms.js)
+// ============================================================
+
+const coverUrl = (id, wide) => `/covers/${id}${wide ? '-wide' : ''}.svg`;
+const gameAllowed = (g) => !isAdultGame(g.id) || isAdultPlayer();
+
+// ── Плитка гри ──
+function gameTile(g, withFav) {
+  const adult = isAdultGame(g.id);
+  const badge = g.live ? '<span class="gt-badge is-live">Наживо</span>'
+    : gameIsNew(g, SlotDB.now()) ? '<span class="gt-badge is-new">Нова</span>'
+    : g.is3d ? '<span class="gt-badge">3D</span>' : '';
+  const fav = withFav ? `<button type="button" class="gt-fav" data-fav="${g.id}" aria-pressed="${favoriteGames.includes(g.id)}" aria-label="В обрані: ${escapeHtml(g.name)}" onclick="toggleFavorite('${g.id}')"><span class="ic i-heart fav-off" aria-hidden="true"></span><span class="ic i-heart-fill fav-on" aria-hidden="true"></span></button>` : '';
+  return `<div class="game-tile${adult ? ' adult-only' : ''}" role="listitem">
+    <button type="button" class="gt-open" onclick="openGame('${g.id}')">
+      <span class="gt-cover"><img src="${coverUrl(g.id)}" alt="" width="300" height="400" loading="lazy" decoding="async">${badge}</span>
+      <span class="gt-name">${escapeHtml(g.name)}</span>
+      <span class="gt-note">${escapeHtml(g.note)}</span>
+    </button>${fav}
+  </div>`;
+}
+
+// Після малювання плиток: вимкнені адміном ігри й вікова межа.
+function tilesReady() {
+  updateDisabledGameCardsUI();
+  applyAgeGate();
+}
+
+// ── Екран «Ігри»: один стан на пошук, полицю й режим, щоб фільтри поєднувались ──
+const lobbyState = { cat: 'all', mode: 'all', q: '' };
+const LOBBY_MODES = {
+  people: { title: 'З друзями', ok: (g) => g.people },
+  solo: { title: 'Соло', ok: (g) => g.solo },
+  new: { title: 'Нові', ok: (g) => gameIsNew(g, SlotDB.now()) },
+  casino: { title: 'Казино · 18+', ok: (g) => isAdultGame(g.id) },
+  fav: { title: 'Обрані', ok: (g) => favoriteGames.includes(g.id) },
+};
+const gameMatches = (g, q) => [g.name, g.note, g.id, GAME_CATS[g.cat]].some((s) => s.toLowerCase().includes(q));
+
+function applyLobbyFilters() {
+  const el = document.getElementById('lobbyGrid');
+  if(!el) return;
+  const { cat, mode, q } = lobbyState;
+  const all = GAMES.filter(gameAllowed);
+  const list = all.filter((g) => (cat === 'all' || g.cat === cat) && (mode === 'all' || LOBBY_MODES[mode].ok(g)) && (!q || gameMatches(g, q)));
+  let blocks;
+  if(cat === 'all' && mode === 'all' && !q) {
+    // Без фільтрів: спершу ігри на вміння, далі казино.
+    const casino = list.filter((g) => isAdultGame(g.id));
+    blocks = [[casino.length ? 'Ігри на вміння' : 'Усі ігри', list.filter((g) => !isAdultGame(g.id))], ['Казино · 18+', casino]];
+  } else {
+    const parts = [mode !== 'all' && LOBBY_MODES[mode].title, cat !== 'all' && GAME_CATS[cat]].filter(Boolean);
+    blocks = [[parts.join(' · ') || 'Знайдено', list]];
+  }
+  el.innerHTML = blocks.filter(([, games]) => games.length).map(([title, games]) => `
+    <section aria-label="${escapeHtml(title)}">
+      <div class="section-header"><span>${escapeHtml(title)}</span><span class="section-count num">${games.length}</span></div>
+      <div class="tiles-grid" role="list">${games.map((g) => gameTile(g, true)).join('')}</div>
+    </section>`).join('');
+  const empty = document.getElementById('lobbyEmpty');
+  if(empty) {
+    empty.classList.toggle('hidden', list.length > 0);
+    empty.querySelector('.empty-state-title').textContent = mode === 'fav' && !favoriteGames.length ? 'Обраних поки немає' : 'Нічого не знайдено';
+    empty.querySelector('.empty-state-text').textContent = mode === 'fav' && !favoriteGames.length ? 'Натисни на серце на обкладинці гри — вона з’явиться тут.' : 'Спробуй іншу назву або скинь фільтри.';
+  }
+  tilesReady();
+}
+
+function setChipGroup(selector, el) {
+  document.querySelectorAll(selector).forEach((b) => { b.classList.toggle('active', b === el); b.setAttribute('aria-pressed', b === el ? 'true' : 'false'); });
+}
+// Полиця за типом гри; повторне натискання знімає фільтр.
+function filterCasinoGames(cat, btn) {
+  if(btn && btn.classList.contains('active')) { cat = 'all'; btn = null; }
+  lobbyState.cat = cat;
+  setChipGroup('.casino-cat-btn', btn);
+  applyLobbyFilters();
+}
+function lobbySetMode(mode, el) {
+  lobbyState.mode = mode;
+  setChipGroup('.game-sort-btn', el || document.querySelector(`.game-sort-btn[data-mode="${mode}"]`));
+  applyLobbyFilters();
+}
+function searchGames(query) {
+  lobbyState.q = String(query || '').trim().toLowerCase();
+  applyLobbyFilters();
+}
+function lobbyReset() {
+  lobbyState.cat = 'all'; lobbyState.q = '';
+  const inp = document.getElementById('lobbySearch');
+  if(inp) inp.value = '';
+  setChipGroup('.casino-cat-btn', null);
+  lobbySetMode('all');
+}
+// «Усі» з полиці на Головній: каталог одразу з потрібним фільтром.
+function openLobby(mode) {
+  switchTab('lobby');
+  lobbyReset();
+  lobbySetMode(mode);
+  scrollTo(0, 0);
+}
+
+// ── Обране й нещодавні (лише в цьому браузері) ──
+let favoriteGames = JSON.parse(localStorage.getItem('slotok_favs') || '[]');
+let recentlyPlayed = JSON.parse(localStorage.getItem('slotok_recent') || '[]');
+
+function toggleFavorite(id) {
+  const on = !favoriteGames.includes(id);
+  favoriteGames = on ? favoriteGames.concat(id) : favoriteGames.filter((g) => g !== id);
+  localStorage.setItem('slotok_favs', JSON.stringify(favoriteGames));
+  document.querySelectorAll(`[data-fav="${id}"]`).forEach((b) => b.setAttribute('aria-pressed', on));
+  if(lobbyState.mode === 'fav') applyLobbyFilters();
+}
+function trackRecentGame(id) {
+  recentlyPlayed = [id, ...recentlyPlayed.filter((g) => g !== id)].slice(0, 12);
+  localStorage.setItem('slotok_recent', JSON.stringify(recentlyPlayed));
+}
+
+// ── Полиці на Головній: <section class="shelf" data-shelf="…"> ──
+const SHELVES = {
+  recent: () => recentlyPlayed.map(gameById).filter(Boolean),
+  people: () => GAMES.filter((g) => g.people),
+  solo: () => GAMES.filter((g) => g.solo && !isAdultGame(g.id)).sort((a, b) => (a.people || 0) - (b.people || 0)),
+  casino: () => GAMES.filter((g) => isAdultGame(g.id) && !g.people),
+};
+function renderShelves() {
+  document.querySelectorAll('[data-shelf]').forEach((sec) => {
+    const games = SHELVES[sec.dataset.shelf]().filter(gameAllowed).slice(0, 16);
+    sec.classList.toggle('hidden', !games.length);
+    const html = games.map((g) => gameTile(g)).join('');
+    const track = sec.querySelector('.shelf-track');
+    if(track._html !== html) { track.innerHTML = html; track._html = html; }
+  });
+  tilesReady();
+}
+// Стрілки полиці (миша); пальцем полиця гортається сама.
+function shelfMove(btn, dir) {
+  const track = btn.closest('.shelf').querySelector('.shelf-track');
+  track.scrollBy({ left: dir * track.clientWidth * 0.85, behavior: 'smooth' });
+}
+
+// ── Столи чекають на гравців ──
+const TABLES = { list: {}, ref: null, cb: null, timer: 0, tick: 0 };
+const TABLE_WAIT_MS = 10 * 60000;  // довше стіл не чекає — сервер його закриє
+const TABLE_WATCH_MS = 60 * 60000; // «Дивитись» лише свіжі партії
+
+function tablesStart() {
+  if(TABLES.ref || !db || !currentUser) return;
+  TABLES.ref = db.ref('tables_open/all');
+  TABLES.cb = TABLES.ref.on('value', (s) => { TABLES.list = s.val() || {}; tablesRender(); }, () => tablesStop());
+  TABLES.timer = setInterval(() => {
+    document.querySelectorAll('[data-table-start]').forEach((el) => { el.textContent = tableStartText(+el.dataset.tableStart); });
+    if(++TABLES.tick % 15 === 0) tablesRender();
+  }, 1000);
+}
+function tablesStop() {
+  if(!TABLES.ref) return;
+  try { TABLES.ref.off('value', TABLES.cb); } catch(e) { /* уже знято */ }
+  clearInterval(TABLES.timer);
+  TABLES.ref = null;
+}
+function tableStartText(at) {
+  const s = Math.max(0, Math.ceil((at - SlotDB.now()) / 1000));
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+
+function tablesList() {
+  const now = SlotDB.now();
+  return Object.entries(TABLES.list).map(([id, t]) => {
+    const names = Object.entries(t.players || {}).sort((a, b) => a[1] - b[1]).map(([n]) => n);
+    return { id, ...t, names, g: gameById(t.game), waiting: t.status === 'waiting', mine: names.includes(currentUser), friend: names.find((n) => FR.friends[n]) };
+  }).filter((t) => t.g && gameAllowed(t.g) && !_disabledGamesCache[t.game])
+    .filter((t) => t.mine || (t.waiting ? now - t.at < TABLE_WAIT_MS && t.names.length < t.size : SPEC_GAMES.includes(t.game) && now - t.at < TABLE_WATCH_MS))
+    .sort((a, b) => b.mine - a.mine || b.waiting - a.waiting || !!b.friend - !!a.friend || b.at - a.at)
+    .slice(0, 12);
+}
+
+function tableCard(t) {
+  const n = t.names.length;
+  const seats = t.size <= 6
+    ? `<span class="seats" role="img" aria-label="Зайнято ${n} з ${t.size}">${Array.from({ length: t.size }, (_, i) => `<i class="${i < n ? 'is-on' : ''}"></i>`).join('')}</span>`
+    : `<span class="table-seats"><span class="ic i-users" aria-hidden="true"></span><span class="num">${n}/${t.size}</span></span>`;
+  const act = t.mine ? '<span>Повернутись</span>' : t.waiting ? '<span>Сісти</span>' : '<span class="ic i-eye" aria-hidden="true"></span><span>Дивитись</span>';
+  const state = t.waiting && t.startBy ? `Старт через <b class="num" data-table-start="${+t.startBy}">${tableStartText(t.startBy)}</b>` : t.waiting ? 'Чекає на гравців' : 'Грають зараз';
+  return `<div class="table-card${isAdultGame(t.game) ? ' adult-only' : ''}" role="listitem">
+    <img class="table-cover" src="${coverUrl(t.game)}" alt="" width="300" height="400" loading="lazy" decoding="async">
+    <div class="table-main">
+      <div class="table-game">${escapeHtml(t.g.name)}</div>
+      <div class="table-host">${t.friend ? '<span class="ic i-users" aria-hidden="true"></span>' : ''}<span data-pn="${escapeHtml(t.friend || t.host)}">${escapeHtml(t.friend || t.host)}</span></div>
+      <div class="table-state">${state}</div>
+      <div class="table-foot">${seats}<span class="num">₴${formatNumber(t.bet)}</span></div>
+    </div>
+    <button type="button" class="btn ${t.waiting || t.mine ? 'btn-primary' : 'btn-secondary'} btn-sm" onclick="tableGo(${jsArg(t.id)})">${act}</button>
+  </div>`;
+}
+
+function tablesRender() {
+  const list = tablesList();
+  const html = list.map(tableCard).join('');
+  document.querySelectorAll('[data-tables]').forEach((sec) => {
+    const track = sec.querySelector('.shelf-track');
+    if(track._html === html) return;
+    track._html = html;
+    track.innerHTML = html;
+    track.classList.toggle('hidden', !list.length);
+    const empty = sec.querySelector('.tables-empty');
+    sec.querySelector('.shelf-nav').classList.toggle('hidden', list.length < 3);
+    if(empty) empty.classList.toggle('hidden', !!list.length);
+    else sec.classList.toggle('hidden', !list.length);
+  });
+}
+
+async function tableGo(id) {
+  const t = tablesList().find((x) => x.id === id);
+  if(!t) return notify('Ця кімната вже недоступна', 'error');
+  if(t.mine) return openGame(t.game);
+  if(!t.waiting) { openGame(t.game); return spectateOpen(t.game, id); }
+  if(!(await friendsConfirmJoin(t.game, t))) return;
+  openGame(t.game);
+  await roomJoin(t.game, id);
+}
+
+// Столи слухаємо лише там, де їх видно.
+const _catalogSwitchTab = switchTab;
+switchTab = function (id) {
+  const r = _catalogSwitchTab.apply(this, arguments);
+  if(id === 'home' || id === 'lobby') { tablesStart(); tablesRender(); } else tablesStop();
+  return r;
+};
+// ─── src/app/69-home.js ───
+// ============================================================
+// ГОЛОВНА: вітрина, картка гравця, події. Полиці й живі столи — 68-catalog.js,
+// місії, ліга, ярмарок і стрічки малюють свої файли.
+// ============================================================
+
+// ── Картка гравця (VIP і Battle Pass — renderHomeProgressBars у 17-…) ──
+function myAvatarHtml() {
+  const u = userData || {};
+  const src = u.avatarUrl || (u.avatar && u.avatar.length > 2 && !/^\p{Emoji}/u.test(u.avatar) ? u.avatar : '');
+  return src ? `<img src="${safeUrl(src)}" alt="">` : escapeHtml(u.avatar || '👤');
+}
+function renderPlayerCard() {
+  if(!userData || !currentUser) return;
+  document.querySelectorAll('[data-my-avatar]').forEach((el) => {
+    const html = myAvatarHtml();
+    if(el._html !== html) { el.innerHTML = html; el._html = html; }
+  });
+  const set = (id, v) => { const el = document.getElementById(id); if(el && el.textContent !== String(v)) el.textContent = v; };
+  set('homeNick', currentUser);
+  set('homeSlotiky', formatNumber(userData.slotiky || 0));
+  set('homeStreak', userData.dailyStreak || 0);
+  set('homeFriendsOnline', Object.keys(FR.friends).filter(friendsIsOnline).length);
+  const bp = getBpData();
+  set('evBattlePass', bp.level >= BP_MAX_LEVEL ? 'Усі рівні пройдено' : 'Рівень ' + (bp.level + 1));
+  set('evReferral', 'Зароблено ₴' + formatNumber(userData.referralEarnings || 0));
+}
+
+// Місце в денному рейтингу — раз на 5 хвилин.
+let _homeRankAt = 0;
+function renderHomeRank() {
+  const el = document.getElementById('evRank');
+  if(!el || !db || !currentUser || Date.now() - _homeRankAt < 300000) return;
+  _homeRankAt = Date.now();
+  db.ref('leaderboards/' + getLbPeriodKey('day')).once('value').then((snap) => {
+    const rows = Object.entries(snap.val() || {}).filter(([, v]) => (v.wager || 0) > 0).sort((a, b) => b[1].wager - a[1].wager);
+    const i = rows.findIndex(([n]) => n === currentUser);
+    el.textContent = i >= 0 ? 'Твоє місце: ' + (i + 1) : 'Ти ще не в таблиці';
+  }).catch(() => { _homeRankAt = 0; });
+}
+
+// ── Вітрина ──
+const SHOWCASE_MS = 7000;
+const SHOWCASE_MAX = 6;
+const SHOWCASE = [
+  { id: 'snowballs', kicker: 'Нова гра', text: 'Ховайся, цілься, вгадуй хід суперника. Останній на ногах забирає банк.' },
+  { id: 'durak', kicker: 'З друзями', text: 'Підкидний на 2–4 гравців. Збери свою компанію або сядь за відкритий стіл.' },
+  { id: 'holdem', kicker: 'Покерний стіл', text: 'Texas Hold’em на 2–6 гравців за 3D-столом.' },
+  { id: 'quizbattle', kicker: 'Вечірка', text: '8 питань, по 12 секунд на кожне, до 40 суперників за одним столом.' },
+  { id: 'livecrash', kicker: 'Наживо', text: 'Один політ для всіх. Забери ставку, поки ракета не впала.' },
+  { id: 'battleship', kicker: 'Дуель', text: 'Онлайн 1 на 1 або проти бота. Влучив — стріляєш ще раз.' },
+  { id: 'fourrow', kicker: 'Рейтингова гра', text: 'Склади чотири фішки підряд раніше за суперника й піднімись у лізі.' },
+];
+const SC = { key: '', timer: 0, i: 0, n: 0, stopped: false };
+
+function showcaseSlides() {
+  const slides = SHOWCASE.filter((s) => gameAllowed(s) && !_disabledGamesCache[s.id]).map((s) => ({
+    ...s, title: gameById(s.id).name, go: `openGame('${s.id}')`, cta: 'Грати', help: true,
+  }));
+  const phase = winterPhase(winterNow());
+  if(phase === 'soon' || phase === 'on') {
+    slides.unshift({
+      id: 'winter', kicker: phase === 'on' ? 'Подія' : 'Незабаром', title: 'Зимовий ярмарок',
+      text: 'Подарунок щодня, крамниця за сніжинки й одна ялинка на всіх.', soon: phase === 'soon',
+      go: 'openWinter()', cta: 'На ярмарок',
+    });
+  }
+  return slides.slice(0, SHOWCASE_MAX);
+}
+
+function renderShowcase() {
+  const track = document.getElementById('scTrack');
+  if(!track) return;
+  const slides = showcaseSlides(), key = slides.map((s) => s.id + s.kicker).join();
+  if(SC.key !== key) {
+    SC.key = key; SC.i = 0; SC.n = slides.length;
+    track.innerHTML = slides.map((s, i) => `
+      <article class="sc-slide" role="group" aria-roledescription="слайд" aria-label="${i + 1} / ${slides.length}">
+        <img class="sc-art" src="${coverUrl(s.id, true)}" alt="" width="960" height="400" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async">
+        <div class="sc-card">
+          <div class="sc-kicker">${escapeHtml(s.kicker)}</div>
+          <h2 class="sc-title">${escapeHtml(s.title)}</h2>
+          <p class="sc-text">${escapeHtml(s.text)}${s.soon ? '<br>Відкриття за <b class="num" data-wn-timer></b>' : ''}</p>
+          <div class="sc-act">
+            <button type="button" class="btn btn-primary" onclick="${s.go}"><span class="ic i-play" aria-hidden="true"></span>${s.cta}</button>
+            ${s.help ? `<button type="button" class="btn btn-ghost" onclick="showGameHelp('${s.id}')">Правила</button>` : ''}
+          </div>
+        </div>
+      </article>`).join('');
+    track.scrollLeft = 0;
+    document.getElementById('scDots').innerHTML = slides.map((s, i) => `<button type="button" class="sc-dot" aria-label="${escapeHtml(s.title)}" onclick="showcaseGo(${i}, true)"></button>`).join('');
+  }
+  if(!track._bound) {
+    track._bound = true;
+    // Гортає сам гравець — далі не заважаємо.
+    ['pointerdown', 'wheel', 'keydown'].forEach((ev) => document.getElementById('showcase').addEventListener(ev, showcaseStop, { passive: true }));
+    track.addEventListener('scroll', () => {
+      const i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+      if(i !== SC.i) { SC.i = i; showcaseDots(); }
+    }, { passive: true });
+  }
+  if(slides[0].soon) winterTimers(winterNow(), 'soon');
+  showcaseDots();
+  showcasePlay();
+}
+function showcaseDots() {
+  document.querySelectorAll('#scDots .sc-dot').forEach((d, i) => { if(i === SC.i) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current'); });
+}
+function showcaseGo(i, byHand) {
+  const track = document.getElementById('scTrack');
+  if(byHand) showcaseStop();
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  track.scrollTo({ left: ((i + SC.n) % SC.n) * track.clientWidth, behavior: calm ? 'auto' : 'smooth' });
+}
+function showcasePlay() {
+  if(SC.timer || SC.stopped || SC.n < 2 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  SC.timer = setInterval(() => {
+    const el = document.getElementById('showcase');
+    if(document.hidden || !el.offsetParent || el.matches(':hover, :focus-within')) return;
+    showcaseGo(SC.i + 1);
+  }, SHOWCASE_MS);
+}
+function showcaseStop() {
+  SC.stopped = true;
+  clearInterval(SC.timer);
+  SC.timer = 0;
+}
+
+// ── Старт Головної й перемикач Головна / Чат / Новини ──
+function homeShown() { return document.getElementById('hp-main').offsetParent !== null; }
+function initHomeTab() {
+  if(!chatListener) initLobbyChat();
+  renderShowcase();
+  renderPlayerCard();
+  renderShelves();
+  renderHomeRank();
+  renderMysteryBoxWidget();
+  renderFriendsFeed();
+  renderHomeLastUpdate();
+  if(homeShown()) { tablesStart(); tablesRender(); }
+}
+function openChat() {
+  switchTab('home');
+  switchHomeTab('chat', document.getElementById('htb-chat'));
+}

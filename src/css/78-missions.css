@@ -42,7 +42,9 @@
 .streak-act { margin-top: var(--sp-3); display: flex; justify-content: flex-end; }
 .streak-act .btn { margin: 0; width: auto; }
 
-@media (max-width: 420px) {
+/* Вузька картка — телефон і бокова колонка Головної */
+.missions-card { container-type: inline-size; }
+@container (max-width: 400px) {
   .mission-row { grid-template-columns: auto 1fr; }
   .mission-act { grid-column: 1 / -1; justify-content: stretch; }
   .mission-act .btn { width: 100%; }

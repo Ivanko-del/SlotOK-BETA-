@@ -1,27 +1,3 @@
-// ========================
-// HOME STATS + JACKPOT
-// ========================
-function updateHomeStats() {
-  if(!currentUser) return;
-  const statBets = document.getElementById('homeStatBets');
-  const statWins = document.getElementById('homeStatWins');
-  const statVip  = document.getElementById('homeStatVip');
-  const jackEl   = document.getElementById('homeJackpot');
-  if(statBets && userData) {
-    animateNumberText(statBets, userData.totalBets||0, '');
-    animateNumberText(statWins, userData.totalWins||0, '₴');
-  }
-  // VIP level
-  if(statVip && userData) {
-    // Був третій захардкоджений список рівнів із власними порогами, та ще й
-    // по полю totalWager, якого ніхто не пише — герб на Головній вічно
-    // показував «Iron». Джерело те саме, що й на екрані VIP.
-    statVip.textContent = getVipLevel(userData.totalWagered || 0).name;
-  }
-}
-
-
-
 // ============================================================
 // ===== СИСТЕМА ДОСЯГНЕНЬ (50 штук) =====
 // ============================================================

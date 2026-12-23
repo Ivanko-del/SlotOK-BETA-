@@ -56,27 +56,17 @@
   perspective: 900px;
 }
 .auth-show-card {
-  --tone: var(--primary);
-  position: relative; display: grid; align-content: start; gap: 2px;
-  padding: var(--sp-3); min-height: 92px; overflow: hidden;
-  background: linear-gradient(155deg, color-mix(in srgb, var(--tone) 22%, var(--surface-1)), var(--surface-1) 70%);
-  border: var(--bw) solid color-mix(in srgb, var(--tone) 55%, var(--line));
-  border-radius: var(--r-lg);
-  box-shadow: 0 4px 0 color-mix(in srgb, var(--tone) 45%, var(--ink-shadow)), var(--sh-1);
+  position: relative; display: grid; align-content: start; gap: 2px; padding-bottom: var(--sp-2); overflow: hidden;
+  background: var(--paper); color: var(--paper-ink);
+  border: var(--bw) solid var(--paper-ink); border-radius: var(--r-lg);
+  box-shadow: var(--sh-2);
   transform: rotateX(10deg) rotateY(calc((var(--i) - 2.5) * -3deg)) translateZ(0);
-  transform-style: preserve-3d;
   animation: authFloat 6s var(--ease-in-out) infinite alternate;
   animation-delay: calc(var(--i) * -0.9s);
 }
-.auth-show-card:nth-child(6n+1) { --tone: var(--fg); }
-.auth-show-card:nth-child(6n+2) { --tone: var(--neg); }
-.auth-show-card:nth-child(6n+3) { --tone: var(--accent); }
-.auth-show-card:nth-child(6n+4) { --tone: var(--info); }
-.auth-show-card:nth-child(6n+5) { --tone: var(--pos); }
-.auth-show-card:nth-child(6n+6) { --tone: var(--special); }
-.auth-show-card .ic { width: 28px; height: 28px; color: var(--tone); margin-bottom: var(--sp-1); transform: translateZ(18px); }
-.auth-show-card b { font-size: var(--fs-sm); font-weight: var(--fw-bold); line-height: 1.15; }
-.auth-show-card small { font-size: var(--fs-2xs); color: var(--fg-3); }
+.auth-show-card img { display: block; width: 100%; height: auto; aspect-ratio: 300 / 230; object-fit: cover; object-position: top; border-bottom: var(--bw) solid var(--paper-ink); }
+.auth-show-card b { margin-top: var(--sp-2); padding-inline: var(--sp-2); font-size: var(--fs-sm); font-weight: var(--fw-bold); line-height: 1.15; }
+.auth-show-card small { padding-inline: var(--sp-2); font-size: var(--fs-2xs); }
 .auth-show-card::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(115deg, transparent 35%, rgb(var(--tint-rgb) / .14) 50%, transparent 65%);
@@ -168,8 +158,7 @@
     grid-template-areas: "poster card" "legal legal" "about about"; align-items: center;
   }
   .auth-show { gap: var(--sp-3); }
-  .auth-show-card { min-height: 116px; padding: var(--sp-4); }
-  .auth-show-card .ic { width: 34px; height: 34px; }
+  .auth-show-card b, .auth-show-card small { padding-inline: var(--sp-3); }
   .auth-show-card b { font-size: var(--fs-md); }
   .auth-show-card small { font-size: var(--fs-xs); }
   .auth-disclaimer { max-width: 640px; margin: 0 auto; }

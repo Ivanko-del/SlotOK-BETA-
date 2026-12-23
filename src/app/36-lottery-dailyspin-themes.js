@@ -412,28 +412,6 @@ function applyDynamicBg(on) {
 }
 
 // ══════════════════════════════════════════════════════
-// 📊 MINI BALANCE CHART
-// ══════════════════════════════════════════════════════
-function renderMiniBalanceChart() {
-  const canvas=document.getElementById('miniBalanceChart');
-  if(!canvas) return;
-  // Read last 30 games from history
-  db.ref('users/'+currentUser+'/balanceHistory').limitToLast(30).once('value',snap=>{
-    const data=snap.val()?Object.values(snap.val()):[userData?.balance||1000];
-    const ctx=canvas.getContext('2d');
-    const w=canvas.offsetWidth||300, h=50;
-    canvas.width=w; canvas.height=h;
-    const min=Math.min(...data), max=Math.max(...data), range=max-min||1;
-    ctx.clearRect(0,0,w,h);
-    ctx.beginPath();
-    data.forEach((v,i)=>{ const x=i/(data.length-1||1)*w; const y=h-(v-min)/range*(h-4)-2; i===0?ctx.moveTo(x,y):ctx.lineTo(x,y); });
-    ctx.strokeStyle='#d4af37'; ctx.lineWidth=2; ctx.stroke();
-    const grad=ctx.createLinearGradient(0,0,0,h); grad.addColorStop(0,'rgba(212,175,55,.3)'); grad.addColorStop(1,'transparent');
-    ctx.lineTo(w,h); ctx.lineTo(0,h); ctx.fillStyle=grad; ctx.fill();
-  });
-}
-
-// ══════════════════════════════════════════════════════
 // ADD GAME HELP ENTRIES FOR NEW GAMES
 // ══════════════════════════════════════════════════════
 Object.assign(GAME_HELP, {
@@ -467,7 +445,6 @@ function initV62Features() {
   applyDynamicBg(true);
   setTimeout(initProgressiveJackpot, 1200);
   setTimeout(initEventCalendarMini, 1500);
-  setTimeout(renderMiniBalanceChart, 2000);
 }
 
 // ── PM BADGE watcher ──

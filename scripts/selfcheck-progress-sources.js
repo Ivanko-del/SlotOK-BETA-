@@ -24,10 +24,9 @@ const css = fs.readFileSync(path.join(root, "style.css"), "utf8");
 assert.ok(!/userData\.bpXp\b/.test(app), "userData.bpXp is not a real field — use getBpData()");
 const homeFn = app.slice(app.indexOf("function renderHomeProgressBars()"));
 assert.ok(/getBpData\(\)/.test(homeFn.slice(0, 1500)), "home progress must read the level from getBpData()");
-const bannerFn = app.slice(app.indexOf("function updateBannerDynamicContent()"));
-assert.ok(/bpEl\.textContent = getBpData\(\)\.level \+ 1/.test(bannerFn.slice(0, 600)),
-  "home banner must read the level from getBpData()");
-// initBattlePass, home, banner and the level-up toast all display level+1
+const cardFn = app.slice(app.indexOf("function renderPlayerCard()"));
+assert.ok(/bp\.level \+ 1/.test(cardFn.slice(0, 1500)), "home events must read the level from getBpData()");
+// initBattlePass, home and the level-up toast all display level+1
 // (bp.level counts COMPLETED levels, the UI names the level in progress).
 assert.ok(/getElementById\('bpLevel'\)\.textContent  = maxed \? 'MAX' : level \+ 1;/.test(app));
 assert.ok(/Рівень \$\{newLevel \+ 1\}!/.test(app), "level-up toast must use the same 1-based numbering");

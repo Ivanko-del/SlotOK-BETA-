@@ -228,46 +228,6 @@ function setQuickBet(inputId, val) {
 }
 
 // ═══════════════════════════════════════════════════════
-// 🎮 GAME SEARCH + FAVORITES + RECENTLY PLAYED
-// ═══════════════════════════════════════════════════════
-let favoriteGames = JSON.parse(localStorage.getItem('slotok_favs')||'[]');
-let recentlyPlayed = JSON.parse(localStorage.getItem('slotok_recent')||'[]');
-
-function toggleFavorite(gameId, el) {
-  event.stopPropagation();
-  const idx = favoriteGames.indexOf(gameId);
-  if(idx >= 0) { favoriteGames.splice(idx,1); if(el) el.classList.remove('active'); }
-  else { favoriteGames.push(gameId); if(el) el.classList.add('active'); }
-  if(el) el.setAttribute('aria-pressed', el.classList.contains('active') ? 'true' : 'false');
-  localStorage.setItem('slotok_favs', JSON.stringify(favoriteGames));
-  if(typeof applyLobbyFilters === 'function' && typeof lobbyState !== 'undefined' && lobbyState.mode === 'fav') applyLobbyFilters();
-}
-
-function trackRecentGame(gameId) {
-  recentlyPlayed = [gameId, ...recentlyPlayed.filter(g=>g!==gameId)].slice(0,8);
-  localStorage.setItem('slotok_recent', JSON.stringify(recentlyPlayed));
-  renderRecentGames();
-}
-
-function renderRecentGames() {
-  const section = document.getElementById('recentGamesSection');
-  if(section) section.style.display = recentlyPlayed.length>0?'block':'none';
-  const el = document.getElementById('recentGamesRow');
-  if(!el || !recentlyPlayed.length) return;
-  const gameMap = {slots:'🎰',crash:'🚀',mines:'💣',plinko:'🔻',blackjack:'🃏',dice:'🎲',roulette:'🎡',poker:'♠️',hilo:'🃏',limbo:'🎯',dragon:'🐉',balloon:'🎈',horseracing:'🏇',colorbet:'🎨'};
-  el.innerHTML = recentlyPlayed.map(g=>`<button type="button" class="chip recent-game-chip" onclick="openGame('${g}')">${gameMap[g]||'🎮'} ${g}</button>`).join('');
-}
-
-// Старі точки входу фільтрів — тепер усе йде через спільний стан лоббі
-// (applyLobbyFilters у src/app/31-…), щоб пошук і фільтри поєднувались.
-function sortGames(mode, el) { lobbySetMode(mode === 'rtp' ? 'all' : mode, el); }
-function showFavorites(el) { lobbySetMode('fav', el); }
-function searchGames(query) {
-  lobbyState.q = String(query || '').trim().toLowerCase();
-  applyLobbyFilters();
-}
-
-// ═══════════════════════════════════════════════════════
 // 💰 RAKEBACK — це той самий VIP-кешбек
 // ═══════════════════════════════════════════════════════
 // Ракебек у налаштуваннях і кешбек у Касі — одна й та сама накопичена сума

@@ -280,6 +280,8 @@ function build() {
     // Онлайн-кімнати (api/room.js): пише лише сервер. Повний стан —
     // room_state/room_of/room_paid — правил не має, тобто закритий для браузера.
     rooms: { ".read": authed, ".write": false, $game: { ".indexOn": ["status"] } },
+    // Відкриті столи всіх ігор одним списком (для Головної): пише lib/rooms.js.
+    tables_open: { ".read": authed, ".write": false },
     // Щоденні місії (lib/missions.js): гравець бачить лише свій вузол, пише сервер.
     missions: { ".read": false, ".write": false, $u: { ".read": onlyMe("$u") } },
     // Зимовий ярмарок (lib/winter.js): свій вузол бачить лише власник, ялинку — усі гравці; пише сервер.

@@ -2,7 +2,7 @@
    SlotOK Casino — style.css
    All styles combined from index.html
    ============================================================ */
-    .game-thumb:hover, .game-card:hover { border-color: rgb(var(--accent-rgb) / 0.35); box-shadow: var(--bevel), var(--elev-1), var(--glow-accent-soft); }
+    .game-card:hover { border-color: rgb(var(--accent-rgb) / 0.35); box-shadow: var(--bevel), var(--elev-1), var(--glow-accent-soft); }
 
     /* ІГРИ */
     .reels-container { background: var(--bg); border: 1px solid var(--accent); border-radius: var(--r-md); padding: 15px; display: flex; justify-content: center; gap: 5px; margin-bottom: 15px; box-shadow: inset 0 4px 14px rgb(var(--shade-rgb) / 0.7); }
@@ -153,26 +153,6 @@
     .currency-btn:hover { border-color:var(--line-strong); }
     .currency-btn.active { border-color:var(--accent);background:rgb(var(--accent-rgb) / 0.12);box-shadow: inset 0 -3px 6px rgb(var(--shade-rgb) / 0.22); }
     #currencyPickerModal .currency-btn { display:flex;flex-direction:column;align-items:center; }
-
-    /* ===== HOME SUB-TABS ===== */
-
-    /* ═══════════════════════════════════════════════════════
-       HOME DASHBOARD — PREMIUM CASINO-LUX SYSTEM (lux-* / v74)
-    ═══════════════════════════════════════════════════════ */
-
-    /* Ornate section divider — flanking hairlines around a small gold label */
-
-    /* Hero — balance, VIP crest, streak/bets/wins strip */
-
-    /* Generic luxe panel — replaces plain widget cards */
-
-    /* VIP + Battle Pass progress */
-
-    /* Live win ticker */
-
-    /* Quick action tiles — minimal dark glass with a thin accent top-edge */
-
-    /* Battle Pass promo — jewel-tone purple with a gold hairline frame */
 
     /* ===== НОВИНИ ===== */
     .news-card { background: linear-gradient(160deg, rgb(var(--tint-rgb) / 0.03), transparent 45%), var(--box); border:1px solid var(--border); border-radius:var(--r-md); overflow:hidden; margin-bottom:14px; box-shadow: var(--bevel), var(--elev-1); }
@@ -1751,42 +1731,6 @@
 }
 
 /* ═══════════════════════════════════════════════════════
-   ВИМКНЕНІ ІГРИ — kill-switch адміна
-═══════════════════════════════════════════════════════ */
-.game-card-disabled {
-  filter: grayscale(85%) brightness(.5);
-  pointer-events: none;
-  position: relative;
-}
-.game-card-disabled-admin {
-  position: relative;
-  box-shadow: inset 0 0 0 2px rgb(var(--neg-rgb) / 0.5);
-}
-.game-card-disabled-admin .game-disabled-badge {
-  inset: auto;
-  top: 4px; left: 4px; right: 4px; bottom: auto;
-  background: rgb(var(--neg-rgb) / 0.85);
-  padding: 3px 6px;
-  border-radius: var(--r-sm);
-  font-size: 8px;
-}
-.game-disabled-badge {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgb(var(--recess-rgb) / calc(0.55 * var(--recess-k)));
-  color: var(--neg);
-  font-size: 10px;
-  font-weight: 800;
-  border-radius: inherit;
-  z-index: 5;
-  text-align: center;
-  padding: 4px;
-}
-
-/* ═══════════════════════════════════════════════════════
    ЗАМОРОЖЕНА КАРТКА — видима накладка прямо на картці
 ═══════════════════════════════════════════════════════ */
 .vcard-frozen-overlay {
@@ -1967,28 +1911,8 @@
 .anim-cascade { animation: cascadeIn .35s cubic-bezier(.22,1,.36,1) both; }
 
 /* ═══════════════════════════════════════════════════════
-   MYSTERY BOX & WELCOME BACK
+   WELCOME BACK
 ═══════════════════════════════════════════════════════ */
-.mystery-box-card {
-  background: linear-gradient(135deg,color-mix(in srgb, var(--special) 11%, var(--surface-1)),color-mix(in srgb, var(--special) 21%, var(--surface-1)),color-mix(in srgb, var(--special) 11%, var(--surface-1)));
-  background-size: 200% 200%;
-  animation: hologram 4s ease infinite;
-  border: 2px solid rgb(var(--special-rgb) / 0.5);
-  border-radius: var(--r-md);
-  padding: 18px;
-  text-align: center;
-  position: relative;
-  overflow: hidden;
-  cursor: pointer;
-  box-shadow: var(--bevel), var(--elev-1);
-  transition: transform .14s var(--ease-tactile);
-}
-.mystery-box-card:active { transform: scale(.98); }
-.mystery-box-icon {
-  font-size: 52px;
-  animation: float 2.5s ease-in-out infinite, spark 3s ease-in-out infinite;
-  filter: none;
-}
 @keyframes welcomeBackGlow {
   0%,100% { box-shadow: var(--bevel), var(--elev-1); }
   50%     { box-shadow: var(--bevel), var(--elev-1); }
@@ -2012,20 +1936,6 @@
   transition: transform .12s, background-color .15s;
 }
 .pm-thread:active { transform: scale(.98); background-color: rgb(var(--tint-rgb) / 0.03); }
-
-/* Каскадна поява карток лобі при вході на вкладку */
-.casino-game-card, .game-thumb {
-  animation: cascadeIn .3s ease both;
-}
-.casino-game-card:nth-child(1), .game-thumb:nth-child(1) { animation-delay: .02s; }
-.casino-game-card:nth-child(2), .game-thumb:nth-child(2) { animation-delay: .05s; }
-.casino-game-card:nth-child(3), .game-thumb:nth-child(3) { animation-delay: .08s; }
-.casino-game-card:nth-child(4), .game-thumb:nth-child(4) { animation-delay: .11s; }
-.casino-game-card:nth-child(5), .game-thumb:nth-child(5) { animation-delay: .14s; }
-.casino-game-card:nth-child(6), .game-thumb:nth-child(6) { animation-delay: .17s; }
-.casino-game-card:nth-child(n+7), .game-thumb:nth-child(n+7) { animation-delay: .2s; }
-
-/* Банер-стат числа плавно з'являються */
 
 /* Прев'ю скіну картки — легкий 3D-тілт при наведенні (десктоп) */
 .skin-swatch { transition: transform .2s, box-shadow .2s; }

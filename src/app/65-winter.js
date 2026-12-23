@@ -195,27 +195,28 @@ function winterRender() {
 function winterCardRender(now, phase) {
   const el = document.getElementById('winterCard');
   if(!el) return;
-  el.classList.toggle('hidden', phase === 'off' || !currentUser);
-  if(phase === 'off' || !currentUser) return;
+  // До відкриття ярмарок показує вітрина (69-home.js) — картка з'являється в день старту.
+  const show = currentUser && (phase === 'on' || phase === 'close');
+  el.classList.toggle('hidden', !show);
+  if(!show) return winterTimers(now, phase);
   const node = winterNode(), today = winterDay(now), day = 'd' + today;
   const gift = phase === 'on' && WN.node && !(node.cal && node.cal[day]);
   const toNy = WINTER.newYear - now, ny = phase === 'on' && toNy > 0;
-  const title = phase === 'soon' ? 'Зимовий ярмарок' : winterIsNewYearDay(now) ? 'З Новим роком!' : 'Зимовий ярмарок';
-  const sub = phase === 'soon' ? 'Відкриття за <b class="num" data-wn-timer></b>'
-    : ny ? 'До Нового року <b class="num" data-wn-timer></b>'
+  const title = winterIsNewYearDay(now) ? 'З Новим роком!' : 'Зимовий ярмарок';
+  const sub = ny ? 'До Нового року <b class="num" data-wn-timer></b>'
     : phase === 'on' ? 'До кінця <b class="num" data-wn-timer></b>' : 'Крамниця відчинена до 13 січня';
-  const html = `<span class="wn-card-ic"><span class="ic i-${phase === 'soon' ? 'snowflake' : 'xmas-tree'}" aria-hidden="true"></span></span>
+  const html = `<span class="wn-card-ic"><span class="ic i-xmas-tree" aria-hidden="true"></span></span>
     <span class="wn-card-main"><span class="wn-card-title">${title}</span><span class="wn-card-sub">${sub}</span></span>
-    ${phase === 'soon' ? '' : flakesHtml(node.f)}
-    ${phase === 'soon' ? '' : `<span class="wn-card-act">${gift ? '<button type="button" class="btn btn-primary btn-sm" onclick="winterGift(winterDay(winterNow()))"><span class="ic i-gift" aria-hidden="true"></span>Подарунок дня</button>' : ''}
+    ${flakesHtml(node.f)}
+    <span class="wn-card-act">${gift ? '<button type="button" class="btn btn-primary btn-sm" onclick="winterGift(winterDay(winterNow()))"><span class="ic i-gift" aria-hidden="true"></span>Подарунок дня</button>' : ''}
       <button type="button" class="btn btn-secondary btn-sm" onclick="openWinter()">На ярмарок</button>
-      <button type="button" class="btn btn-ghost btn-sm" onclick="openGame('snowballs')">Сніжки</button></span>`}`;
+      <button type="button" class="btn btn-ghost btn-sm" onclick="openGame('snowballs')">Сніжки</button></span>`;
   if(WN.cardHtml !== html) { el.innerHTML = html; WN.cardHtml = html; }
   winterTimers(now, phase);
 }
 function winterTimers(now, phase) {
-  const t = document.querySelector('[data-wn-timer]');
-  if(t) t.textContent = winterLeft((phase === 'soon' ? WINTER.start : now < WINTER.newYear ? WINTER.newYear : WINTER.end) - now);
+  const left = winterLeft((phase === 'soon' ? WINTER.start : now < WINTER.newYear ? WINTER.newYear : WINTER.end) - now);
+  document.querySelectorAll('[data-wn-timer]').forEach((t) => { t.textContent = left; });
 }
 
 // ── Новорічна ніч ──
