@@ -3609,7 +3609,7 @@ async function authRegister() {
     localStorage.removeItem('ref_by');
     initTelegramLinkStatus();
     const bonusMsg = promo === 'SLOTOK' ? ' +500₴ промокод!' : promo === 'VIP' ? ' +2000₴ VIP!' : '';
-    notify('🎉 Вітаємо! Бонус: ' + srv.data.bonus + '₴ + ' + srv.data.spins + ' фріспінів!' + bonusMsg, 'success');
+    notify('🎉 Вітаємо! Бонус: ' + srv.data.bonus + '₴' + (isAdultPlayer() ? ' + ' + srv.data.spins + ' фріспінів' : '') + '!' + bonusMsg, 'success');
     setTimeout(() => { try { startDataSync(); } catch(e) { console.error('startDataSync err:', e); } }, 200);
     return;
   }
@@ -9596,8 +9596,8 @@ function loadPromos() {
     list.innerHTML = '';
     Object.entries(data).forEach(([code, p]) => {
       list.innerHTML += `<div class="promo-row">
-        <div><b style="color:var(--accent);">${code}</b> <span style="color:var(--fg-3);font-size:12px;">(${p.value}₴, ${p.uses} раз)</span></div>
-        <button class="btn-red" style="width:auto;padding:6px 12px;margin:0;font-size:12px;" onclick="deletePromo('${code}')">🗑️</button>
+        <div><b style="color:var(--accent);">${escapeHtml(code)}</b> <span style="color:var(--fg-3);font-size:12px;">(${Number(p.value)||0}₴, ${Number(p.uses)||0} раз)</span></div>
+        <button class="btn-red" style="width:auto;padding:6px 12px;margin:0;font-size:12px;" onclick="deletePromo(${jsArg(code)})">🗑️</button>
       </div>`;
     });
   });
@@ -9744,7 +9744,7 @@ function renderPwrCard(id, req) {
     </div>
     <div class="req-actions">
       <button class="req-approve" onclick="approvePasswordReset(${jsArg(id)},${jsArg(req.user)})">🔑 Скинути пароль</button>
-      <button class="req-reject"  onclick="rejectPasswordReset('${id}')">❌ Відхилити</button>
+      <button class="req-reject"  onclick="rejectPasswordReset(${jsArg(id)})">❌ Відхилити</button>
     </div>
   </div>`;
 }
@@ -9941,8 +9941,8 @@ function loadPublicClans() {
           '<span class="clan-name" style="font-size:16px;margin-left:8px;">' + escapeHtml(c.name) + '</span></div>' +
           '<span style="color:var(--fg-3);font-size:12px;">' + memberCount + ' гравців</span>' +
         '</div>' +
-        '<div style="color:var(--fg-3);font-size:12px;margin:6px 0;">' + (c.desc||'') + '</div>' +
-        '<button class="btn-green" style="padding:8px;font-size:12px;" onclick="joinClan(\'' + id + '\')">' + (c.privacy === 'private' ? '📩 Подати заявку' : '➕ Вступити') + '</button>' +
+        '<div style="color:var(--fg-3);font-size:12px;margin:6px 0;">' + escapeHtml(c.desc||'') + '</div>' +
+        '<button class="btn-green" style="padding:8px;font-size:12px;" onclick="joinClan(' + jsArg(id) + ')">' + (c.privacy === 'private' ? '📩 Подати заявку' : '➕ Вступити') + '</button>' +
       '</div>';
     });
   });
@@ -10138,7 +10138,7 @@ function loadMyClan(clanId) {
         '<span class="clan-name" style="font-size:18px;margin-left:8px;">' + escapeHtml(c.name) + '</span></div>' +
         '<span style="font-size:20px;">' + (c.leader===currentUser?'👑':'') + '</span>' +
       '</div>' +
-      '<div style="color:var(--fg-2);font-size:13px;margin-bottom:10px;">' + (c.desc||'') + '</div>' +
+      '<div style="color:var(--fg-2);font-size:13px;margin-bottom:10px;">' + escapeHtml(c.desc||'') + '</div>' +
       '<div class="clan-stats">' +
         '<div class="clan-stat"><div class="clan-stat-v">' + members.length + '</div><div class="clan-stat-l">Учасників</div></div>' +
         '<div class="clan-stat"><div class="clan-stat-v">' + formatNumber(c.bank||0) + '₴</div><div class="clan-stat-l">Банк клану</div></div>' +
@@ -10146,10 +10146,10 @@ function loadMyClan(clanId) {
       '</div>' +
       '<div style="display:flex;gap:6px;margin-top:8px;">' +
         '<input id="clanBankDepositInput" type="number" min="100" placeholder="Сума (мін. 100₴)" style="flex:1;min-width:0;margin:0;">' +
-        '<button class="btn-gold" style="width:auto;flex-shrink:0;padding:0 16px;" onclick="depositToClanBank(\'' + clanId + '\', parseInt(document.getElementById(\'clanBankDepositInput\').value))">🏦 Внести</button>' +
+        '<button class="btn-gold" style="width:auto;flex-shrink:0;padding:0 16px;" onclick="depositToClanBank(' + jsArg(clanId) + ', parseInt(document.getElementById(\'clanBankDepositInput\').value))">🏦 Внести</button>' +
       '</div>';
     if(c.leader === currentUser) {
-      banner.innerHTML += '<button class="btn-outline" style="width:auto;margin-top:8px;color:var(--neg);" onclick="disbandClan(\'' + clanId + '\')">💥 Розпустити клан</button>';
+      banner.innerHTML += '<button class="btn-outline" style="width:auto;margin-top:8px;color:var(--neg);" onclick="disbandClan(' + jsArg(clanId) + ')">💥 Розпустити клан</button>';
     }
 
     const myRole = c.members[currentUser] && c.members[currentUser].role || 'member';
@@ -10158,7 +10158,7 @@ function loadMyClan(clanId) {
     const privacyEl = document.getElementById('clanPrivacySection');
     if(privacyEl) {
       privacyEl.innerHTML = isLeaderOrOfficer
-        ? '<button class="btn-outline" style="margin:8px 0;" onclick="toggleClanPrivacy(\'' + clanId + '\')">' +
+        ? '<button class="btn-outline" style="margin:8px 0;" onclick="toggleClanPrivacy(' + jsArg(clanId) + ')">' +
             (c.privacy === 'private' ? '🔒 Приватний — натисни щоб відкрити' : '🌐 Відкритий — натисни щоб зробити приватним') +
           '</button>'
         : '';
@@ -10169,9 +10169,9 @@ function loadMyClan(clanId) {
       const reqs = c.joinRequests ? Object.keys(c.joinRequests) : [];
       reqEl.innerHTML = (isLeaderOrOfficer && reqs.length)
         ? '<div class="section-header">📩 Заявки на вступ (' + reqs.length + ')</div>' +
-          reqs.map(uid => '<div class="clan-member-row"><div style="flex:1;">' + uid + '</div>' +
-            '<button class="btn-green" style="width:auto;padding:4px 10px;font-size:11px;" onclick="respondToJoinRequest(\'' + clanId + '\',' + jsArg(uid) + ',true)">✅</button>' +
-            '<button class="btn-outline" style="width:auto;padding:4px 10px;font-size:11px;margin-left:4px;" onclick="respondToJoinRequest(\'' + clanId + '\',' + jsArg(uid) + ',false)">❌</button>' +
+          reqs.map(uid => '<div class="clan-member-row"><div style="flex:1;">' + escapeHtml(uid) + '</div>' +
+            '<button class="btn-green" style="width:auto;padding:4px 10px;font-size:11px;" onclick="respondToJoinRequest(' + jsArg(clanId) + ',' + jsArg(uid) + ',true)">✅</button>' +
+            '<button class="btn-outline" style="width:auto;padding:4px 10px;font-size:11px;margin-left:4px;" onclick="respondToJoinRequest(' + jsArg(clanId) + ',' + jsArg(uid) + ',false)">❌</button>' +
           '</div>').join('')
         : '';
     }
@@ -10197,16 +10197,16 @@ function loadMyClan(clanId) {
       mList.innerHTML += '<div class="clan-member-row">' +
         '<div class="clan-member-avatar">' + (name===currentUser?'🙋':'👤') + '</div>' +
         '<div style="flex:1;"><div style="font-weight:bold;font-size:14px;">' + escapeHtml(name) + '</div></div>' +
-        '<span class="clan-role ' + role + '">' + (role==='leader'?'👑 Лідер':role==='officer'?'🎖️ Офіцер':'🛡️ Учасник') + '</span>' +
+        '<span class="clan-role ' + escapeHtml(role) + '">' + (role==='leader'?'👑 Лідер':role==='officer'?'🎖️ Офіцер':'🛡️ Учасник') + '</span>' +
         (canPromoteDemote ?
           '<button class="btn-outline" style="width:auto;padding:2px 8px;font-size:10px;margin-left:6px;" onclick="' +
-            (role==='member' ? 'promoteOfficer' : 'demoteOfficer') + '(\'' + clanId + '\',' + jsArg(name) + ')">' +
+            (role==='member' ? 'promoteOfficer' : 'demoteOfficer') + '(' + jsArg(clanId) + ',' + jsArg(name) + ')">' +
             (role==='member' ? '⬆️' : '⬇️') + '</button>' : '') +
         (canPromoteDemote && role==='officer' ?
-          '<button class="btn-outline" style="width:auto;padding:2px 8px;font-size:10px;margin-left:4px;" onclick="promoteOfficer(\'' + clanId + '\',' + jsArg(name) + ')">👑</button>'
+          '<button class="btn-outline" style="width:auto;padding:2px 8px;font-size:10px;margin-left:4px;" onclick="promoteOfficer(' + jsArg(clanId) + ',' + jsArg(name) + ')">👑</button>'
           : '') +
         (canKick ?
-          '<button class="btn-outline" style="width:auto;padding:2px 8px;font-size:10px;margin-left:4px;color:var(--neg);" onclick="kickMember(\'' + clanId + '\',' + jsArg(name) + ')">👢</button>'
+          '<button class="btn-outline" style="width:auto;padding:2px 8px;font-size:10px;margin-left:4px;color:var(--neg);" onclick="kickMember(' + jsArg(clanId) + ',' + jsArg(name) + ')">👢</button>'
           : '') +
       '</div>';
     });
@@ -10232,7 +10232,7 @@ function loadMyClan(clanId) {
         '<div style="font-size:11px;color:var(--fg-3);">' + formatNumber(prog) + ' / ' + formatNumber(t.goal) + '</div>' +
         (isPaid ? '<div style="color:var(--green);font-size:12px;margin-top:4px;">✅ Виконано і виплачено</div>' :
           done ? (isLeaderOrOfficer
-            ? '<button class="btn-gold" style="width:auto;padding:4px 12px;font-size:11px;margin-top:6px;" onclick="claimClanTask(\'' + clanId + '\',\'' + t.id + '\')">🎁 Забрати нагороду</button>'
+            ? '<button class="btn-gold" style="width:auto;padding:4px 12px;font-size:11px;margin-top:6px;" onclick="claimClanTask(' + jsArg(clanId) + ',\'' + t.id + '\')">🎁 Забрати нагороду</button>'
             : '<div style="color:var(--fg-3);font-size:12px;margin-top:4px;">⏳ Очікує на лідера/офіцера</div>')
           : '') +
       '</div>';
@@ -12288,11 +12288,11 @@ window.loadMpRooms = function() {
       if(spotsLeft <= 0) return;
       list.innerHTML += '<div class="mp-room-card waiting">' +
         '<div class="mp-room-header">' +
-          '<span style="font-weight:bold;">🧑 ' + r.host + '</span>' +
-          '<span class="mp-status-badge mp-waiting">' + playerCount + '/' + r.maxPlayers + ' 👥</span>' +
+          '<span style="font-weight:bold;">🧑 ' + escapeHtml(r.host) + '</span>' +
+          '<span class="mp-status-badge mp-waiting">' + playerCount + '/' + (Number(r.maxPlayers)||2) + ' 👥</span>' +
         '</div>' +
-        '<div style="color:var(--fg-3);font-size:12px;margin-bottom:8px;">Ставка: <b style="color:var(--accent);">' + r.bet + '₴</b> • Вільних місць: <b style="color:var(--green);">' + spotsLeft + '</b></div>' +
-        '<button class="btn-gold" style="padding:10px;" onclick="joinMpRoom2(\'' + id + '\',' + r.bet + ')">➕ ПРИЄДНАТИСЬ</button>' +
+        '<div style="color:var(--fg-3);font-size:12px;margin-bottom:8px;">Ставка: <b style="color:var(--accent);">' + (Number(r.bet)||0) + '₴</b> • Вільних місць: <b style="color:var(--green);">' + spotsLeft + '</b></div>' +
+        '<button class="btn-gold" style="padding:10px;" onclick="joinMpRoom2(' + jsArg(id) + ',' + (Number(r.bet)||0) + ')">➕ ПРИЄДНАТИСЬ</button>' +
       '</div>';
     });
     if(!list.innerHTML) list.innerHTML = '<div style="color:var(--fg-3);font-size:13px;text-align:center;padding:20px;">Немає відкритих кімнат</div>';
@@ -13130,8 +13130,8 @@ function loadCardRooms() {
     Object.entries(data).forEach(([id, r]) => {
       if(r.host === currentUser) return;
       list.innerHTML += '<div class="cg-room-card waiting"><div style="display:flex;justify-content:space-between;align-items:center;">' +
-        '<span style="font-weight:bold;">🧑 ' + r.host + '</span><span style="color:var(--accent);font-weight:bold;">' + r.bet + '₴</span>' +
-        '</div><button class="btn-gold" style="margin-top:8px;" onclick="joinCardRoom(\'' + id + '\',' + r.bet + ')">➕ ПРИЄДНАТИСЬ</button></div>';
+        '<span style="font-weight:bold;">🧑 ' + escapeHtml(r.host) + '</span><span style="color:var(--accent);font-weight:bold;">' + (Number(r.bet)||0) + '₴</span>' +
+        '</div><button class="btn-gold" style="margin-top:8px;" onclick="joinCardRoom(' + jsArg(id) + ',' + (Number(r.bet)||0) + ')">➕ ПРИЄДНАТИСЬ</button></div>';
     });
     if(!list.innerHTML) list.innerHTML = '<div style="color:var(--fg-4);font-size:12px;padding:10px 0;">Немає кімнат</div>';
   });
@@ -14330,10 +14330,10 @@ function loadCfRooms() {
     el.innerHTML = list.map(([id, r]) => `
       <div style="background:var(--box);border:1px solid var(--border);border-radius:var(--r-lg);padding:14px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;">
         <div>
-          <div style="font-size:14px;font-weight:700;">${r.creator} 🆚 ?</div>
-          <div style="font-size:11px;color:var(--sub);margin-top:3px;">Ставка: <b style="color:var(--accent);">₴${formatNumber(r.bet)}</b> · ${r.side==='heads'?'🌕 Орел':'🌑 Решка'}</div>
+          <div style="font-size:14px;font-weight:700;">${escapeHtml(r.creator)} 🆚 ?</div>
+          <div style="font-size:11px;color:var(--sub);margin-top:3px;">Ставка: <b style="color:var(--accent);">₴${formatNumber(Number(r.bet)||0)}</b> · ${r.side==='heads'?'🌕 Орел':'🌑 Решка'}</div>
         </div>
-        <button onclick="joinCfRoom('${id}',${r.bet},'${r.creator}','${r.side}')" style="background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--on-accent);border:none;border-radius:var(--r-md);padding:10px 16px;font-weight:800;font-size:13px;cursor:pointer;margin:0;">Прийняти</button>
+        <button onclick="joinCfRoom(${jsArg(id)},${Number(r.bet)||0},${jsArg(r.creator)},${jsArg(r.side)})" style="background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--on-accent);border:none;border-radius:var(--r-md);padding:10px 16px;font-weight:800;font-size:13px;cursor:pointer;margin:0;">Прийняти</button>
       </div>`).join('');
   });
 }
@@ -14384,7 +14384,7 @@ function showCfResult(won, result, creatorSide, bet, payout, opponent) {
     ${typeof cf3dCoin === 'function' ? cf3dCoin(result) : `<div style="font-size:70px;margin-bottom:8px;animation:lbPop .5s ease;">${result==='heads'?'🌕':'🌑'}</div>`}
     <div class="cf3d-reveal"><div style="font-size:22px;font-weight:900;color:${won?'var(--green)':'var(--red)'};margin-bottom:6px;">${won?'🏆 ВИГРАШ!':'😞 ПРОГРАШ'}</div>
     <div style="font-size:16px;color:var(--accent);font-weight:800;">${won?'+₴'+formatNumber(payout):'-₴'+formatNumber(bet)}</div>
-    <div style="font-size:11px;color:var(--sub);margin-top:8px;">Монета: ${result==='heads'?'🌕 Орел':'🌑 Решка'} · Суперник: ${opponent}</div>
+    <div style="font-size:11px;color:var(--sub);margin-top:8px;">Монета: ${result==='heads'?'🌕 Орел':'🌑 Решка'} · Суперник: ${escapeHtml(opponent)}</div>
     <button class="btn-gold" onclick="document.getElementById('cfResultBox').classList.add('hidden');loadCfRooms();" style="margin-top:14px;">🔄 Грати ще</button></div>`;
   if(won) { playSound('bonus'); triggerWinReaction(payout, 'Coinflip'); }
   else playSound('loss');
@@ -14440,9 +14440,9 @@ function loadRpsRooms() {
     if(!list.length) { el.innerHTML = '<div style="text-align:center;color:var(--sub);padding:30px;font-size:13px;">Немає кімнат!</div>'; return; }
     el.innerHTML = list.map(([id, r]) => `
       <div style="background:var(--box);border:1px solid var(--border);border-radius:var(--r-lg);padding:14px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;">
-        <div><div style="font-size:14px;font-weight:700;">${r.creator} ✊ ?</div>
-        <div style="font-size:11px;color:var(--sub);margin-top:3px;">Ставка: <b style="color:var(--accent);">₴${formatNumber(r.bet)}</b></div></div>
-        <button onclick="joinRpsRoom('${id}',${r.bet},'${r.creator}')" style="background:var(--special);color:var(--on-special);border:none;border-radius:var(--r-md);padding:10px 16px;font-weight:800;font-size:13px;cursor:pointer;margin:0;">Прийняти</button>
+        <div><div style="font-size:14px;font-weight:700;">${escapeHtml(r.creator)} ✊ ?</div>
+        <div style="font-size:11px;color:var(--sub);margin-top:3px;">Ставка: <b style="color:var(--accent);">₴${formatNumber(Number(r.bet)||0)}</b></div></div>
+        <button onclick="joinRpsRoom(${jsArg(id)},${Number(r.bet)||0},${jsArg(r.creator)})" style="background:var(--special);color:var(--on-special);border:none;border-radius:var(--r-md);padding:10px 16px;font-weight:800;font-size:13px;cursor:pointer;margin:0;">Прийняти</button>
       </div>`).join('');
   });
 }
@@ -14608,9 +14608,9 @@ function loadPdRooms() {
     if(!list.length) { el.innerHTML = '<div style="text-align:center;color:var(--sub);padding:30px;font-size:13px;">Немає кімнат!</div>'; return; }
     el.innerHTML = list.map(([id,r])=>`
       <div style="background:var(--box);border:1px solid var(--border);border-radius:var(--r-lg);padding:14px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;">
-        <div><div style="font-size:14px;font-weight:700;">${r.creator} 🔮 ?</div>
-        <div style="font-size:11px;color:var(--sub);margin-top:3px;">Ставка: <b style="color:var(--accent);">₴${formatNumber(r.bet)}</b></div></div>
-        <button onclick="joinPdRoom('${id}',${r.bet},'${r.creator}')" style="background:linear-gradient(135deg,var(--info),var(--primary));color:var(--fg);border:none;border-radius:var(--r-md);padding:10px 16px;font-weight:800;font-size:13px;cursor:pointer;margin:0;">Прийняти</button>
+        <div><div style="font-size:14px;font-weight:700;">${escapeHtml(r.creator)} 🔮 ?</div>
+        <div style="font-size:11px;color:var(--sub);margin-top:3px;">Ставка: <b style="color:var(--accent);">₴${formatNumber(Number(r.bet)||0)}</b></div></div>
+        <button onclick="joinPdRoom(${jsArg(id)},${Number(r.bet)||0},${jsArg(r.creator)})" style="background:linear-gradient(135deg,var(--info),var(--primary));color:var(--fg);border:none;border-radius:var(--r-md);padding:10px 16px;font-weight:800;font-size:13px;cursor:pointer;margin:0;">Прийняти</button>
       </div>`).join('');
   });
 }
@@ -14720,7 +14720,7 @@ function showPdResult(won, draw, secret, myGuess, oppGuess, myDist, oppDist, bet
       </div>
       <div style="background:rgb(var(--tint-rgb) / 0.08);border:1px solid var(--border);border-radius:var(--r-lg);padding:12px;text-align:center;">
         <div style="font-size:22px;font-weight:900;">${oppGuess}</div>
-        <div style="font-size:10px;color:var(--sub);">${opponent}</div>
+        <div style="font-size:10px;color:var(--sub);">${escapeHtml(opponent)}</div>
         <div style="font-size:11px;color:var(--sub);">відстань: ${oppDist}</div>
       </div>
     </div>
@@ -16443,7 +16443,7 @@ function applyLobbyFilters() {
     if(lobbyState.mode === 'hot') okMode = !!card.querySelector('.casino-badge-hot');
     else if(lobbyState.mode === 'new') okMode = !!card.querySelector('.casino-badge-new');
     else if(lobbyState.mode === 'fav') okMode = favs.includes(lobbyCardId(card));
-    const ok = okCat && okQ && okMode;
+    const ok = okCat && okQ && okMode && (!card.classList.contains('adult-only') || isAdultPlayer());
     card.style.display = ok ? '' : 'none';
     if(ok) shown++;
   });
@@ -18375,7 +18375,7 @@ function loadLottery() {
     if(!el) return;
     const d=snap.val();
     if(!d){el.innerHTML='<div style="color:var(--fg-4);text-align:center;padding:14px;">Ще не було розіграшів</div>';return;}
-    el.innerHTML=Object.values(d).reverse().map(h=>`<div class="box" style="padding:10px;margin-bottom:6px;"><div style="font-weight:bold;color:var(--accent);">👑 ${h.winner}</div><div style="font-size:12px;color:var(--fg-4);">+₴${formatNumber(h.prize)} • ${new Date(h.ts).toLocaleDateString('uk-UA')}</div></div>`).join('');
+    el.innerHTML=Object.values(d).reverse().map(h=>`<div class="box" style="padding:10px;margin-bottom:6px;"><div style="font-weight:bold;color:var(--accent);">👑 ${escapeHtml(h.winner)}</div><div style="font-size:12px;color:var(--fg-4);">+₴${formatNumber(h.prize)} • ${new Date(h.ts).toLocaleDateString('uk-UA')}</div></div>`).join('');
   });
 }
 function buyLotteryTickets() {
@@ -19759,7 +19759,7 @@ function _applyLocalCardDelta(id, delta) {
 // Піднімаємо TERMS_VERSION, коли текст правил змінюється по суті: тоді
 // згоду запитають наново.
 // ═══════════════════════════════════════════════════════════════════
-var TERMS_VERSION = '3';
+var TERMS_VERSION = '4';
 
 var TERMS_SECTIONS = [
   {
@@ -21469,8 +21469,8 @@ function loadChessRooms() {
     if(!entries.length) { el.innerHTML = '<div style="color:var(--fg-4);text-align:center;padding:16px;">Немає активних кімнат. Створи свою!</div>'; return; }
     el.innerHTML = entries.map(([id, r]) => `
       <div style="display:flex;justify-content:space-between;align-items:center;background:var(--surface-1);border-radius:var(--r-md);padding:10px 12px;margin-bottom:8px;">
-        <div><div style="font-weight:700;font-size:13px;">${r.creator}</div><div style="font-size:11px;color:var(--fg-3);">Ставка: ₴${formatNumber(r.bet)}</div></div>
-        <button onclick="joinChessRoom('${id}',${r.bet})" style="background:var(--special);color:var(--on-special);border:none;border-radius:var(--r-md);padding:8px 16px;font-weight:800;font-size:12px;cursor:pointer;">Прийняти</button>
+        <div><div style="font-weight:700;font-size:13px;">${escapeHtml(r.creator)}</div><div style="font-size:11px;color:var(--fg-3);">Ставка: ₴${formatNumber(Number(r.bet)||0)}</div></div>
+        <button onclick="joinChessRoom(${jsArg(id)},${Number(r.bet)||0})" style="background:var(--special);color:var(--on-special);border:none;border-radius:var(--r-md);padding:8px 16px;font-weight:800;font-size:12px;cursor:pointer;">Прийняти</button>
       </div>`).join('');
   });
 }
@@ -21749,7 +21749,7 @@ async function claimWelcomeBackBonus(bonus) {
 // ╚══════════════════════════════════════════════════════════════╝
 
 const ONBOARDING_STEPS = [
-  { selector: '.nav-item[onclick*="lobby"]', title: '🎰 Тут всі ігри', text: 'Понад 40 ігор — від слотів до шахів. Обирай будь-яку і починай грати!' },
+  { selector: '.nav-item[onclick*="lobby"]', title: '🎰 Тут всі ігри', text: 'Понад 40 ігор. Казино — з 18 років, решта — для всіх. Обирай будь-яку і починай грати!' },
   { selector: '.nav-item[onclick*="cashier"]', title: '<span class="ic i-wallet" aria-hidden="true"></span> Гаманець', text: 'Тут ігровий баланс, донат на підтримку проєкту, кешбек і твоя картка — її вигляд можна змінити, скінів понад сотню.' },
   { selector: '#homeStatVip', title: '💎 VIP та бонуси', text: 'Щоденний бонус росте з кожним днем поспіль. Не пропускай візити!' },
   { selector: '.nav-item[onclick*="profile"]', title: '👤 Твій профіль', text: 'Статистика в реальному часі, досягнення і налаштування — все тут.' },
@@ -25725,8 +25725,8 @@ function applyPlayerStyles(root) {
 // Піднімаючи LEGAL_VERSION, піднімайте й TERMS_VERSION у 37-cashier-v70.js:
 // тоді гравці підтвердять згоду наново.
 // ============================================================
-var LEGAL_VERSION = '3';
-var LEGAL_UPDATED = '16.11.2026';
+var LEGAL_VERSION = '4';
+var LEGAL_UPDATED = '23.12.2026';
 var LEGAL_CONTACT = '[вкажіть контакт власника]';
 
 var LEGAL_DOCS = {
@@ -25751,6 +25751,7 @@ var LEGAL_DOCS = {
       ]},
       { title: '4. Акаунт і правила поведінки', items: [
         'Мінімальний вік — 13 років. Якщо тобі від 13 до 17 років, користуйся сайтом лише за згодою батьків або опікунів.',
+        'Казино — слоти, рулетка, краш, міни, покер, бінго, скрині, лотерея та інші ігри на удачу — доступне лише з 18 років. До 18 відкриті ігри на вміння: Дурень, Вісімка, Лудо, Морський бій, Сапер, шахи, 4 в ряд, вікторина та подібні. Вік перевіряє сервер.',
         'Один гравець — один акаунт. Бережи пароль і відповідь на контрольне питання: за дії з твого акаунта відповідаєш ти.',
         'Заборонено: ламати сайт, використовувати помилки, скрипти й боти для гри, домовлятися з іншими гравцями проти решти, ображати, погрожувати, публікувати незаконний, сексуальний чи шкідливий вміст, видавати себе за іншу людину.',
         'Модератори можуть видаляти повідомлення, обмежувати чи блокувати акаунт за порушення. Докладніше — вкладка «Правила».',
@@ -25778,7 +25779,7 @@ var LEGAL_DOCS = {
       ]},
       { title: 'Що ми збираємо і навіщо', items: [
         'Нік і пароль (зберігається лише його хеш, не сам пароль) — щоб ти мав акаунт і міг входити.',
-        'Дата народження — лише щоб перевірити вік (13+) при реєстрації. Зберігається в закритому серверному сховищі, іншим гравцям не видна.',
+        'Дата народження — щоб перевірити вік при реєстрації (13+) і не відкривати казино до 18 років. Зберігається в закритому серверному сховищі, іншим гравцям не видна.',
         'Контрольне питання й хеш відповіді, необов’язковий email — для відновлення доступу. Email, хеш IP і ідентифікатор Telegram-чату зберігаються в окремому закритому вузлі: їх бачиш лише ти та адміністрація, а не інші гравці.',
         'Ігрові дані: баланс, історія, статистика, досягнення, налаштування, покупки за Слотіки, прогрес — щоб гра працювала.',
         'Повідомлення в чатах, особисті повідомлення, звернення в підтримку — щоб працювало спілкування й модерація.',
@@ -26948,3 +26949,52 @@ function initPrivateProfile() {
 }
 
 function getPrivateProfile(field) { return privateData ? privateData[field] : undefined; }
+// ─── src/app/64-age.js ───
+// ============================================================
+// ===== 18+: КАЗИНО ЛИШЕ ДЛЯ ДОРОСЛИХ =====
+// ============================================================
+// Списки ігор — shared/age.js. Межу тримає СЕРВЕР (api/play, round, room, live,
+// reward відповідають 403 adult_only); тут — щоб гравець до 18 узагалі не
+// бачив казино: ховаємо кнопки й картки, switchTab не відкриває вкладку.
+// Коли виповниться 18, сервер кладе в токен сесії (SlotAuth.user().adultFrom).
+
+function isAdultPlayer() {
+  const u = SlotAuth.user();
+  return !!(u && u.adultFrom && u.adultFrom <= SlotDB.now());
+}
+
+// false — гру показувати не можна (повідомлення вже показано).
+function ageAllows(id) {
+  if(!isAdultGame(id) || isAdultPlayer()) return true;
+  notify('Ця гра — з 18 років. Для тебе відкриті Дурень, Морський бій, Сапер, шахи та інші ігри на вміння', 'info');
+  return false;
+}
+
+// Позначає все, що веде в казино, класом adult-only (ховає CSS, коли на <html>
+// є data-minor). Викликаємо після входу й на кожне перемикання вкладки: частину
+// кнопок малює код.
+function applyAgeGate() {
+  const minor = !!SlotAuth.user() && !isAdultPlayer();
+  document.documentElement.toggleAttribute('data-minor', minor);
+  if(!minor) return;
+  document.querySelectorAll('[onclick*="openGame("], [onclick*="switchTab("]').forEach(el => {
+    const m = /(?:openGame|switchTab)\('([\w-]+)'/.exec(el.getAttribute('onclick'));
+    if(m && isAdultGame(m[1])) el.classList.add('adult-only');
+  });
+  // Кнопки категорій, у яких для цього гравця не лишилось жодної гри.
+  document.querySelectorAll('.casino-cat-btn').forEach(btn => {
+    const m = /filterCasinoGames\('(\w+)'/.exec(btn.getAttribute('onclick') || '');
+    if(m) btn.classList.toggle('adult-only', !document.querySelector(`.casino-game-card[data-cat="${m[1]}"]:not(.adult-only)`));
+  });
+}
+
+const _ageSwitchTab = switchTab;
+switchTab = function (id, el) {
+  if(!ageAllows(id)) return;
+  const r = _ageSwitchTab.apply(this, arguments);
+  try { applyAgeGate(); if(id === 'lobby') applyLobbyFilters(); } catch(e) { console.error('age gate:', e); }
+  return r;
+};
+SlotAuth.onChange(() => applyAgeGate());
+if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', applyAgeGate);
+else applyAgeGate();

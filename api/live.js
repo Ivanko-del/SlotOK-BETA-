@@ -16,7 +16,7 @@
 
 const { configured } = require("../lib/db");
 const { parseBet } = require("../lib/games");
-const { fail, authNick, tooFast, blockedReason } = require("../lib/player");
+const { fail, authNick, adultRefused, tooFast, blockedReason } = require("../lib/player");
 const { safeRecordWager } = require("../lib/progress");
 const live = require("../lib/live");
 
@@ -49,6 +49,7 @@ module.exports = async (req, res) => {
         return res.status(200).json({ ok: true, ...st, crash, settled });
       }
       case "wheelBet": {
+        if (adultRefused(req, res)) return;
         const amount = parseBet(body.amount);
         if (!amount || amount < 10) return fail(res, 400, "bad_bet", "Ставка — від ₴10");
         const blocked = await blockedReason(nick);
@@ -66,6 +67,7 @@ module.exports = async (req, res) => {
         return res.status(200).json({ ok: true, round: n, ...r, settled });
       }
       case "crashBet": {
+        if (adultRefused(req, res)) return;
         const amount = parseBet(body.amount);
         if (!amount || amount < 10) return fail(res, 400, "bad_bet", "Ставка — від ₴10");
         const blocked = await blockedReason(nick);

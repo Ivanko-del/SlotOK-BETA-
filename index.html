@@ -181,7 +181,7 @@
         <section id="leagueCard" class="panel hidden anim-cascade" aria-label="Рейтингові ліги"></section>
 
         <!-- Mystery Box — тільки для нових гравців перші 24 год -->
-        <div id="mysteryBoxWidget" class="hidden anim-cascade"></div>
+        <div id="mysteryBoxWidget" class="hidden anim-cascade" data-adult></div>
 
         <!-- Швидкий старт: одна дія до гри -->
         <div class="section-header"><span>Швидкий старт</span><button type="button" class="link-btn section-link" onclick="switchTab('lobby')">Усі ігри</button></div>
@@ -191,6 +191,11 @@
           <button type="button" role="listitem" class="game-thumb is-3d" onclick="openGame('match3')"><span class="icon"><span class="ic i-gem" aria-hidden="true"></span></span><span class="label">Три в ряд</span></button>
           <button type="button" role="listitem" class="game-thumb is-3d" onclick="openGame('wheel3d')"><span class="icon"><span class="ic i-wheel" aria-hidden="true"></span></span><span class="label">Колесо 3D</span></button>
           <button type="button" role="listitem" class="game-thumb is-3d" onclick="openGame('craps')"><span class="icon"><span class="ic i-dice" aria-hidden="true"></span></span><span class="label">Кубики 3D</span></button>
+          <button type="button" role="listitem" class="game-thumb" onclick="openGame('durak')"><span class="icon"><span class="ic i-cards" aria-hidden="true"></span></span><span class="label">Дурень</span></button>
+          <button type="button" role="listitem" class="game-thumb" onclick="openGame('battleship')"><span class="icon"><span class="ic i-ship" aria-hidden="true"></span></span><span class="label">Морський бій</span></button>
+          <button type="button" role="listitem" class="game-thumb" onclick="openGame('minesweeper')"><span class="icon"><span class="ic i-mine" aria-hidden="true"></span></span><span class="label">Сапер</span></button>
+          <button type="button" role="listitem" class="game-thumb" onclick="openGame('chess')"><span class="icon"><span class="ic i-chess-knight" aria-hidden="true"></span></span><span class="label">Шахи</span></button>
+          <button type="button" role="listitem" class="game-thumb" onclick="openGame('fourrow')"><span class="icon"><span class="ic i-grid" aria-hidden="true"></span></span><span class="label">Чотири в ряд</span></button>
           <button type="button" role="listitem" class="game-thumb" onclick="openGame('crash')"><span class="icon">🚀</span><span class="label">Краш</span></button>
           <button type="button" role="listitem" class="game-thumb" onclick="openGame('slots')"><span class="icon">🎰</span><span class="label">Слоти</span></button>
           <button type="button" role="listitem" class="game-thumb" onclick="openGame('mines')"><span class="icon">💣</span><span class="label">Міни</span></button>
@@ -311,7 +316,7 @@
         </div>
 
         <!-- Live-стрічка виграшів -->
-        <div class="live-ticker lux-live-ticker anim-cascade" aria-live="off">
+        <div class="live-ticker lux-live-ticker anim-cascade" aria-live="off" data-adult>
           <span class="badge is-neg live-badge">LIVE</span>
           <span id="winTicker" class="live-ticker-text"></span>
         </div>
@@ -345,7 +350,7 @@
         <div id="friendsFeedWidget" class="hidden anim-cascade panel"></div>
 
         <!-- Казино зараз -->
-        <div class="section-header"><span>Казино зараз</span></div>
+        <div class="section-header"><span>Зараз у SlotOK</span></div>
         <div class="panel stat-trio anim-cascade">
           <div class="stat"><div class="stat-val tn-pos" id="casinoOnlineCount">—</div><div class="stat-lbl">Онлайн</div></div>
           <div class="stat"><div class="stat-val tn-accent" id="casinoTodayWins">—</div><div class="stat-lbl">Виграшів</div></div>
@@ -698,7 +703,7 @@
       </div>
 
       <!-- Останні виграші -->
-      <div class="section-header" id="lobbyWinsHead" hidden><span>Останні виграші гравців</span></div>
+      <div class="section-header" id="lobbyWinsHead" hidden data-adult><span>Останні виграші гравців</span></div>
       <div class="wins-feed list" id="lobbyWinsFeed" hidden></div>
     </div>
 
@@ -2089,7 +2094,7 @@
       <div class="section-header"><span>Бонуси й магазин</span></div>
       <nav class="list menu-group" aria-label="Бонуси й магазин">
           <button type="button" class="list-row menu-item" onclick="openDailyBonus()"><span class="menu-ic">🎁</span><span class="list-row-main"><span class="list-row-title">Щоденний бонус</span></span><span class="ic i-chevron-right list-row-end" aria-hidden="true"></span></button>
-          <button type="button" class="list-row menu-item" onclick="openDailySpinModal()"><span class="menu-ic">🎡</span><span class="list-row-main"><span class="list-row-title">Щоденний безкоштовний спін</span></span><span class="ic i-chevron-right list-row-end" aria-hidden="true"></span></button>
+          <button type="button" class="list-row menu-item" onclick="openDailySpinModal()" data-adult><span class="menu-ic">🎡</span><span class="list-row-main"><span class="list-row-title">Щоденний безкоштовний спін</span></span><span class="ic i-chevron-right list-row-end" aria-hidden="true"></span></button>
           <button type="button" class="list-row menu-item" onclick="switchTab('hourly')"><span class="menu-ic">⏰</span><span class="list-row-main"><span class="list-row-title">Погодинний бонус</span></span><span class="ic i-chevron-right list-row-end" aria-hidden="true"></span></button>
           <button type="button" class="list-row menu-item" onclick="switchTab('lootboxes')"><span class="menu-ic">📦</span><span class="list-row-main"><span class="list-row-title">Лут-бокси</span></span><span class="ic i-chevron-right list-row-end" aria-hidden="true"></span></button>
           <button type="button" class="list-row menu-item" onclick="switchTab('slotiky')"><span class="menu-ic">🪙</span><span class="list-row-main"><span class="list-row-title">Слотіки й магазин</span></span><span class="ic i-chevron-right list-row-end" aria-hidden="true"></span></button>
@@ -3587,7 +3592,7 @@
       <div class="seg shop-tabs" role="tablist" aria-label="Розділи магазину">
         <button type="button" class="seg-item active" role="tab" data-shop-tab="style" onclick="setShopTab('style')"><span class="seg-label">Стиль</span></button>
         <button type="button" class="seg-item" role="tab" data-shop-tab="boost" onclick="setShopTab('boost')"><span class="seg-label">Бусти</span></button>
-        <button type="button" class="seg-item" role="tab" data-shop-tab="item" onclick="setShopTab('item')"><span class="seg-label">Предмети</span></button>
+        <button type="button" class="seg-item" role="tab" data-shop-tab="item" onclick="setShopTab('item')" data-adult><span class="seg-label">Предмети</span></button>
         <button type="button" class="seg-item" role="tab" data-shop-tab="inv" onclick="setShopTab('inv')"><span class="seg-label">Моє</span></button>
       </div>
       <div id="slotikyShopGrid"></div>
@@ -3784,7 +3789,7 @@
             <label class="field">
               <span class="field-label">Дата народження</span>
               <input class="auth-input" id="regBirth" type="date" autocomplete="bday" required min="1900-01-01" aria-describedby="regBirthHint">
-              <span class="field-hint" id="regBirthHint">SlotOK доступний з <span data-min-age>13</span> років. Дату бачить лише сервер — іншим гравцям її не видно.</span>
+              <span class="field-hint" id="regBirthHint">SlotOK доступний з <span data-min-age>13</span> років, казино — з 18. Дату бачить лише сервер — іншим гравцям її не видно.</span>
             </label>
             <button type="submit" class="btn btn-primary btn-lg auth-btn-main" id="regNextBtn">Далі <span class="ic i-arrow-right" aria-hidden="true"></span></button>
           </div>
@@ -3848,7 +3853,7 @@
       </nav>
 
             <p class="auth-disclaimer">
-        <b><span data-min-age>13</span>+ · Грай відповідально.</b> SlotOK — розважальна платформа: усі монети, баланси й виграші віртуальні та не мають грошової цінності. Реальних грошей тут немає.
+        <b><span data-min-age>13</span>+ · казино лише з 18 · Грай відповідально.</b> SlotOK — розважальна платформа: усі монети, баланси й виграші віртуальні та не мають грошової цінності. Реальних грошей тут немає.
       </p>
 
       <section class="auth-about" aria-labelledby="authAboutTitle">

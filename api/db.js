@@ -43,6 +43,16 @@ function cleanPath(p, allowRoot) {
   if ((!c && !allowRoot) || TREE.badPath(c)) throw new Bad("шлях");
   return c;
 }
+// Символи, з яких складають розмітку й код: у ключі їм робити нічого, а кожен
+// екран, що забув про escapeHtml, перетворив би такий ключ на чужий скрипт.
+const UNSAFE_KEY = /[<>"'`&\\]/;
+function checkKeys(node) {
+  if (!TREE.isObj(node)) return;
+  for (const k of Object.keys(node)) {
+    if (UNSAFE_KEY.test(k)) throw new Bad("недопустимий ключ");
+    checkKeys(node[k]);
+  }
+}
 function cleanWrites(w) {
   if (!Array.isArray(w) || !w.length || w.length > 300) throw new Bad("запис");
   let leaves = 0;
@@ -51,6 +61,8 @@ function cleanWrites(w) {
     let node;
     try { node = TREE.normalize(x[1]); } catch (e) { throw new Bad(e.message); }
     checkServerValues(node);
+    checkKeys(node);
+    if (UNSAFE_KEY.test(x[0])) throw new Bad("недопустимий ключ");
     leaves += TREE.flatten(node).length;
     return [cleanPath(x[0]), node];
   });

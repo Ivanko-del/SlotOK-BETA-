@@ -52,8 +52,8 @@ function loadPublicClans() {
           '<span class="clan-name" style="font-size:16px;margin-left:8px;">' + escapeHtml(c.name) + '</span></div>' +
           '<span style="color:var(--fg-3);font-size:12px;">' + memberCount + ' гравців</span>' +
         '</div>' +
-        '<div style="color:var(--fg-3);font-size:12px;margin:6px 0;">' + (c.desc||'') + '</div>' +
-        '<button class="btn-green" style="padding:8px;font-size:12px;" onclick="joinClan(\'' + id + '\')">' + (c.privacy === 'private' ? '📩 Подати заявку' : '➕ Вступити') + '</button>' +
+        '<div style="color:var(--fg-3);font-size:12px;margin:6px 0;">' + escapeHtml(c.desc||'') + '</div>' +
+        '<button class="btn-green" style="padding:8px;font-size:12px;" onclick="joinClan(' + jsArg(id) + ')">' + (c.privacy === 'private' ? '📩 Подати заявку' : '➕ Вступити') + '</button>' +
       '</div>';
     });
   });
@@ -249,7 +249,7 @@ function loadMyClan(clanId) {
         '<span class="clan-name" style="font-size:18px;margin-left:8px;">' + escapeHtml(c.name) + '</span></div>' +
         '<span style="font-size:20px;">' + (c.leader===currentUser?'👑':'') + '</span>' +
       '</div>' +
-      '<div style="color:var(--fg-2);font-size:13px;margin-bottom:10px;">' + (c.desc||'') + '</div>' +
+      '<div style="color:var(--fg-2);font-size:13px;margin-bottom:10px;">' + escapeHtml(c.desc||'') + '</div>' +
       '<div class="clan-stats">' +
         '<div class="clan-stat"><div class="clan-stat-v">' + members.length + '</div><div class="clan-stat-l">Учасників</div></div>' +
         '<div class="clan-stat"><div class="clan-stat-v">' + formatNumber(c.bank||0) + '₴</div><div class="clan-stat-l">Банк клану</div></div>' +
@@ -257,10 +257,10 @@ function loadMyClan(clanId) {
       '</div>' +
       '<div style="display:flex;gap:6px;margin-top:8px;">' +
         '<input id="clanBankDepositInput" type="number" min="100" placeholder="Сума (мін. 100₴)" style="flex:1;min-width:0;margin:0;">' +
-        '<button class="btn-gold" style="width:auto;flex-shrink:0;padding:0 16px;" onclick="depositToClanBank(\'' + clanId + '\', parseInt(document.getElementById(\'clanBankDepositInput\').value))">🏦 Внести</button>' +
+        '<button class="btn-gold" style="width:auto;flex-shrink:0;padding:0 16px;" onclick="depositToClanBank(' + jsArg(clanId) + ', parseInt(document.getElementById(\'clanBankDepositInput\').value))">🏦 Внести</button>' +
       '</div>';
     if(c.leader === currentUser) {
-      banner.innerHTML += '<button class="btn-outline" style="width:auto;margin-top:8px;color:var(--neg);" onclick="disbandClan(\'' + clanId + '\')">💥 Розпустити клан</button>';
+      banner.innerHTML += '<button class="btn-outline" style="width:auto;margin-top:8px;color:var(--neg);" onclick="disbandClan(' + jsArg(clanId) + ')">💥 Розпустити клан</button>';
     }
 
     const myRole = c.members[currentUser] && c.members[currentUser].role || 'member';
@@ -269,7 +269,7 @@ function loadMyClan(clanId) {
     const privacyEl = document.getElementById('clanPrivacySection');
     if(privacyEl) {
       privacyEl.innerHTML = isLeaderOrOfficer
-        ? '<button class="btn-outline" style="margin:8px 0;" onclick="toggleClanPrivacy(\'' + clanId + '\')">' +
+        ? '<button class="btn-outline" style="margin:8px 0;" onclick="toggleClanPrivacy(' + jsArg(clanId) + ')">' +
             (c.privacy === 'private' ? '🔒 Приватний — натисни щоб відкрити' : '🌐 Відкритий — натисни щоб зробити приватним') +
           '</button>'
         : '';
@@ -280,9 +280,9 @@ function loadMyClan(clanId) {
       const reqs = c.joinRequests ? Object.keys(c.joinRequests) : [];
       reqEl.innerHTML = (isLeaderOrOfficer && reqs.length)
         ? '<div class="section-header">📩 Заявки на вступ (' + reqs.length + ')</div>' +
-          reqs.map(uid => '<div class="clan-member-row"><div style="flex:1;">' + uid + '</div>' +
-            '<button class="btn-green" style="width:auto;padding:4px 10px;font-size:11px;" onclick="respondToJoinRequest(\'' + clanId + '\',' + jsArg(uid) + ',true)">✅</button>' +
-            '<button class="btn-outline" style="width:auto;padding:4px 10px;font-size:11px;margin-left:4px;" onclick="respondToJoinRequest(\'' + clanId + '\',' + jsArg(uid) + ',false)">❌</button>' +
+          reqs.map(uid => '<div class="clan-member-row"><div style="flex:1;">' + escapeHtml(uid) + '</div>' +
+            '<button class="btn-green" style="width:auto;padding:4px 10px;font-size:11px;" onclick="respondToJoinRequest(' + jsArg(clanId) + ',' + jsArg(uid) + ',true)">✅</button>' +
+            '<button class="btn-outline" style="width:auto;padding:4px 10px;font-size:11px;margin-left:4px;" onclick="respondToJoinRequest(' + jsArg(clanId) + ',' + jsArg(uid) + ',false)">❌</button>' +
           '</div>').join('')
         : '';
     }
@@ -308,16 +308,16 @@ function loadMyClan(clanId) {
       mList.innerHTML += '<div class="clan-member-row">' +
         '<div class="clan-member-avatar">' + (name===currentUser?'🙋':'👤') + '</div>' +
         '<div style="flex:1;"><div style="font-weight:bold;font-size:14px;">' + escapeHtml(name) + '</div></div>' +
-        '<span class="clan-role ' + role + '">' + (role==='leader'?'👑 Лідер':role==='officer'?'🎖️ Офіцер':'🛡️ Учасник') + '</span>' +
+        '<span class="clan-role ' + escapeHtml(role) + '">' + (role==='leader'?'👑 Лідер':role==='officer'?'🎖️ Офіцер':'🛡️ Учасник') + '</span>' +
         (canPromoteDemote ?
           '<button class="btn-outline" style="width:auto;padding:2px 8px;font-size:10px;margin-left:6px;" onclick="' +
-            (role==='member' ? 'promoteOfficer' : 'demoteOfficer') + '(\'' + clanId + '\',' + jsArg(name) + ')">' +
+            (role==='member' ? 'promoteOfficer' : 'demoteOfficer') + '(' + jsArg(clanId) + ',' + jsArg(name) + ')">' +
             (role==='member' ? '⬆️' : '⬇️') + '</button>' : '') +
         (canPromoteDemote && role==='officer' ?
-          '<button class="btn-outline" style="width:auto;padding:2px 8px;font-size:10px;margin-left:4px;" onclick="promoteOfficer(\'' + clanId + '\',' + jsArg(name) + ')">👑</button>'
+          '<button class="btn-outline" style="width:auto;padding:2px 8px;font-size:10px;margin-left:4px;" onclick="promoteOfficer(' + jsArg(clanId) + ',' + jsArg(name) + ')">👑</button>'
           : '') +
         (canKick ?
-          '<button class="btn-outline" style="width:auto;padding:2px 8px;font-size:10px;margin-left:4px;color:var(--neg);" onclick="kickMember(\'' + clanId + '\',' + jsArg(name) + ')">👢</button>'
+          '<button class="btn-outline" style="width:auto;padding:2px 8px;font-size:10px;margin-left:4px;color:var(--neg);" onclick="kickMember(' + jsArg(clanId) + ',' + jsArg(name) + ')">👢</button>'
           : '') +
       '</div>';
     });
@@ -343,7 +343,7 @@ function loadMyClan(clanId) {
         '<div style="font-size:11px;color:var(--fg-3);">' + formatNumber(prog) + ' / ' + formatNumber(t.goal) + '</div>' +
         (isPaid ? '<div style="color:var(--green);font-size:12px;margin-top:4px;">✅ Виконано і виплачено</div>' :
           done ? (isLeaderOrOfficer
-            ? '<button class="btn-gold" style="width:auto;padding:4px 12px;font-size:11px;margin-top:6px;" onclick="claimClanTask(\'' + clanId + '\',\'' + t.id + '\')">🎁 Забрати нагороду</button>'
+            ? '<button class="btn-gold" style="width:auto;padding:4px 12px;font-size:11px;margin-top:6px;" onclick="claimClanTask(' + jsArg(clanId) + ',\'' + t.id + '\')">🎁 Забрати нагороду</button>'
             : '<div style="color:var(--fg-3);font-size:12px;margin-top:4px;">⏳ Очікує на лідера/офіцера</div>')
           : '') +
       '</div>';

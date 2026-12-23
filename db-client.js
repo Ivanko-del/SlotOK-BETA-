@@ -29,12 +29,13 @@ const SlotAuth = (function () {
   function read() {
     try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); return s && s.t ? s : null; } catch (e) { return null; }
   }
-  function nickOf(t) {
+  function claims(t) {
     try {
       const raw = atob(t.split('.')[0].replace(/-/g, '+').replace(/_/g, '/'));
-      return JSON.parse(decodeURIComponent(Array.from(raw, (c) => '%' + ('0' + c.charCodeAt(0).toString(16)).slice(-2)).join(''))).u || null;
-    } catch (e) { return null; }
+      return JSON.parse(decodeURIComponent(Array.from(raw, (c) => '%' + ('0' + c.charCodeAt(0).toString(16)).slice(-2)).join(''))) || {};
+    } catch (e) { return {}; }
   }
+  const nickOf = (t) => claims(t).u || null;
   function save(t) {
     const before = state && nickOf(state.t);
     state = t ? { t: t, at: Date.now() } : null;
@@ -44,7 +45,8 @@ const SlotAuth = (function () {
   function tell() { const u = user(); watchers.slice().forEach((cb) => { try { cb(u); } catch (e) { console.error(e); } }); }
   function user() {
     const nick = state && nickOf(state.t);
-    return nick ? { uid: nick, getIdToken: getToken } : null;
+    // adultFrom — мить 18-річчя з токена (null — невідомо); сервер перевіряє її сам.
+    return nick ? { uid: nick, getIdToken: getToken, adultFrom: claims(state.t).a || null } : null;
   }
 
   // Тихе оновлення. 401 — сесію скасовано (новий пароль, видалений акаунт).

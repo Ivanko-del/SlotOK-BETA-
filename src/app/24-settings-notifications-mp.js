@@ -577,11 +577,11 @@ window.loadMpRooms = function() {
       if(spotsLeft <= 0) return;
       list.innerHTML += '<div class="mp-room-card waiting">' +
         '<div class="mp-room-header">' +
-          '<span style="font-weight:bold;">🧑 ' + r.host + '</span>' +
-          '<span class="mp-status-badge mp-waiting">' + playerCount + '/' + r.maxPlayers + ' 👥</span>' +
+          '<span style="font-weight:bold;">🧑 ' + escapeHtml(r.host) + '</span>' +
+          '<span class="mp-status-badge mp-waiting">' + playerCount + '/' + (Number(r.maxPlayers)||2) + ' 👥</span>' +
         '</div>' +
-        '<div style="color:var(--fg-3);font-size:12px;margin-bottom:8px;">Ставка: <b style="color:var(--accent);">' + r.bet + '₴</b> • Вільних місць: <b style="color:var(--green);">' + spotsLeft + '</b></div>' +
-        '<button class="btn-gold" style="padding:10px;" onclick="joinMpRoom2(\'' + id + '\',' + r.bet + ')">➕ ПРИЄДНАТИСЬ</button>' +
+        '<div style="color:var(--fg-3);font-size:12px;margin-bottom:8px;">Ставка: <b style="color:var(--accent);">' + (Number(r.bet)||0) + '₴</b> • Вільних місць: <b style="color:var(--green);">' + spotsLeft + '</b></div>' +
+        '<button class="btn-gold" style="padding:10px;" onclick="joinMpRoom2(' + jsArg(id) + ',' + (Number(r.bet)||0) + ')">➕ ПРИЄДНАТИСЬ</button>' +
       '</div>';
     });
     if(!list.innerHTML) list.innerHTML = '<div style="color:var(--fg-3);font-size:13px;text-align:center;padding:20px;">Немає відкритих кімнат</div>';

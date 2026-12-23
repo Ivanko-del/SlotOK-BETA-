@@ -62,10 +62,10 @@ function loadCfRooms() {
     el.innerHTML = list.map(([id, r]) => `
       <div style="background:var(--box);border:1px solid var(--border);border-radius:var(--r-lg);padding:14px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;">
         <div>
-          <div style="font-size:14px;font-weight:700;">${r.creator} 🆚 ?</div>
-          <div style="font-size:11px;color:var(--sub);margin-top:3px;">Ставка: <b style="color:var(--accent);">₴${formatNumber(r.bet)}</b> · ${r.side==='heads'?'🌕 Орел':'🌑 Решка'}</div>
+          <div style="font-size:14px;font-weight:700;">${escapeHtml(r.creator)} 🆚 ?</div>
+          <div style="font-size:11px;color:var(--sub);margin-top:3px;">Ставка: <b style="color:var(--accent);">₴${formatNumber(Number(r.bet)||0)}</b> · ${r.side==='heads'?'🌕 Орел':'🌑 Решка'}</div>
         </div>
-        <button onclick="joinCfRoom('${id}',${r.bet},'${r.creator}','${r.side}')" style="background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--on-accent);border:none;border-radius:var(--r-md);padding:10px 16px;font-weight:800;font-size:13px;cursor:pointer;margin:0;">Прийняти</button>
+        <button onclick="joinCfRoom(${jsArg(id)},${Number(r.bet)||0},${jsArg(r.creator)},${jsArg(r.side)})" style="background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--on-accent);border:none;border-radius:var(--r-md);padding:10px 16px;font-weight:800;font-size:13px;cursor:pointer;margin:0;">Прийняти</button>
       </div>`).join('');
   });
 }
@@ -116,7 +116,7 @@ function showCfResult(won, result, creatorSide, bet, payout, opponent) {
     ${typeof cf3dCoin === 'function' ? cf3dCoin(result) : `<div style="font-size:70px;margin-bottom:8px;animation:lbPop .5s ease;">${result==='heads'?'🌕':'🌑'}</div>`}
     <div class="cf3d-reveal"><div style="font-size:22px;font-weight:900;color:${won?'var(--green)':'var(--red)'};margin-bottom:6px;">${won?'🏆 ВИГРАШ!':'😞 ПРОГРАШ'}</div>
     <div style="font-size:16px;color:var(--accent);font-weight:800;">${won?'+₴'+formatNumber(payout):'-₴'+formatNumber(bet)}</div>
-    <div style="font-size:11px;color:var(--sub);margin-top:8px;">Монета: ${result==='heads'?'🌕 Орел':'🌑 Решка'} · Суперник: ${opponent}</div>
+    <div style="font-size:11px;color:var(--sub);margin-top:8px;">Монета: ${result==='heads'?'🌕 Орел':'🌑 Решка'} · Суперник: ${escapeHtml(opponent)}</div>
     <button class="btn-gold" onclick="document.getElementById('cfResultBox').classList.add('hidden');loadCfRooms();" style="margin-top:14px;">🔄 Грати ще</button></div>`;
   if(won) { playSound('bonus'); triggerWinReaction(payout, 'Coinflip'); }
   else playSound('loss');
@@ -172,9 +172,9 @@ function loadRpsRooms() {
     if(!list.length) { el.innerHTML = '<div style="text-align:center;color:var(--sub);padding:30px;font-size:13px;">Немає кімнат!</div>'; return; }
     el.innerHTML = list.map(([id, r]) => `
       <div style="background:var(--box);border:1px solid var(--border);border-radius:var(--r-lg);padding:14px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;">
-        <div><div style="font-size:14px;font-weight:700;">${r.creator} ✊ ?</div>
-        <div style="font-size:11px;color:var(--sub);margin-top:3px;">Ставка: <b style="color:var(--accent);">₴${formatNumber(r.bet)}</b></div></div>
-        <button onclick="joinRpsRoom('${id}',${r.bet},'${r.creator}')" style="background:var(--special);color:var(--on-special);border:none;border-radius:var(--r-md);padding:10px 16px;font-weight:800;font-size:13px;cursor:pointer;margin:0;">Прийняти</button>
+        <div><div style="font-size:14px;font-weight:700;">${escapeHtml(r.creator)} ✊ ?</div>
+        <div style="font-size:11px;color:var(--sub);margin-top:3px;">Ставка: <b style="color:var(--accent);">₴${formatNumber(Number(r.bet)||0)}</b></div></div>
+        <button onclick="joinRpsRoom(${jsArg(id)},${Number(r.bet)||0},${jsArg(r.creator)})" style="background:var(--special);color:var(--on-special);border:none;border-radius:var(--r-md);padding:10px 16px;font-weight:800;font-size:13px;cursor:pointer;margin:0;">Прийняти</button>
       </div>`).join('');
   });
 }
@@ -340,9 +340,9 @@ function loadPdRooms() {
     if(!list.length) { el.innerHTML = '<div style="text-align:center;color:var(--sub);padding:30px;font-size:13px;">Немає кімнат!</div>'; return; }
     el.innerHTML = list.map(([id,r])=>`
       <div style="background:var(--box);border:1px solid var(--border);border-radius:var(--r-lg);padding:14px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;">
-        <div><div style="font-size:14px;font-weight:700;">${r.creator} 🔮 ?</div>
-        <div style="font-size:11px;color:var(--sub);margin-top:3px;">Ставка: <b style="color:var(--accent);">₴${formatNumber(r.bet)}</b></div></div>
-        <button onclick="joinPdRoom('${id}',${r.bet},'${r.creator}')" style="background:linear-gradient(135deg,var(--info),var(--primary));color:var(--fg);border:none;border-radius:var(--r-md);padding:10px 16px;font-weight:800;font-size:13px;cursor:pointer;margin:0;">Прийняти</button>
+        <div><div style="font-size:14px;font-weight:700;">${escapeHtml(r.creator)} 🔮 ?</div>
+        <div style="font-size:11px;color:var(--sub);margin-top:3px;">Ставка: <b style="color:var(--accent);">₴${formatNumber(Number(r.bet)||0)}</b></div></div>
+        <button onclick="joinPdRoom(${jsArg(id)},${Number(r.bet)||0},${jsArg(r.creator)})" style="background:linear-gradient(135deg,var(--info),var(--primary));color:var(--fg);border:none;border-radius:var(--r-md);padding:10px 16px;font-weight:800;font-size:13px;cursor:pointer;margin:0;">Прийняти</button>
       </div>`).join('');
   });
 }
@@ -452,7 +452,7 @@ function showPdResult(won, draw, secret, myGuess, oppGuess, myDist, oppDist, bet
       </div>
       <div style="background:rgb(var(--tint-rgb) / 0.08);border:1px solid var(--border);border-radius:var(--r-lg);padding:12px;text-align:center;">
         <div style="font-size:22px;font-weight:900;">${oppGuess}</div>
-        <div style="font-size:10px;color:var(--sub);">${opponent}</div>
+        <div style="font-size:10px;color:var(--sub);">${escapeHtml(opponent)}</div>
         <div style="font-size:11px;color:var(--sub);">відстань: ${oppDist}</div>
       </div>
     </div>

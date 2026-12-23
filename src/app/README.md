@@ -68,6 +68,7 @@
 | 52-holdem | Покер Texas Hold'em 3D: three.js-стіл, підписи місць поверх сцени, керування ставками |
 | 54-cosmetics | косметика з магазину Слотіків видна всім: `data-pn` (нік) / `data-pa` (аватар) → класи, `applyPlayerStyles`, кеш стилів гравців |
 | 58-leagues | рейтингові ліги: екран «Ліги», картка на Головній, значок у профілі; рейтинг рахує сервер (`lib/leagues.js`, дії `league`/`leagueClaim`) |
+| 64-age | казино лише з 18: `isAdultPlayer`, `ageAllows`, `applyAgeGate` (списки ігор — `shared/age.js`, межу тримає сервер) |
 | 53-support-safety | роль `support` (`isSupportUser`), звернення `feedback/` (форма, «Мої звернення», вкладка адмінки), безпека ПМ: фільтр `isAbusiveText`, блок, скарга, розкладка переписки (`pmLayoutOpen`) |
 | 43-games-3d | 3D-ігри v110: Plinko 3D, Колесо удачі 3D, Кубики (Craps), Слот 5×3, Три в ряд — лише показ, результат з `lib/games.js` через `serverPlay`; three.js вантажиться ліниво з `vendor/` |
 

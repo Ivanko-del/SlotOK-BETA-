@@ -34,7 +34,7 @@ const { allow } = require("../lib/rate-limit");
 const { getSecret, setSecrets } = require("../lib/secrets");
 const { setPrivate } = require("../lib/private-profile");
 const SlotOKPassword = require("../password.js");
-const { MIN_AGE, ageFromBirthDate } = require("../shared/age.js");
+const { MIN_AGE, ADULT_AGE, ageFromBirthDate, adultFromBirthDate } = require("../shared/age.js");
 const { createResetRequest, approveResetRequest, tempPasswordText } = require("../lib/password-reset");
 
 const OWNER = "theivankoo";
@@ -103,7 +103,12 @@ async function login(req, res, body) {
   if (!admin && maintenance) {
     return fail(res, 403, "maintenance", "Сайт тимчасово на технічному обслуговуванні. Спробуй пізніше.");
   }
-  res.status(200).json({ token: createSession(nick, sv), nick });
+  res.status(200).json({ token: await issue(nick, sv), nick });
+}
+
+// Токен з міткою віку: за нею сервер і браузер вирішують, чи відкривати казино.
+async function issue(nick, sv, since) {
+  return createSession(nick, sv, since, adultFromBirthDate(await getSecret(nick, "birthDate")));
 }
 
 // Тихе продовження сесії: токен живе 2 години, вхід — 30 днів. Після зміни
@@ -117,7 +122,7 @@ async function refresh(req, res) {
   }
   const [pass, sv] = await Promise.all([getSecret(c.nick, "pass"), getSecret(c.nick, "sv")]);
   if (!pass || (sv || 0) !== c.version) return fail(res, 401, "unauthorized", "Сесія застаріла — увійди ще раз");
-  res.status(200).json({ token: createSession(c.nick, sv, c.since), nick: c.nick });
+  res.status(200).json({ token: await issue(c.nick, sv, c.since), nick: c.nick });
 }
 
 // Чи може ця людина взяти нік власника сайту (будь-яким регістром — ні).
@@ -148,7 +153,7 @@ async function register(req, res, body) {
   if (age < MIN_AGE) return fail(res, 403, "too_young", `SlotOK доступний з ${MIN_AGE} років. Повертайся, коли виповниться ${MIN_AGE}.`);
   // Згода з Умовами й Політикою обов'язкова; до 18 років — ще й дозвіл батьків/опікунів.
   if (body.termsAccepted !== true) return fail(res, 400, "terms_required", "Потрібно прийняти Умови користування та Політику конфіденційності");
-  if (age < 18 && body.parentConsent !== true) return fail(res, 400, "parent_consent_required", "До 18 років потрібен дозвіл батьків або опікунів");
+  if (age < ADULT_AGE && body.parentConsent !== true) return fail(res, 400, "parent_consent_required", "До 18 років потрібен дозвіл батьків або опікунів");
   if (email && !/^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(email)) return fail(res, 400, "bad_email", "Невірний email");
   if (!(await throttle(req, "register", null))) {
     return fail(res, 429, "rate_limited", "Забагато реєстрацій з цієї мережі. Спробуй пізніше.");
@@ -170,9 +175,9 @@ async function register(req, res, body) {
     dailyStreak: 0, luckyGamesLeft: 3, luckyGamesUsed: 0,
     registeredAt: now, lastSeen: now,
     totalGames: 0, totalWins: 0, totalWagered: 0, slotsPlayed: 0,
-    termsAcceptedAt: now, termsVersion: (str(body.termsVersion, 8) || "3"),
+    termsAcceptedAt: now, termsVersion: (str(body.termsVersion, 8) || "4"),
   };
-  if (age < 18) newUser.parentConsent = true;
+  if (age < ADULT_AGE) newUser.parentConsent = true;
   if (promo) newUser.usedPromo = promo;
   if (ref && ref !== nick && /^[^.#$[\]/]{1,40}$/.test(ref) && (await getSecret(ref, "pass"))) {
     newUser.referredBy = ref;
@@ -201,7 +206,7 @@ async function register(req, res, body) {
     newUser.referredBy ? dbIncrement(`users/${newUser.referredBy}/referrals`, 1) : null,
     dbIncrement("casino_stats/players", 1),
   ]);
-  res.status(200).json({ token: createSession(nick, sv), nick, bonus, spins });
+  res.status(200).json({ token: await issue(nick, sv), nick, bonus, spins });
 }
 
 async function reset(req, res, body) {
@@ -235,7 +240,7 @@ async function changePassword(req, res, body) {
     return fail(res, 401, "wrong_password", "Поточний пароль невірний");
   }
   const sv = await setSecrets(nick, { pass: await SlotOKPassword.hash(newPassword) });
-  res.status(200).json({ ok: true, token: createSession(nick, sv) });
+  res.status(200).json({ ok: true, token: await issue(nick, sv) });
 }
 
 // Нове контрольне питання/відповідь — лише з поточним паролем.

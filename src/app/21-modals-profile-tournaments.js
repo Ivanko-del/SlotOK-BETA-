@@ -645,8 +645,8 @@ function loadPromos() {
     list.innerHTML = '';
     Object.entries(data).forEach(([code, p]) => {
       list.innerHTML += `<div class="promo-row">
-        <div><b style="color:var(--accent);">${code}</b> <span style="color:var(--fg-3);font-size:12px;">(${p.value}₴, ${p.uses} раз)</span></div>
-        <button class="btn-red" style="width:auto;padding:6px 12px;margin:0;font-size:12px;" onclick="deletePromo('${code}')">🗑️</button>
+        <div><b style="color:var(--accent);">${escapeHtml(code)}</b> <span style="color:var(--fg-3);font-size:12px;">(${Number(p.value)||0}₴, ${Number(p.uses)||0} раз)</span></div>
+        <button class="btn-red" style="width:auto;padding:6px 12px;margin:0;font-size:12px;" onclick="deletePromo(${jsArg(code)})">🗑️</button>
       </div>`;
     });
   });
@@ -793,7 +793,7 @@ function renderPwrCard(id, req) {
     </div>
     <div class="req-actions">
       <button class="req-approve" onclick="approvePasswordReset(${jsArg(id)},${jsArg(req.user)})">🔑 Скинути пароль</button>
-      <button class="req-reject"  onclick="rejectPasswordReset('${id}')">❌ Відхилити</button>
+      <button class="req-reject"  onclick="rejectPasswordReset(${jsArg(id)})">❌ Відхилити</button>
     </div>
   </div>`;
 }

@@ -360,6 +360,12 @@ async function rooms(ns, alice, bob, anon) {
   assert.strictEqual(await alice.get("room_invites/alice"), OK, "свої запрошення видно");
   assert.strictEqual(await bob.get("room_invites/alice"), NO, "чужі запрошення — ні");
   assert.strictEqual(await bob.put("room_invites/alice/r2", { from: "bob" }), NO, "запрошення пише лише сервер");
+  // Ключ із лапками чи тегом не пише ніхто з браузера (захист екранів, що вставляють ключі в розмітку).
+  for (const k of ["x');alert(1)//", "<img src=x>", 'a"b', "a&b", "a`b"]) {
+    assert.strictEqual(await alice.put(`clans/${k.replace(/\//g, "")}`, { name: "x" }), NO, "небезпечний ключ у шляху");
+    assert.strictEqual(await alice.put("clans/c9", { members: { [k.replace(/\//g, "")]: 1 } }), NO, "небезпечний ключ у даних");
+  }
+  assert.strictEqual(await alice.put("clans/c9", { name: "Козаки <3", desc: "it's ok" }), OK, "у значеннях — будь-що, їх екранує екран");
   assert.strictEqual(await alice.put("minesweeper_records/easy/alice", { t: 12.5, at: 1 }), OK, "свій рекорд");
   assert.strictEqual(await alice.put("minesweeper_records/easy/bob", { t: 1, at: 1 }), NO, "чужий рекорд");
   assert.strictEqual(await alice.put("minesweeper_records/easy/alice", { t: -1 }), NO, "дурний час");

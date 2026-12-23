@@ -55,7 +55,7 @@ $$;
 create or replace function rt.is_quiet(p_top text) returns boolean language sql immutable set search_path = '' as $$
   select p_top = any (array['win_feed','op_seen','user_secrets','notify_rate','game_rounds','game_sessions','room_state','room_of',
     'room_paid','live_open','live_paid','league_done','bot_config','telegram_state','telegram_links','telegram_link_tokens',
-    'promo_redemptions','chat_rate']);
+    'promo_redemptions','chat_rate','auth_links','visits']);
 $$;
 -- Канал, який слухає підписник шляху: верхній вузол або «вузол/ключ».
 create or replace function rt.bucket(p_path text) returns text language sql immutable set search_path = '' as $$

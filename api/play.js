@@ -50,6 +50,7 @@ async function spendSlotsSpin(nick, mode) {
   return t.committed ? { ok: true, bet: s.bet, mult: s.mult, spinsLeft: s.spinsLeft - 1 } : { ok: false };
 }
 const { verifySession, bearer } = require("../lib/session");
+const { adultRefused } = require("../lib/player");
 const { GAMES, parseBet } = require("../lib/games");
 const { safeRecordWager } = require("../lib/progress");
 
@@ -93,6 +94,7 @@ module.exports = async (req, res) => {
   if (!game || !params) return fail(res, 400, "bad_game", "Невідома гра або параметри");
   if (!bet) return fail(res, 400, "bad_bet", "Невірна сума ставки");
   if (typeof body.id !== "string" || !ID_RE.test(body.id)) return fail(res, 400, "bad_id", "Невірний запит");
+  if (adultRefused(req, res)) return; // усі ігри тут — казино
   if (tooFast(nick)) return fail(res, 429, "rate_limited", "Занадто швидко — зачекай секунду");
 
   const roundPath = `game_rounds/${nick}/${body.id}`;

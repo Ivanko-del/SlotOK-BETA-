@@ -24,7 +24,7 @@
 const { configured, dbGet, dbUpdate, dbTransaction } = require("../lib/db");
 const { parseBet, payFor } = require("../lib/games");
 const { SESSION_GAMES } = require("../lib/sessions");
-const { rng, fail, authNick, tooFast, blockedReason, moveBalance } = require("../lib/player");
+const { rng, fail, authNick, adultRefused, tooFast, blockedReason, moveBalance } = require("../lib/player");
 const { safeRecordWager } = require("../lib/progress");
 const SHOP = require("../shared/shop");
 
@@ -335,6 +335,7 @@ module.exports = async (req, res) => {
   const handler = own(ACTIONS, body.action) ? ACTIONS[body.action] : null;
   if (!def || !handler) return fail(res, 400, "bad_request", "Невідома гра або дія");
   if (tooFast(nick, 80)) return fail(res, 429, "rate_limited", "Занадто швидко — зачекай секунду");
+  if (body.action === "start" && adultRefused(req, res)) return; // усі ігри тут — казино
   try {
     await handler(req, res, nick, body.game, def, body);
   } catch (err) {

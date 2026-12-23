@@ -5684,6 +5684,9 @@ body.pm-thread-open .bottom-nav { display: none; }
   border: var(--bw) solid var(--line); border-radius: var(--r-md); background: var(--surface-1);
   font-size: var(--fs-sm); color: var(--fg-2);
 }
+
+/* ── 18+: гравцям до 18 казино не показуємо (src/app/64-age.js; межу тримає сервер) ── */
+html[data-minor] .adult-only, html[data-minor] [data-adult] { display: none !important; }
 /* ─── src/css/75-shop.css ─── */
 /* ═══ Магазин Слотіків і косметика гравців ═════════════════════════
    JS — src/app/31-slotiky-tournament-live.js (магазин),

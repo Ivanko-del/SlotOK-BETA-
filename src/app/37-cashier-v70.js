@@ -907,7 +907,7 @@ function _applyLocalCardDelta(id, delta) {
 // Піднімаємо TERMS_VERSION, коли текст правил змінюється по суті: тоді
 // згоду запитають наново.
 // ═══════════════════════════════════════════════════════════════════
-var TERMS_VERSION = '3';
+var TERMS_VERSION = '4';
 
 var TERMS_SECTIONS = [
   {

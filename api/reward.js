@@ -33,9 +33,10 @@
 // ============================================================
 
 const { configured } = require("../lib/db");
-const { rng, fail, authNick, tooFast, blockedReason } = require("../lib/player");
+const { rng, fail, authNick, adultRefused, tooFast, blockedReason } = require("../lib/player");
 const P = require("../lib/progress");
 const SHOP = require("../lib/shop");
+const SHOP_CATALOG = require("../shared/shop");
 const MISSIONS = require("../lib/missions");
 const LEAGUES = require("../lib/leagues");
 const FR = require("../lib/friends");
@@ -69,6 +70,10 @@ const ACTIONS = {
   deleteAccount: (nick, body) => ACCOUNT.deleteAccount(nick, typeof body.password === "string" ? body.password : ""),
 };
 
+// Колесо, скрині й предмети для казино — лише з 18.
+const forAdults = (body) => body.action === "dailySpin" || body.action === "openBox" ||
+  (body.action === "shopBuy" && (SHOP_CATALOG.shopItem(body.item) || {}).type === "item");
+
 module.exports = async (req, res) => {
   if (req.method !== "POST") return res.status(405).end();
   if (!configured()) return fail(res, 503, "not_configured", "Серверні нагороди ще не налаштовані");
@@ -79,6 +84,7 @@ module.exports = async (req, res) => {
   const action = Object.prototype.hasOwnProperty.call(ACTIONS, body.action) ? ACTIONS[body.action] : null;
   if (!action) return fail(res, 400, "bad_request", "Невідома дія");
   if (tooFast(nick, 20)) return fail(res, 429, "rate_limited", "Занадто швидко — зачекай секунду");
+  if (forAdults(body) && adultRefused(req, res)) return;
   try {
     const blocked = await blockedReason(nick);
     if (blocked) return fail(res, 403, "blocked", blocked);

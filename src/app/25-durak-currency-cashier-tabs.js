@@ -437,8 +437,8 @@ function loadCardRooms() {
     Object.entries(data).forEach(([id, r]) => {
       if(r.host === currentUser) return;
       list.innerHTML += '<div class="cg-room-card waiting"><div style="display:flex;justify-content:space-between;align-items:center;">' +
-        '<span style="font-weight:bold;">🧑 ' + r.host + '</span><span style="color:var(--accent);font-weight:bold;">' + r.bet + '₴</span>' +
-        '</div><button class="btn-gold" style="margin-top:8px;" onclick="joinCardRoom(\'' + id + '\',' + r.bet + ')">➕ ПРИЄДНАТИСЬ</button></div>';
+        '<span style="font-weight:bold;">🧑 ' + escapeHtml(r.host) + '</span><span style="color:var(--accent);font-weight:bold;">' + (Number(r.bet)||0) + '₴</span>' +
+        '</div><button class="btn-gold" style="margin-top:8px;" onclick="joinCardRoom(' + jsArg(id) + ',' + (Number(r.bet)||0) + ')">➕ ПРИЄДНАТИСЬ</button></div>';
     });
     if(!list.innerHTML) list.innerHTML = '<div style="color:var(--fg-4);font-size:12px;padding:10px 0;">Немає кімнат</div>';
   });

@@ -512,7 +512,7 @@ function applyLobbyFilters() {
     if(lobbyState.mode === 'hot') okMode = !!card.querySelector('.casino-badge-hot');
     else if(lobbyState.mode === 'new') okMode = !!card.querySelector('.casino-badge-new');
     else if(lobbyState.mode === 'fav') okMode = favs.includes(lobbyCardId(card));
-    const ok = okCat && okQ && okMode;
+    const ok = okCat && okQ && okMode && (!card.classList.contains('adult-only') || isAdultPlayer());
     card.style.display = ok ? '' : 'none';
     if(ok) shown++;
   });

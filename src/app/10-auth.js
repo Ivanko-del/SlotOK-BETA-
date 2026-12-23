@@ -94,7 +94,7 @@ async function authRegister() {
     localStorage.removeItem('ref_by');
     initTelegramLinkStatus();
     const bonusMsg = promo === 'SLOTOK' ? ' +500₴ промокод!' : promo === 'VIP' ? ' +2000₴ VIP!' : '';
-    notify('🎉 Вітаємо! Бонус: ' + srv.data.bonus + '₴ + ' + srv.data.spins + ' фріспінів!' + bonusMsg, 'success');
+    notify('🎉 Вітаємо! Бонус: ' + srv.data.bonus + '₴' + (isAdultPlayer() ? ' + ' + srv.data.spins + ' фріспінів' : '') + '!' + bonusMsg, 'success');
     setTimeout(() => { try { startDataSync(); } catch(e) { console.error('startDataSync err:', e); } }, 200);
     return;
   }

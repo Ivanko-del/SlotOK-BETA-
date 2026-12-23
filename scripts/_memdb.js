@@ -12,7 +12,7 @@ const URL_ = "http://supabase.test";
 const KEY = "sb_secret_test";
 const ROOTS = new Set(TREE.ROOTS);
 // rt.is_quiet: службові журнали, про зміни в яких браузеру не повідомляємо.
-const QUIET = new Set(["win_feed", "op_seen", "user_secrets", "notify_rate", "game_rounds", "game_sessions", "room_state", "room_of", "room_paid", "live_open", "live_paid", "league_done", "bot_config", "telegram_state", "telegram_links", "telegram_link_tokens", "promo_redemptions", "chat_rate"]);
+const QUIET = new Set(["win_feed", "op_seen", "user_secrets", "notify_rate", "game_rounds", "game_sessions", "room_state", "room_of", "room_paid", "live_open", "live_paid", "league_done", "bot_config", "telegram_state", "telegram_links", "telegram_link_tokens", "promo_redemptions", "chat_rate", "auth_links", "visits"]);
 const bucket = (p) => p.split("/").slice(0, 2).join("/");
 const topic = (b) => "rt-" + crypto.createHash("sha256").update("memdb:" + b).digest("hex").slice(0, 40);
 
@@ -138,7 +138,7 @@ function failWriteOnce(box, part) {
   };
 }
 
-/** Заголовок входу гравця для викликів api/* у тестах. */
-const authFor = (nick) => ({ authorization: "Bearer " + require("../lib/session").createSession(nick) });
+/** Заголовок входу гравця для викликів api/* у тестах. adultFrom — мить 18-річчя (типово давно минула). */
+const authFor = (nick, adultFrom = 1) => ({ authorization: "Bearer " + require("../lib/session").createSession(nick, 0, Date.now(), adultFrom) });
 
 module.exports = { QUIET, createMemDb, installMemDb, failWriteOnce, authFor, URL_, KEY };

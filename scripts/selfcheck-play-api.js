@@ -23,7 +23,7 @@ const { createSession, ACCESS_MS } = require("../lib/session");
 const session = (nick, ago = 0) => {
   const now = Date.now;
   Date.now = () => now() - ago;
-  try { return createSession(nick); } finally { Date.now = now; }
+  try { return createSession(nick, 0, Date.now(), 1); } finally { Date.now = now; }
 };
 function play(token, body) {
   return new Promise((resolve) => {
