@@ -57,9 +57,11 @@
   (`select * from cron.job`).
 
 Перший запуск:
-1. Додати `OWNER_PASSWORD`, зробити Redeploy.
+1. Додати `OWNER_PASSWORD`, зробити Redeploy. Або без змінної: покласти хеш
+   пароля (`SlotOKPassword.hash`) у вузол бази `user_secrets/theivankoo/claim` —
+   після реєстрації він стирається сам.
 2. `curl https://slot-ok-beta.vercel.app/api/auth` → `"serverAuth":true`.
-3. Зареєструвати нік `theivankoo` з паролем із `OWNER_PASSWORD`.
+3. Зареєструвати нік `theivankoo` з цим паролем.
 4. Перевірити гравцем і адміном: вхід, ставка в 2–3 іграх, чат, ПМ, клан,
    онлайн-кімната з двох пристроїв, заявка на донат, адмінка.
 

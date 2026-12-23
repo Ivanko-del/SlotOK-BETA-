@@ -126,6 +126,15 @@ function call(method, body, headers = {}) {
   assert.strictEqual((await reg({ nick: "TheIvankoo", password: "very-long-owner" }, "31.0.0.3")).status, 403, "інший регістр — теж адмін на сервері");
   assert.strictEqual(box.tree.users.theivankoo, undefined);
   assert.strictEqual((await reg({ nick: "theivankoo", password: "very-long-owner" }, "31.0.0.4")).status, 200, "власник заходить");
+  // те саме з хешем у базі замість змінної; після реєстрації хеш зникає
+  delete process.env.OWNER_PASSWORD;
+  delete box.tree.users.theivankoo;
+  box.tree.user_secrets.theivankoo = { claim: await SlotOKPassword.hash("claim-owner-1") };
+  assert.strictEqual((await call("POST", { action: "login", nick: "theivankoo", password: "claim-owner-1" })).status, 404, "це ще не акаунт");
+  assert.strictEqual((await reg({ nick: "theivankoo", password: "very-long-owner" }, "31.0.0.5")).status, 403, "чужий пароль");
+  assert.strictEqual((await reg({ nick: "TheIvankoo", password: "claim-owner-1" }, "31.0.0.6")).status, 403, "інший регістр");
+  assert.strictEqual((await reg({ nick: "theivankoo", password: "claim-owner-1" }, "31.0.0.7")).status, 200, "власник заходить");
+  assert.ok(!box.tree.user_secrets.theivankoo.claim && box.tree.user_secrets.theivankoo.pass, "пароль для зайняття ніка стерто");
 
   // --- скидання пароля через контрольне питання ---
   await mk("bob", "old111", {}, { securityAnswerHash: await SlotOKPassword.hash("kyiv") });

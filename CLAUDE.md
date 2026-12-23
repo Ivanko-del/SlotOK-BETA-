@@ -136,7 +136,8 @@ merged into `BUILTIN_CHANGELOG`. Don't recreate a second changelog surface —
   signed session token, `lib/session.js`; 2 h life, silently refreshed for 30
   days, revoked by a password change). Without database access the API
   answers 503 and login is unavailable. The owner nick can only be registered
-  with the password from `OWNER_PASSWORD`.
+  with the password from `OWNER_PASSWORD` or the one hashed in
+  `user_secrets/theivankoo/claim` (erased after registration).
 - **Password hashes** live only in `user_secrets/<nick>` (server-only, no
   browser access even for admins) via `lib/secrets.js`; the rules forbid
   writing `pass`/`securityAnswerHash` into `users/`. Anything password-related
