@@ -148,7 +148,7 @@ function clanDialogClose() {
 
 // ── Екран ──
 function loadClanTab() { CLN.stateKey = ''; clanLoadList(); clanSync(); clanState(); clanRender(); }
-function clanTab(t) { CLN.tab = t; if(t === 'top') clanLoadList(); clanRender(); if(t === 'chat') clanChatDown(true); }
+function clanTab(t) { CLN.tab = t; if(t === 'top') clanLoadList(true); clanRender(); if(t === 'chat') clanChatDown(true); }
 
 function clanRender() {
   document.querySelectorAll('.clan-badge').forEach((b) => b.classList.toggle('hidden', !clanReward()));
