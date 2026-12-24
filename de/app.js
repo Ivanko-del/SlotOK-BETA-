@@ -27800,7 +27800,7 @@ function clanGoalsHtml(w) {
 function clanHistHtml(c) {
   const rows = (c.war && c.war.hist) || [];
   return '<h2 class="panel-title">Frühere Kämpfe</h2>' + (rows.length ? '<div class="list">' + Object.values(rows).map((h) => `
-    <div class="list-row cl-hist"><span class="badge ${h.s === 'w' || h.s === 'tw' ? 'is-pos' : h.s === 'd' ? '' : 'is-neg'}">${clanResName(h.s)}</span>
+    <div class="list-row cl-hist"><span class="badge ${h.s === 'w' || h.s === 'tw' ? 'is-pos' : h.s === 'd' ? '' : 'is-neg'}">${clanResName(h.s === 'tw' ? 'w' : h.s === 'tl' ? 'l' : h.s)}</span>
       <span class="list-row-main"><span class="list-row-title">${h.vt ? clanTag(h.vt) + ' ' + escapeHtml(h.vn) : 'Trainingskampf'}</span><span class="list-row-sub">${clanDate(h.wk)}${h.d ? ` · Wertung ${h.d > 0 ? '+' : ''}${h.d | 0}` : ''}</span></span>
       <b class="num">${h.a | 0}:${h.b | 0}</b></div>`).join('') + '</div>' : '<p class="field-hint">Der erste Kampf läuft noch.</p>');
 }
