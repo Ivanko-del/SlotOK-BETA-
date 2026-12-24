@@ -5307,6 +5307,13 @@ const BUILTIN_CHANGELOG = [
           'If the leader leaves, an officer takes over. If the leader disbands the clan, contributions are returned',
         ],
       },
+      {
+        type: 'fix',
+        title: '🐛 Small fixes',
+        items: [
+          'On phones the profile button at the top is no longer cut off when your balance is large',
+        ],
+      },
     ],
   },
   {

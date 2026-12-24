@@ -896,11 +896,15 @@ tr:last-child td { border-bottom: 0; }
   background: var(--bg);
   border-bottom: var(--bw) solid var(--line);
 }
+/* Коли в шапці тісно (великий баланс), слово «SlotOK» переходить на другий,
+   невидимий рядок — лишається знак, а кнопки не вилазять за край. */
 .brand {
-  display: inline-flex; align-items: center; gap: var(--sp-2);
-  min-height: var(--hit); color: var(--fg); text-decoration: none; flex: none;
+  display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; gap: 0 var(--sp-2);
+  height: var(--hit); min-width: 44px; padding: 0 6px 0 4px; margin: 0 -6px 0 -4px; overflow: hidden;
+  color: var(--fg); text-decoration: none; flex: 0 99999 auto;
 }
 .brand-mark {
+  margin-block: calc((var(--hit) - 34px) / 2);
   display: inline-grid; place-items: center; width: 34px; height: 34px;
   background: var(--accent); color: var(--on-accent);
   border: var(--bw) solid var(--ink-shadow); border-radius: var(--r-md); box-shadow: var(--sh-misreg);
@@ -940,9 +944,10 @@ tr:last-child td { border-bottom: 0; }
 .hdr-btn .nav-dot { top: 4px; right: 4px; }
 
 /* Баланс — найпомітніший елемент шапки */
+/* «+» так само ховається першим, коли сума довга */
 .header-bal {
-  display: inline-flex; align-items: center; gap: var(--sp-2);
-  min-height: 40px; padding: 0 var(--sp-1) 0 var(--sp-3);
+  display: inline-flex; flex-wrap: wrap; align-items: center; align-content: flex-start; gap: 0 var(--sp-2);
+  box-sizing: border-box; height: 40px; min-width: min-content; overflow: hidden; padding: 0 var(--sp-1) 0 var(--sp-3);
   background: var(--surface-1); color: var(--fg);
   border: var(--bw) solid var(--fg); border-radius: var(--r-md); box-shadow: var(--sh-1);
   cursor: pointer; user-select: none; -webkit-user-select: none;
@@ -951,7 +956,9 @@ tr:last-child td { border-bottom: 0; }
 .header-bal:active { transform: translate(1px, 1px); box-shadow: none; }
 .header-bal:focus-visible { outline: var(--bw-strong) solid var(--primary); outline-offset: 2px; }
 .header-bal-label { display: none; font-size: var(--fs-2xs); font-weight: var(--fw-bold); text-transform: uppercase; letter-spacing: var(--ls-caps); color: var(--fg-3); }
+.header-bal > * { flex: none; }
 .header-bal .bal {
+  line-height: calc(40px - 2 * var(--bw));
   font-family: var(--font-mono); font-weight: var(--fw-bold); font-size: var(--fs-md);
   font-variant-numeric: tabular-nums; letter-spacing: -0.02em; white-space: nowrap;
 }

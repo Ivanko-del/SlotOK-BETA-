@@ -4483,5 +4483,6 @@
 "Перемог у партіях": ["Matches won","Gewonnene Partien"],
 "Виконаних місій дня": ["Daily missions completed","Geschaffte Tagesmissionen"],
 "Топ": ["Top","Top"],
-"Щотижнева битва, чат, скарбниця": ["Weekly battle, chat, treasury","Wöchentlicher Kampf, Chat, Kasse"]
+"Щотижнева битва, чат, скарбниця": ["Weekly battle, chat, treasury","Wöchentlicher Kampf, Chat, Kasse"],
+"На телефоні кнопка профілю вгорі більше не обрізається, коли баланс великий": ["On phones the profile button at the top is no longer cut off when your balance is large","Auf dem Handy wird der Profil-Knopf oben bei hohem Guthaben nicht mehr abgeschnitten"]
 }

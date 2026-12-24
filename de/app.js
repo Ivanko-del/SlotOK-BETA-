@@ -5307,6 +5307,13 @@ const BUILTIN_CHANGELOG = [
           'Geht der Anführer, übernimmt ein Offizier. Löst der Anführer den Clan auf, werden die Einzahlungen zurückgezahlt',
         ],
       },
+      {
+        type: 'fix',
+        title: '🐛 Kleine Korrekturen',
+        items: [
+          'Auf dem Handy wird der Profil-Knopf oben bei hohem Guthaben nicht mehr abgeschnitten',
+        ],
+      },
     ],
   },
   {
