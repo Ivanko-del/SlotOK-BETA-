@@ -14,7 +14,7 @@
 // приходить із сервера чи з бази (помилки, історія, питання вікторини).
 // У збірці для en/de замість null нижче стоїть { d: {укр: переклад}, p: [[regex, переклад]], s: […] },
 // де s — лише повідомлення, загорнуті в ukOnly().
-const I18N_RT = { d: {"Сесія застаріла — увійди ще раз":"Your session has expired — sign in again","Сайт тимчасово на технічному обслуговуванні. Спробуй пізніше":"The site is under maintenance. Try again later","Введіть нікнейм і пароль":"Enter your nickname and password","Забагато спроб входу. Зачекай 10 хвилин":"Too many sign-in attempts. Wait 10 minutes","Цей акаунт входить через Telegram або Google — пароля в нього ще немає":"This account signs in with Telegram or Google — it has no password yet","Невірний пароль":"Wrong password","Нікнейм: 3–20 символів, лише літери, цифри, \"_\" та \"-\"":"Nickname: 3–20 characters, only letters, digits, “_” and “-”","Пароль мінімум 6 символів":"Password must be at least 6 characters","Оберіть або напишіть контрольне питання":"Choose or write a security question","Вкажи справжню дату народження":"Enter your real date of birth","Потрібно прийняти Умови користування та Політику конфіденційності":"You need to accept the Terms of Use and the Privacy Policy","До 18 років потрібен дозвіл батьків або опікунів":"Under 18 you need your parents’ or guardians’ permission","Невірний email":"Wrong email","Забагато реєстрацій з цієї мережі. Спробуй пізніше":"Too many sign-ups from this network. Try again later","Цей нікнейм зарезервовано за власником сайту":"This nickname is reserved for the site owner","Новачок 🌱":"Newcomer 🌱","За цим акаунтом уже грає інший нік":"Another nickname already plays with this account","Введіть відповідь":"Enter the answer","Забагато спроб. Зачекай 10 хвилин":"Too many attempts. Wait 10 minutes","Для цього акаунту немає контрольного питання":"This account has no security question","Невірна відповідь":"Wrong answer","Введіть поточний пароль":"Enter your current password","Мінімум 6 символів":"At least 6 characters","Поточний пароль невірний":"The current password is wrong","Цей спосіб входу ще не налаштовано":"This way of signing in isn’t set up yet","Підтвердження входу застаріло — відкрий гру ще раз":"The sign-in confirmation has expired — open the game again","Не вдалося підтвердити вхід. Спробуй ще раз":"Couldn’t confirm the sign-in. Try again","Спершу задай пароль — інакше в акаунт буде не зайти":"Set a password first, or you won’t be able to get into the account","Пароль уже є — введи поточний, щоб його змінити":"There is a password already — enter the current one to change it","Спершу задай пароль: Налаштування → Змінити пароль":"Set a password first: Settings → Change password","Введіть нікнейм":"Enter a nickname","Забагато перевірок. Зачекай кілька хвилин":"Too many checks. Wait a few minutes","Гравця не знайдено":"Player not found","Заявку вже подано. Спробуй пізніше":"You’ve already submitted a request. Try again later","Лише для адміністратора":"Administrators only","Невідома заявка":"Unknown request","Заявку вже оброблено":"The request has already been handled","Запит з чужого сайту відхилено":"A request from another site was rejected","Серверний вхід ще не налаштований":"Server sign-in isn’t set up yet","Невідома дія":"Unknown action","Помилка сервера. Спробуй ще раз":"Server error. Try again","База ще не налаштована":"The database is not set up yet","Сесія застаріла":"Your session has expired","Занадто багато запитів":"Too many requests","Помилка бази — спробуй ще раз":"Database error — try again","Спільні ігри ще не налаштовані":"Shared games aren’t set up yet","Занадто швидко — зачекай секунду":"Too fast — wait a second","Ставка — від ₴10":"Bets start at ₴10","Невірний раунд":"Wrong round","Раунд ще не скінчився":"The round isn’t over yet","Помилка сервера — спробуй ще раз":"Server error — try again","Підтвердити":"Confirm","Відхилити":"Decline","Куплених фріспінів немає":"No purchased free spins","Безкоштовних прокруток немає":"No free wheel spins left","Куплених прокруток немає":"No purchased wheel spins left","Серверні ігри ще не налаштовані":"Server games aren’t set up yet","Сервер тимчасово недоступний":"The server is temporarily unavailable","Невідома гра або параметри":"Unknown game or parameters","Невірна сума ставки":"Wrong bet amount","Невірний запит":"Wrong request","Ця ставка вже обробляється":"This bet is already being processed","Акаунт заблоковано":"The account is blocked","Акаунт тимчасово призупинено — звернись у підтримку":"Account temporarily suspended — contact support","Діє само-виключення":"Self-exclusion is active","Безкоштовних спінів немає":"No free spins left","Бонус-раунд уже закінчився":"The bonus round is already over","Недостатньо коштів":"Not enough money","Помилка сервера. Перевір баланс і спробуй ще раз":"Server error. Check your balance and try again","Серверні нагороди ще не налаштовані":"Server rewards aren’t set up yet","Онлайн-кімнати ще не налаштовані":"Online rooms aren’t set up yet","Невірна кімната":"Wrong room","Невірні параметри гри":"Wrong game parameters","Раунд уже починається":"The round is already starting","Страховок Крашу немає":"No Crash covers left","Раунд уже завершено — почни новий":"The round is over — start a new one","Такий хід неможливий":"That move isn’t possible","Хід перетнувся з іншим — спробуй ще раз":"Your move collided with another one — try again","Раунд уже завершено":"The round is already over","Спершу зроби хоча б один хід":"Make at least one move first","Підказки є лише в Мінах":"Hints are only available in Mines","Спершу почни раунд":"Start a round first","Безпечних клітинок для підказки не лишилось":"No safe tiles left for a hint","Підказок немає — їх можна купити в магазині Слотіків":"No hints left — you can buy them in the Slotik shop","Невідома гра або дія":"Unknown game or action","Баланс":"Balance","Історія":"History","Поповнити":"Top up","Вивести":"Withdraw","Грати":"Play","Невірний код":"Wrong code","Скасовано":"Cancelled","ні":"no","так":"yes","Нараховано адміном":"Credited by an admin","Списано адміном":"Deducted by an admin","Історія порожня":"History is empty","Немає прав":"No permission","Дякуємо за підтримку SlotOK! У профілі зʼявився значок «Підтримав проєкт». Донат не змінює ігровий баланс":"Thank you for supporting SlotOK! Your profile now has the “Supported the project” badge. A donation does not change your game balance","Вашу заявку про донат не підтверджено. Зверніться до підтримки":"Your donation request was not confirmed. Please contact support","Введи пароль для підтвердження":"Enter your password to confirm","Пароль невірний":"The password is wrong","Вкажи нік гравця":"Enter a player’s nickname","Не можна додати самого себе":"You can’t add yourself","Забагато запитів — спробуй пізніше":"Too many requests — try again later","Цьому гравцю не можна надіслати запит":"You can’t send this player a request","Ти заблокував цього гравця — спершу розблокуй":"You blocked this player — unblock them first","Ви вже друзі":"You’re already friends","У цього гравця повний список друзів":"This player’s friends list is full","У цього гравця забагато запитів — спробуй пізніше":"This player has too many requests — try again later","Невірний нік":"Wrong nickname","Запиту немає":"No such request","Недоступно":"Unavailable","Запрошувати можна лише друзів":"You can only invite friends","Цьому гравцю не можна надіслати запрошення":"You can’t send this player an invitation","Кімнату не знайдено":"Room not found","Ти не в цій кімнаті":"You’re not in this room","Гра вже почалась":"The game has already started","Місць немає":"No seats left","Друг уже за столом":"Your friend is already at the table","Забагато запрошень — зачекай хвилину":"Too many invitations — wait a minute","У друга забагато запрошень":"Your friend has too many invitations","Нагороди за завершені сезони зараз немає":"There’s no reward for past seasons right now","Невідоме колесо":"Unknown wheel","Невірна ставка":"Wrong bet","Ставки закрито — колесо от-от закрутиться":"Bets are closed — the wheel is about to spin","Раунд уже летить — ставка на наступний":"The round is already flying — bet on the next one","Ставку в цьому раунді вже зроблено":"You’ve already bet in this round","Раунд не летить":"The round isn’t flying","Не встиг — вже впало":"Too late — it has already crashed","Ставки немає або вже забрано":"No bet, or it’s already been taken","Невідома місія":"Unknown mission","Нагороду вже забрано":"Reward already collected","Місію ще не виконано":"The mission isn’t completed yet","Нагороди серії зараз немає — виконай усі три місії":"There’s no streak reward right now — complete all three missions","Система":"System","Ця гра доступна з 18 років":"This game is available from the age of 18","Щоденний бонус уже забрано":"Daily bonus already collected","Ще не час! Зачекай годину":"Not yet! Wait an hour","Немає накопиченого кешбеку":"No cashback collected yet","Вже крутили сьогодні":"Already spun today","Бонус повернення зараз недоступний":"The welcome-back bonus isn’t available right now","Бонус повернення вже забрано":"Welcome-back bonus already collected","Невідома нагорода":"Unknown reward","Потрібен VIP Battle Pass":"You need the VIP Battle Pass","Рівень ще не досягнуто":"You haven’t reached this level yet","Вже отримано":"Already collected","Поки немає бонусних скринь":"No bonus chests yet","VIP Battle Pass уже активний":"VIP Battle Pass is already active","Невідома гра":"Unknown game","Невірні параметри кімнати":"Wrong room settings","У тебе вже 3 відкриті кімнати — заверши їх":"You already have 3 open rooms — finish them first","Ти вже в кімнаті":"You’re already in the room","Ця гра без швидкого входу":"This game has no quick join","Почати може лише господар столу":"Only the table’s host can start","Потрібно більше гравців":"More players are needed","Гра не йде":"The game isn’t running","Невідомий пакет":"Unknown pack","Такого товару немає":"There’s no such item","Вже придбано":"Already purchased","Невідома скриня":"Unknown chest","Таких скринь немає":"You have no such chests","Ярмарок зараз зачинено":"The fair is closed right now","Такого дня немає":"There’s no such day","Цей подарунок ще рано відкривати":"It’s too early to open this gift","Цей подарунок уже відкрито":"This gift is already open","Такого товару в крамниці немає":"There’s no such item in the shop","Це вже твоє":"You already have it","Не вистачає сніжинок":"Not enough snowflakes","Такої прикраси немає":"There’s no such decoration","Такого етапу немає":"There’s no such stage","Ялинку ще не прикрасили до цього етапу":"The tree hasn’t reached this stage yet","Подарунок уже забрано":"Gift already collected","Новорічний подарунок чекає 1 січня":"The New Year gift is waiting for 1 January","Новорічний подарунок уже твій":"You already have the New Year gift","Увесь флот суперника потоплено":"The opponent’s whole fleet is sunk","Суперник тричі пропустив хід":"The opponent missed three turns","Суперник вийшов":"The opponent left","Усі вийшли — ставки повернено":"Everyone left — bets returned","Орел":"Heads","Решка":"Tails","Останні вийшли разом — нічия":"The last ones went out together — a draw","Дурень визначився":"We have a durak","Перший скинув усі карти":"First to get rid of all cards","Чотири в ряд":"Four in a Row","Поле заповнено":"The grid is full","Старша карта":"High card","Пара":"Pair","Дві пари":"Two pair","Сет":"Three of a kind","Стрит":"Straight","Флеш":"Flush","Фул-хаус":"Full house","Каре":"Four of a kind","Стрит-флеш":"Straight flush","Усі фішки в одного":"One player has all the chips","Усі чотири фішки вдома":"All four pieces are home","Суперник підірвався на міні":"The opponent hit a mine","Поле розміновано першим":"First to clear the field","Час вийшов — перемагає той, хто відкрив більше":"Time’s up — whoever opened more wins","Яка столиця України":"What is the capital of Ukraine","Київ":"Kyiv","Харків":"Kharkiv","Львів":"Lviv","Одеса":"Odesa","Яка найдовша річка України":"The longest river in Ukraine","Дніпро":"Dnipro","Дністер":"Dniester","Південний Буг":"Southern Bug","Десна":"Desna","Хто автор «Кобзаря»":"Who is the author of “Kobzar”","Тарас Шевченко":"Taras Shevchenko","Іван Франко":"Ivan Franko","Леся Українка":"Lesya Ukrainka","Пантелеймон Куліш":"Panteleimon Kulish","Хто написав «Лісову пісню»":"Who wrote “The Forest Song”","Ольга Кобилянська":"Olha Kobylianska","Марко Вовчок":"Marko Vovchok","Ліна Костенко":"Lina Kostenko","Хто автор поеми «Енеїда» українською":"Who wrote the poem “Eneida” in Ukrainian","Іван Котляревський":"Ivan Kotliarevsky","Григорій Сковорода":"Hryhorii Skovoroda","Іван Нечуй-Левицький":"Ivan Nechui-Levytsky","Яке море омиває південь України разом з Чорним":"Which sea lies south of Ukraine along with the Black Sea","Азовське":"Sea of Azov","Каспійське":"Caspian Sea","Балтійське":"Baltic Sea","Середземне":"Mediterranean Sea","Найвища гора України":"The highest mountain in Ukraine","Говерла":"Hoverla","Петрос":"Petros","Піп Іван":"Pip Ivan","Бребенескул":"Brebeneskul","Скільки областей в Україні (без АР Крим)":"How many oblasts are in Ukraine (without Crimea)","Яка валюта України":"What is the currency of Ukraine","Гривня":"Hryvnia","Карбованець":"Karbovanets","Злотий":"Zloty","Крона":"Krone","Хімічна формула води":"Chemical formula of water","Яка планета найбільша в Сонячній системі":"Which planet is the biggest in the Solar System","Юпітер":"Jupiter","Сатурн":"Saturn","Нептун":"Neptune","Земля":"Earth","Яка планета найближча до Сонця":"Which planet is closest to the Sun","Меркурій":"Mercury","Венера":"Venus","Марс":"Mars","Яку планету називають «червоною»":"Which planet is called “red”","Скільки планет у Сонячній системі":"How many planets are in the Solar System","Скільки хвилин у годині":"How many minutes are in an hour","Скільки днів у високосному році":"How many days are in a leap year","Скільки сторін у шестикутника":"How many sides does a hexagon have","Скільки буде 7 × 8":"What is 7 × 8","Скільки буде 2 у десятому степені":"What is 2 to the tenth power","Квадратний корінь із 144":"The square root of 144","Скільки градусів у прямому куті":"How many degrees are in a right angle","Сума кутів трикутника":"The sum of a triangle’s angles","Число π приблизно дорівнює":"The number π is approximately","При якій температурі кипить вода на рівні моря":"At what temperature does water boil at sea level","При якій температурі замерзає вода":"At what temperature does water freeze","Який газ рослини поглинають для фотосинтезу":"Which gas do plants absorb for photosynthesis","Вуглекислий газ":"Carbon dioxide","Кисень":"Oxygen","Азот":"Nitrogen","Гелій":"Helium","Який газ найбільше в повітрі Землі":"Which gas is most common in Earth’s air","Аргон":"Argon","Найбільший орган людини":"The largest human organ","Шкіра":"Skin","Печінка":"Liver","Мозок":"Brain","Легені":"Lungs","Скільки камер у серці людини":"How many chambers does the human heart have","Скільки зубів у дорослої людини (з зубами мудрості)":"How many teeth does an adult have (with wisdom teeth)","Яка тварина — найбільший ссавець":"Which animal is the largest mammal","Синій кит":"Blue whale","Слон":"Bishop","Жираф":"Giraffe","Кашалот":"Sperm whale","Найшвидша наземна тварина":"The fastest land animal","Гепард":"Cheetah","Лев":"Lion","Антилопа":"Antelope","Кінь":"Knight","Скільки ніг у павука":"How many legs does a spider have","Скільки ніг у комахи":"How many legs does an insect have","Хто з цих тварин — не ссавець":"Which of these animals is not a mammal","Пінгвін":"Penguin","Дельфін":"Dolphin","Кажан":"Bat","Кит":"Whale","Найбільший океан Землі":"The largest ocean on Earth","Тихий":"Pacific","Атлантичний":"Atlantic","Індійський":"Indian","Північний Льодовитий":"Arctic","Найбільший материк":"The largest continent","Євразія":"Eurasia","Африка":"Africa","Північна Америка":"North America","Антарктида":"Antarctica","Найвища гора світу":"The highest mountain in the world","Еверест":"Everest","К2":"K2","Кіліманджаро":"Kilimanjaro","Монблан":"Mont Blanc","Найбільша за площею країна світу":"The largest country in the world by area","Росія":"Russia","Канада":"Canada","Китай":"China","США":"USA","Столиця Австралії":"The capital of Australia","Канберра":"Canberra","Сідней":"Sydney","Мельбурн":"Melbourne","Перт":"Perth","Столиця Канади":"The capital of Canada","Оттава":"Ottawa","Торонто":"Toronto","Монреаль":"Montreal","Ванкувер":"Vancouver","Столиця Японії":"The capital of Japan","Токіо":"Tokyo","Кіото":"Kyoto","Осака":"Osaka","Сеул":"Seoul","Столиця Польщі":"The capital of Poland","Варшава":"Warsaw","Краків":"Kraków","Гданськ":"Gdańsk","Вроцлав":"Wrocław","Столиця Італії":"The capital of Italy","Рим":"Rome","Мілан":"Milan","Венеція":"Venice","Неаполь":"Naples","Столиця Іспанії":"The capital of Spain","Мадрид":"Madrid","Барселона":"Barcelona","Севілья":"Seville","Валенсія":"Valencia","Столиця Туреччини":"The capital of Turkey","Анкара":"Ankara","Стамбул":"Istanbul","Ізмір":"Izmir","Анталія":"Antalya","На якому материку Єгипет":"On which continent is Egypt","Азія":"Asia","Європа":"Europe","Австралія":"Australia","Через яке місто тече Сена":"Through which city does the Seine flow","Париж":"Paris","Лондон":"London","Берлін":"Berlin","Відень":"Vienna","Який океан між Європою та Америкою":"Which ocean is between Europe and America","Скільки кольорів у веселці (за традицією)":"How many colours are in a rainbow (by tradition)","Змішування синього й жовтого дає":"Mixing blue and yellow gives","Зелений":"Green","Фіолетовий":"Purple","Помаранчевий":"Orange","Коричневий":"Brown","Хто намалював «Мону Лізу»":"Who painted the “Mona Lisa”","Леонардо да Вінчі":"Leonardo da Vinci","Мікеланджело":"Michelangelo","Рафаель":"Raphael","Ван Гог":"Van Gogh","Хто автор «Ромео і Джульєтти»":"Who wrote “Romeo and Juliet”","Вільям Шекспір":"William Shakespeare","Чарльз Діккенс":"Charles Dickens","Віктор Гюго":"Victor Hugo","Джейн Остін":"Jane Austen","Скільки клавіш у класичному фортепіано":"How many keys does a standard piano have","Скільки нот у музичній октаві (без дієзів)":"How many notes are in a musical octave (without sharps)","Скільки гравців однієї команди на полі у футболі":"How many players of one team are on the pitch in football","Скільки гравців однієї команди на майданчику в баскетболі":"How many players of one team are on the court in basketball","Скільки кілець на олімпійському прапорі":"How many rings are on the Olympic flag","У якому виді спорту б'ють по шайбі":"In which sport do you hit a puck","Хокей":"Ice hockey","Гольф":"Golf","Регбі":"Rugby","Крикет":"Cricket","Скільки клітинок на шахівниці":"How many squares are on a chessboard","Яка фігура в шахах ходить буквою «Г»":"Which chess piece moves in an L shape","Тура":"Rook","Ферзь":"Queen","Скільки карт у стандартній колоді без джокерів":"How many cards are in a standard deck without jokers","Скільки граней у кубика для гри":"How many faces does a die have","Сума протилежних граней звичайного кубика":"The sum of opposite faces of an ordinary die","Хто запропонував теорію відносності":"Who proposed the theory of relativity","Альберт Ейнштейн":"Albert Einstein","Ісаак Ньютон":"Isaac Newton","Нікола Тесла":"Nikola Tesla","Галілео Галілей":"Galileo Galilei","Хто сформулював закон всесвітнього тяжіння":"Who formulated the law of universal gravitation","Архімед":"Archimedes","Коперник":"Copernicus","Одиниця сили струму":"The unit of electric current","Ампер":"Ampere","Вольт":"Volt","Ом":"Ohm","Ват":"Watt","Одиниця напруги":"The unit of voltage","Ньютон":"Newton","Джоуль":"Joule","Скільки байтів в одному кілобайті (двійковому)":"How many bytes are in one kilobyte (binary)","Що означає «www» в адресі сайту":"What does “www” mean in a site address","Яка мова розмітки веб-сторінок":"What is the markup language of web pages","Хто заснував Microsoft разом із Полом Алленом":"Who founded Microsoft together with Paul Allen","Білл Гейтс":"Bill Gates","Стів Джобс":"Steve Jobs","Ілон Маск":"Elon Musk","Марк Цукерберг":"Mark Zuckerberg","Скільки годин у добі":"How many hours are in a day","Скільки тижнів у році (повних)":"How many weeks are in a year (full ones)","Який місяць у році найкоротший":"Which month of the year is the shortest","Лютий":"February","Квітень":"April","Червень":"June","Листопад":"November","Скільки місяців мають 31 день":"How many months have 31 days","Скільки нулів у мільйоні":"How many zeros are in a million","Яке число римське «X»":"Which number is the Roman “X”","Яке число римське «L»":"Which number is the Roman “L”","Метал, рідкий за кімнатної температури":"A metal that is liquid at room temperature","Ртуть":"Mercury (metal)","Свинець":"Lead","Олово":"Tin","Алюміній":"Aluminium","Хімічний символ золота":"The chemical symbol for gold","Хімічний символ заліза":"The chemical symbol for iron","Найтвердіший природний матеріал":"The hardest natural material","Алмаз":"Diamond","Граніт":"Granite","Кварц":"Quartz","Сталь":"Steel","Хто першим полетів у космос":"Who was the first to fly into space","Юрій Гагарін":"Yuri Gagarin","Ніл Армстронг":"Neil Armstrong","Леонід Каденюк":"Leonid Kadeniuk","Валентина Терешкова":"Valentina Tereshkova","Перший космонавт незалежної України":"The first astronaut of independent Ukraine","Павло Попович":"Pavlo Popovych","Сергій Корольов":"Serhii Korolov","Хто першим ступив на Місяць":"Who was the first to step on the Moon","Базз Олдрін":"Buzz Aldrin","Майкл Коллінз":"Michael Collins","Яка пустеля найбільша гаряча":"Which hot desert is the largest","Сахара":"Sahara","Гобі":"Gobi","Калахарі":"Kalahari","Атакама":"Atacama","Яке озеро найглибше у світі":"Which lake is the deepest in the world","Байкал":"Baikal","Танганьїка":"Tanganyika","Вікторія":"Victoria","Онтаріо":"Ontario","Яка тварина символ Австралії і носить дитинча в сумці":"Which animal is a symbol of Australia and carries its young in a pouch","Кенгуру":"Kangaroo","Коала":"Koala","Опосум":"Opossum","Вомбат":"Wombat","Як називається дитинча коня":"What is a baby horse called","Лоша":"Foal","Теля":"Calf","Ягня":"Lamb","Цуценя":"Puppy","Хто з птахів не літає":"Which bird can’t fly","Страус":"Ostrich","Ластівка":"Swallow","Чапля":"Heron","Скільки років у столітті":"How many years are in a century","Скільки секунд у хвилині":"How many seconds are in a minute","Ніхто не набрав очок — ставки повернено":"Nobody scored — bets returned","Час на хід вийшов":"Time for the move ran out","Карти":"Cards","Настільні":"Board","Вечірка":"Party","Множник":"Multiplier","Слоти й колеса":"Slots & wheels","Удача":"Luck","Дурень онлайн":"Durak online","2–4 гравці":"2–4 players","Морський бій":"Battleship","Бот · онлайн 1×1":"Bot · online 1v1","Сніжки":"Snowballs","2–6 гравців":"2–6 players","Покер Hold'em":"Hold’em poker","Вікторина-баттл":"Quiz battle","До 40 гравців":"Up to 40 players","Вісімка":"Crazy Eights","Лудо":"Ludo","Дуель 1 на 1":"1 on 1 duel","Сапер":"Minesweeper","Соло · дуель онлайн":"Solo · online duel","Шахи":"Chess","Бінго":"Bingo","До 30 гравців":"Up to 30 players","Королівська битва":"Battle royale","Краш наживо":"Live crash","Для всіх разом":"For everyone together","Колеса удачі":"Lucky wheels","5 коліс для всіх разом":"5 wheels for everyone together","Магнат":"Tycoon","Бот · 2–4 гравці":"Bot · 2–4 players","Камінь-ножиці":"Rock-paper-scissors","Дурень з ботом":"Durak vs bot","Проти комп’ютера":"Against the computer","Вікторина":"Quiz","10 питань":"10 questions","Кулька й кошики":"Ball and buckets","Слот 5×3":"5×3 Slot","10 ліній":"10 lines","Три в ряд":"Match Three","Каскади":"Cascades","Колесо удачі 3D":"3D Wheel of Fortune","30 секторів":"30 segments","Кубики 3D":"3D Dice","Два кубики":"Two dice","Проти дилера":"Against the dealer","Встигни забрати":"Cash out in time","Обійди міни":"Avoid the mines","Три барабани":"Three reels","Поверх за поверхом":"Floor by floor","Колесо Фортуни":"Wheel of Fortune","Один спін":"One spin","Проти автомата":"Against the machine","Відеопокер":"Video poker","Бакара":"Baccarat","Гравець чи банкір":"Player or banker","Вище чи нижче":"Higher or lower","Чия карта старша":"Whose card is higher","Більше чи менше":"Over or under","Три кубики":"Three dice","Подвій або втрать":"Double or nothing","Вгадай множник":"Guess the multiplier","Обери скриню":"Pick a chest","Обери коня":"Pick a horse","Вгадай колір":"Guess the colour","Рулетка Ризику":"Risk Roulette","Скільки витримаєш":"How long can you last","Вгадай числа":"Guess the numbers","Скретч":"Scratch card","Три однакові":"Three of a kind","Лотерея":"Lottery","Спільний розіграш":"Shared draw","Дурень":"Durak","Сапер (дуель)":"Minesweeper (duel)","Бронза":"Bronze","Срібло":"Silver","Золото":"Gold","Платина":"Platinum","Діамант":"Diamond","Легенда":"Legend","Зіграй 5 раундів у серверних іграх":"Play 5 rounds in server games","Зіграй 12 раундів у серверних іграх":"Play 12 rounds in server games","Зіграй 25 раундів у серверних іграх":"Play 25 rounds in server games","Зроби ставок на ₴2 000":"Place bets worth ₴2,000","Зроби ставок на ₴10 000":"Place bets worth ₴10,000","Зроби ставок на ₴50 000":"Place bets worth ₴50,000","Виграй 2 рази":"Win 2 times","Виграй 5 разів":"Win 5 times","Виграй 10 разів":"Win 10 times","Зіграй у 3 різні ігри":"Play 3 different games","Зіграй у 5 різних ігор":"Play 5 different games","Зіграй партію в онлайн-кімнаті":"Play a match in an online room","Дійди до множника ×2 у Crash або Limbo":"Reach a ×2 multiplier in Crash or Limbo","Дійди до множника ×5 у Crash або Limbo":"Reach a ×5 multiplier in Crash or Limbo","Тір 3":"Tier 3","Тір 2":"Tier 2","Тір 1":"Tier 1","Без тіру":"No tier","Перший захід":"First Run","Крижаний банк":"Ice Bank","Весняний ап":"Spring Up","Квітневий блеф":"April Bluff","Травневий олл-ін":"May All-In","Літній заплив":"Summer Swim","Спека":"Heatwave","Золотий берег":"Golden Coast","Осінній рейз":"Autumn Raise","Хелловін":"Halloween","Нічна зміна":"Night Shift","Зимове свято":"Winter Holiday","Новий заїзд":"New Run","Крижаний джекпот":"Ice Jackpot","Космічний рейс":"Space Flight","Корона":"Crown","Квітучий джекпот":"Blooming Jackpot","Піратська гавань":"Pirate Harbour","Сафарі":"Safari","Неонове місто":"Neon City","Дикий Захід":"Wild West","Шлях самурая":"Way of the Samurai","Відьмин котел":"Witch’s Cauldron","Кіберпанк":"Cyberpunk","Снігова казка":"Snow Tale","Рік дракона":"Year of the Dragon","Валентинка":"Valentine","Глибокий океан":"Deep Ocean","Скарби фараона":"Pharaoh’s Treasure","Орбітальна станція":"Orbital Station","Тропічний коктейль":"Tropical Cocktail","Олімп":"Olympus","Казкове королівство":"Fairy-Tale Kingdom","Сага вікінгів":"Viking Saga","Ніч привидів":"Ghost Night","Золота лихоманка":"Gold Rush","Північне сяйво":"Northern Lights","Ніч у Монако":"A Night in Monaco","Джунглі":"Jungle","Арена чемпіонів":"Champions’ Arena","1 Слотік":"1 Slotik","2 Спіни":"2 Spins","2 Слотіки":"2 Slotiks","1 Прокрутка":"1 Wheel spin","Краш страх":"Crash cover","5 Спінів":"5 Spins","3 Слотіки":"3 Slotiks","Лут-бокс":"Loot box","4 Слотіки":"4 Slotiks","VIP Буст 3д":"VIP Boost 3d","3 Прокрутки":"3 Wheel spins","5 Слотіків":"5 Slotiks","10 Спінів":"10 Spins","6 Слотіків":"6 Slotiks","3 Підказки":"3 Hints","VIP Буст 7д":"VIP Boost 7d","Ultra Лут":"Ultra Loot","8 Слотіків":"8 Slotiks","15 Спінів":"15 Spins","10 Слотіків":"10 Slotiks","5 Прокрут":"5 Wheel spins","Значок \"Акула\"":"Shark badge","20 Спінів":"20 Spins","15 Слотіків":"15 Slotiks","Legend Лут":"Legend Loot","18 Слотіків":"18 Slotiks","25 Спінів":"25 Spins","20 Слотіків":"20 Slotiks","7 Прокрут":"7 Wheel spins","22 Слотіки":"22 Slotiks","5 Підказок":"5 Hints","Вогняний аватар":"Fire avatar","30 Спінів":"30 Spins","28 Слотіків":"28 Slotiks","5 Лут":"5 Loot boxes","30 Слотіків":"30 Slotiks","10 Прокрут":"10 Wheel spins","35 Слотіків":"35 Slotiks","40 Спінів":"40 Spins","40 Слотіків":"40 Slotiks","10 Підказок":"10 Hints","Значок \"Дракон\"":"Dragon badge","50 Спінів":"50 Spins","55 Слотіків":"55 Slotiks","10 Лут":"10 Loot boxes","60 Слотіків":"60 Slotiks","15 Прокрут":"15 Wheel spins","70 Слотіків":"70 Slotiks","75 Спінів":"75 Spins","80 Слотіків":"80 Slotiks","Рамка \"Supreme\"":"Supreme frame","Рамка «Срібло»":"Silver frame","Стримана срібна окантовка аватара":"A restrained silver edge for your avatar","Рамка «Золото»":"Gold frame","Золота окантовка аватара":"A gold edge for your avatar","Рамка «Жар»":"Ember frame","Тепле світіння, що повільно пульсує":"A warm glow that pulses slowly","Рамка «Платина»":"Platinum frame","Холодний платиновий відблиск":"A cool platinum gleam","Рамка «Обсидіан»":"Obsidian frame","Темне скло з фіолетовим переливом":"Dark glass with a violet shimmer","Нік «Багряний»":"Crimson nickname","Глибокий червоний колір ніку в чатах і профілі":"A deep red nickname in chats and on your profile","Нік «Золотий»":"Golden nickname","Золотий колір ніку в чатах і профілі":"A golden nickname in chats and on your profile","Нік «Перелив»":"Shifting nickname","Повільний градієнт кольору ніку":"A slow colour gradient for your nickname","Табличка «Неон»":"Neon plate","Нік у світній рамці":"Your nickname in a glowing frame","Табличка «Supreme»":"Supreme plate","Найвища відзнака: нік у золотій плашці":"The highest distinction: your nickname on a gold plate","Значок «Акула»":"Shark badge","Для тих, хто полює на великі множники":"For those who hunt big multipliers","Значок «Корона»":"Crown badge","Корона біля ніку":"A crown next to your nickname","Значок «Хайролер»":"High Roller badge","Для великих ставок":"For big bets","Значок «Дракон»":"Dragon badge","Рідкісний значок":"A rare badge","Значок «Сніжинка»":"Snowflake badge","Сніжинка біля ніку":"A snowflake next to your nickname","Значок «Сніговик»":"Snowman badge","Сніговик біля ніку":"A snowman next to your nickname","Рамка «Іній»":"Frost frame","Крижана окантовка аватара":"An icy edge for your avatar","Нік «Крижаний»":"Icy nickname","Холодний блакитний нік":"A cool blue nickname","Табличка «Зимова ніч»":"Winter Night plate","Нік на темній плашці зі снігом":"Your nickname on a dark plate with snow","Нік «Північне сяйво»":"Northern Lights nickname","Зелено-фіолетовий перелив ніку":"A green-violet shimmer for your nickname","Рамка «Північне сяйво»":"Northern Lights frame","Сяйво навколо аватара, що повільно міняє колір":"A glow around your avatar that slowly changes colour","Значок «Подарунок»":"Gift badge","З календаря ярмарку":"From the fair’s calendar","Нік «Хвоя»":"Pine nickname","З календаря ярмарку: темно-зелений нік":"From the fair’s calendar: a dark green nickname","Рамка «Різдвяна зірка»":"Christmas Star frame","З останнього дня календаря":"From the last day of the calendar","Значок «Ялинка»":"Tree badge","Для тих, хто прикрашав спільну ялинку":"For those who decorated the shared tree","Рамка «Гірлянда»":"Garland frame","За останній етап спільної ялинки":"For the last stage of the shared tree","Значок «Новий рік 2027»":"New Year 2027 badge","Для тих, хто був у грі 1 січня":"For everyone who played on 1 January","Прогрес VIP ×2 · 3 дні":"VIP progress ×2 · 3 days","Кожна ставка йде у VIP-рівень подвійно":"Every bet counts double towards your VIP level","Прогрес VIP ×2 · 7 днів":"VIP progress ×2 · 7 days","Кешбек ×2 · 3 дні":"Cashback ×2 · 3 days","Подвійний кешбек і подвійні ліміти кешбеку":"Double cashback and double cashback limits","Кешбек ×3 · 7 днів":"Cashback ×3 · 7 days","Потрійний кешбек і потрійні ліміти кешбеку":"Triple cashback and triple cashback limits","Щоденний бонус ×2 · 7 днів":"Daily bonus ×2 · 7 days","Щоденний бонус удвічі більший":"The daily bonus is twice as big","Щоденний бонус ×3 · 7 днів":"Daily bonus ×3 · 7 days","Щоденний бонус утричі більший":"The daily bonus is three times as big","Досвід Battle Pass ×2 · 3 дні":"Battle Pass XP ×2 · 3 days","Подвійний досвід за ставки":"Double XP for bets","VIP +1 рівень · 7 днів":"VIP +1 level · 7 days","Бонуси й кешбек як на наступному VIP-рівні":"Bonuses and cashback as on the next VIP level","Місячний пропуск · 30 днів":"Monthly pass · 30 days","VIP-прогрес, кешбек, щоденний бонус і досвід — усе ×2":"VIP progress, cashback, daily bonus and XP — everything ×2","10 фріспінів по 100 000 ₴":"10 free spins of ₴100,000","Слоти «777»: спін на 100 000 ₴ без списання ставки":"“777” slots: a ₴100,000 spin without paying the bet","50 фріспінів по 100 000 ₴":"50 free spins of ₴100,000","10 прокруток Колеса по 100 000 ₴":"10 Wheel spins of ₴100,000","Колесо фортуни без списання ставки":"Wheel of Fortune without paying the bet","3 підказки в Мінах":"3 hints in Mines","Підсвічує одну безпечну клітинку в поточному раунді":"Highlights one safe tile in the current round","3 страховки Крашу":"3 Crash covers","Якщо застрахований раунд вибухне до ×1.20 — ставка повертається":"If an insured round crashes before ×1.20, you get your bet back","Скриня «Бронза»":"Bronze chest","Виграш до ×10 від ціни скрині (1 млн ₴)":"Wins up to ×10 of the chest’s price (₴1M)","Скриня «Срібло»":"Silver chest","Виграш до ×12 від ціни скрині (3 млн ₴)":"Wins up to ×12 of the chest’s price (₴3M)","Скриня «Золото»":"Gold chest","Виграш до ×15 від ціни скрині (8 млн ₴)":"Wins up to ×15 of the chest’s price (₴8M)","Скриня Battle Pass":"Battle Pass chest","Поганий запит":"Bad request","Кулька":"Bauble","Гірлянда":"Garland","Зірка":"Star","Перші кульки":"First baubles","Гірлянда засвітилась":"The garland lights up","Подарунки під ялинкою":"Gifts under the tree","Зірка на верхівці":"A star on top","Ялинка сяє":"The tree is shining","Щоденний бонус":"Daily bonus","Реферальний дохід":"Referral income","0 (безкоштовна прокрутка)":"0 (free spin)","Кешбек нараховано":"Cashback added","Дурень PvP":"Durak PvP","Відео Покер":"Video Poker","нічия":"draw","Шахи PvP":"Chess PvP","Бонус повернення":"Welcome-back bonus","Ми скучили":"We missed you","Нагорода новачка":"Newcomer’s reward","Тобі видано права адміністратора. Доступні розділи видно в адмін-панелі":"You’ve been given administrator rights. The sections you can use are in the admin panel","Права адміністратора знято":"Administrator rights removed","Розіграш завершено без учасників":"The giveaway ended with no participants","Ручне нарахування":"Manual adjustment","Дякуємо за підтримку SlotOK! У вашому профілі з'явився значок «Підтримав проєкт». Донат не змінює ігровий баланс":"Thank you for supporting SlotOK! Your profile now has a “Supported the project” badge. The donation does not change your game balance","Чат очищено автоматично":"The chat was cleared automatically","Тобі видано роль підтримки: в адмін-панелі з’явилась вкладка «Звернення»":"You’ve been given the support role: a “Tickets” tab has appeared in the admin panel"},
+const I18N_RT = { d: {"Сесія застаріла — увійди ще раз":"Your session has expired — sign in again","Сайт тимчасово на технічному обслуговуванні. Спробуй пізніше":"The site is under maintenance. Try again later","Введіть нікнейм і пароль":"Enter your nickname and password","Забагато спроб входу. Зачекай 10 хвилин":"Too many sign-in attempts. Wait 10 minutes","Цей акаунт входить через Telegram або Google — пароля в нього ще немає":"This account signs in with Telegram or Google — it has no password yet","Невірний пароль":"Wrong password","Нікнейм: 3–20 символів, лише літери, цифри, \"_\" та \"-\"":"Nickname: 3–20 characters, only letters, digits, “_” and “-”","Пароль мінімум 6 символів":"Password must be at least 6 characters","Оберіть або напишіть контрольне питання":"Choose or write a security question","Вкажи справжню дату народження":"Enter your real date of birth","Потрібно прийняти Умови користування та Політику конфіденційності":"You need to accept the Terms of Use and the Privacy Policy","До 18 років потрібен дозвіл батьків або опікунів":"Under 18 you need your parents’ or guardians’ permission","Невірний email":"Wrong email","Забагато реєстрацій з цієї мережі. Спробуй пізніше":"Too many sign-ups from this network. Try again later","Цей нікнейм зарезервовано за власником сайту":"This nickname is reserved for the site owner","Новачок 🌱":"Newcomer 🌱","За цим акаунтом уже грає інший нік":"Another nickname already plays with this account","Введіть відповідь":"Enter the answer","Забагато спроб. Зачекай 10 хвилин":"Too many attempts. Wait 10 minutes","Для цього акаунту немає контрольного питання":"This account has no security question","Невірна відповідь":"Wrong answer","Введіть поточний пароль":"Enter your current password","Мінімум 6 символів":"At least 6 characters","Поточний пароль невірний":"The current password is wrong","Цей спосіб входу ще не налаштовано":"This way of signing in isn’t set up yet","Підтвердження входу застаріло — відкрий гру ще раз":"The sign-in confirmation has expired — open the game again","Не вдалося підтвердити вхід. Спробуй ще раз":"Couldn’t confirm the sign-in. Try again","Спершу задай пароль — інакше в акаунт буде не зайти":"Set a password first, or you won’t be able to get into the account","Пароль уже є — введи поточний, щоб його змінити":"There is a password already — enter the current one to change it","Спершу задай пароль: Налаштування → Змінити пароль":"Set a password first: Settings → Change password","Введіть нікнейм":"Enter a nickname","Забагато перевірок. Зачекай кілька хвилин":"Too many checks. Wait a few minutes","Гравця не знайдено":"Player not found","Заявку вже подано. Спробуй пізніше":"You’ve already submitted a request. Try again later","Лише для адміністратора":"Administrators only","Невідома заявка":"Unknown request","Заявку вже оброблено":"The request has already been handled","Запит з чужого сайту відхилено":"A request from another site was rejected","Серверний вхід ще не налаштований":"Server sign-in isn’t set up yet","Невідома дія":"Unknown action","Помилка сервера. Спробуй ще раз":"Server error. Try again","База ще не налаштована":"The database is not set up yet","Сесія застаріла":"Your session has expired","Занадто багато запитів":"Too many requests","Помилка бази — спробуй ще раз":"Database error — try again","Спільні ігри ще не налаштовані":"Shared games aren’t set up yet","Занадто швидко — зачекай секунду":"Too fast — wait a second","Ставка — від ₴10":"Bets start at ₴10","Невірний раунд":"Wrong round","Раунд ще не скінчився":"The round isn’t over yet","Помилка сервера — спробуй ще раз":"Server error — try again","Підтвердити":"Confirm","Відхилити":"Decline","Куплених фріспінів немає":"No purchased free spins","Безкоштовних прокруток немає":"No free wheel spins left","Куплених прокруток немає":"No purchased wheel spins left","Серверні ігри ще не налаштовані":"Server games aren’t set up yet","Сервер тимчасово недоступний":"The server is temporarily unavailable","Невідома гра або параметри":"Unknown game or parameters","Невірна сума ставки":"Wrong bet amount","Невірний запит":"Wrong request","Ця ставка вже обробляється":"This bet is already being processed","Акаунт заблоковано":"The account is blocked","Акаунт тимчасово призупинено — звернись у підтримку":"Account temporarily suspended — contact support","Діє само-виключення":"Self-exclusion is active","Безкоштовних спінів немає":"No free spins left","Бонус-раунд уже закінчився":"The bonus round is already over","Недостатньо коштів":"Not enough money","Помилка сервера. Перевір баланс і спробуй ще раз":"Server error. Check your balance and try again","Серверні нагороди ще не налаштовані":"Server rewards aren’t set up yet","Онлайн-кімнати ще не налаштовані":"Online rooms aren’t set up yet","Невірна кімната":"Wrong room","Невірні параметри гри":"Wrong game parameters","Раунд уже починається":"The round is already starting","Страховок Крашу немає":"No Crash covers left","Раунд уже завершено — почни новий":"The round is over — start a new one","Такий хід неможливий":"That move isn’t possible","Хід перетнувся з іншим — спробуй ще раз":"Your move collided with another one — try again","Раунд уже завершено":"The round is already over","Спершу зроби хоча б один хід":"Make at least one move first","Підказки є лише в Мінах":"Hints are only available in Mines","Спершу почни раунд":"Start a round first","Безпечних клітинок для підказки не лишилось":"No safe tiles left for a hint","Підказок немає — їх можна купити в магазині Слотіків":"No hints left — you can buy them in the Slotik shop","Невідома гра або дія":"Unknown game or action","Баланс":"Balance","Історія":"History","Поповнити":"Top up","Вивести":"Withdraw","Грати":"Play","Невірний код":"Wrong code","Скасовано":"Cancelled","ні":"no","так":"yes","Нараховано адміном":"Credited by an admin","Списано адміном":"Deducted by an admin","Історія порожня":"History is empty","Немає прав":"No permission","Дякуємо за підтримку SlotOK! У профілі зʼявився значок «Підтримав проєкт». Донат не змінює ігровий баланс":"Thank you for supporting SlotOK! Your profile now has the “Supported the project” badge. A donation does not change your game balance","Вашу заявку про донат не підтверджено. Зверніться до підтримки":"Your donation request was not confirmed. Please contact support","Введи пароль для підтвердження":"Enter your password to confirm","Пароль невірний":"The password is wrong","Назва клану — від 3 до 20 символів":"A clan name has 3 to 20 characters","Тег — 2–4 літери або цифри":"A tag has 2–4 letters or digits","Ти вже в клані":"You’re already in a clan","Такий тег уже зайнято":"This tag is already taken","У клані немає вільних місць":"The clan has no free places","Клан не знайдено":"Clan not found","У клану забагато заявок — спробуй пізніше":"The clan has too many requests — try later","Ти не в клані":"You’re not in a clan","Це може лише керівник клану":"Only the leader or an officer can do that","Цієї заявки вже немає":"This request no longer exists","Цей гравець уже в іншому клані":"This player is already in another clan","Так змінити роль не можна":"That role change isn’t possible","Ролі роздає лише лідер":"Only the leader assigns roles","Цього гравця вже немає в клані":"This player is no longer in the clan","Себе вигнати не можна":"You can’t remove yourself","Розпустити клан може лише лідер":"Only the leader can disband the clan","Нагороди за битву зараз немає":"There’s no battle reward right now","Такої цілі немає":"No such goal","Ціль ще не виконано":"The goal isn’t complete yet","Цю нагороду вже забрано":"This reward has already been collected","Вкажи нік гравця":"Enter a player’s nickname","Не можна додати самого себе":"You can’t add yourself","Забагато запитів — спробуй пізніше":"Too many requests — try again later","Цьому гравцю не можна надіслати запит":"You can’t send this player a request","Ти заблокував цього гравця — спершу розблокуй":"You blocked this player — unblock them first","Ви вже друзі":"You’re already friends","У цього гравця повний список друзів":"This player’s friends list is full","У цього гравця забагато запитів — спробуй пізніше":"This player has too many requests — try again later","Невірний нік":"Wrong nickname","Запиту немає":"No such request","Недоступно":"Unavailable","Запрошувати можна лише друзів":"You can only invite friends","Цьому гравцю не можна надіслати запрошення":"You can’t send this player an invitation","Кімнату не знайдено":"Room not found","Ти не в цій кімнаті":"You’re not in this room","Гра вже почалась":"The game has already started","Місць немає":"No seats left","Друг уже за столом":"Your friend is already at the table","Забагато запрошень — зачекай хвилину":"Too many invitations — wait a minute","У друга забагато запрошень":"Your friend has too many invitations","Нагороди за завершені сезони зараз немає":"There’s no reward for past seasons right now","Невідоме колесо":"Unknown wheel","Невірна ставка":"Wrong bet","Ставки закрито — колесо от-от закрутиться":"Bets are closed — the wheel is about to spin","Раунд уже летить — ставка на наступний":"The round is already flying — bet on the next one","Ставку в цьому раунді вже зроблено":"You’ve already bet in this round","Раунд не летить":"The round isn’t flying","Не встиг — вже впало":"Too late — it has already crashed","Ставки немає або вже забрано":"No bet, or it’s already been taken","Невідома місія":"Unknown mission","Нагороду вже забрано":"Reward already collected","Місію ще не виконано":"The mission isn’t completed yet","Нагороди серії зараз немає — виконай усі три місії":"There’s no streak reward right now — complete all three missions","Система":"System","Ця гра доступна з 18 років":"This game is available from the age of 18","Щоденний бонус уже забрано":"Daily bonus already collected","Ще не час! Зачекай годину":"Not yet! Wait an hour","Немає накопиченого кешбеку":"No cashback collected yet","Вже крутили сьогодні":"Already spun today","Бонус повернення зараз недоступний":"The welcome-back bonus isn’t available right now","Бонус повернення вже забрано":"Welcome-back bonus already collected","Невідома нагорода":"Unknown reward","Потрібен VIP Battle Pass":"You need the VIP Battle Pass","Рівень ще не досягнуто":"You haven’t reached this level yet","Вже отримано":"Already collected","Поки немає бонусних скринь":"No bonus chests yet","VIP Battle Pass уже активний":"VIP Battle Pass is already active","Невідома гра":"Unknown game","Невірні параметри кімнати":"Wrong room settings","У тебе вже 3 відкриті кімнати — заверши їх":"You already have 3 open rooms — finish them first","Ти вже в кімнаті":"You’re already in the room","Ця гра без швидкого входу":"This game has no quick join","Почати може лише господар столу":"Only the table’s host can start","Потрібно більше гравців":"More players are needed","Гра не йде":"The game isn’t running","Невідомий пакет":"Unknown pack","Такого товару немає":"There’s no such item","Вже придбано":"Already purchased","Невідома скриня":"Unknown chest","Таких скринь немає":"You have no such chests","Ярмарок зараз зачинено":"The fair is closed right now","Такого дня немає":"There’s no such day","Цей подарунок ще рано відкривати":"It’s too early to open this gift","Цей подарунок уже відкрито":"This gift is already open","Такого товару в крамниці немає":"There’s no such item in the shop","Це вже твоє":"You already have it","Не вистачає сніжинок":"Not enough snowflakes","Такої прикраси немає":"There’s no such decoration","Такого етапу немає":"There’s no such stage","Ялинку ще не прикрасили до цього етапу":"The tree hasn’t reached this stage yet","Подарунок уже забрано":"Gift already collected","Новорічний подарунок чекає 1 січня":"The New Year gift is waiting for 1 January","Новорічний подарунок уже твій":"You already have the New Year gift","Увесь флот суперника потоплено":"The opponent’s whole fleet is sunk","Суперник тричі пропустив хід":"The opponent missed three turns","Суперник вийшов":"The opponent left","Усі вийшли — ставки повернено":"Everyone left — bets returned","Орел":"Heads","Решка":"Tails","Останні вийшли разом — нічия":"The last ones went out together — a draw","Дурень визначився":"We have a durak","Перший скинув усі карти":"First to get rid of all cards","Чотири в ряд":"Four in a Row","Поле заповнено":"The grid is full","Старша карта":"High card","Пара":"Pair","Дві пари":"Two pair","Сет":"Three of a kind","Стрит":"Straight","Флеш":"Flush","Фул-хаус":"Full house","Каре":"Four of a kind","Стрит-флеш":"Straight flush","Усі фішки в одного":"One player has all the chips","Усі чотири фішки вдома":"All four pieces are home","Суперник підірвався на міні":"The opponent hit a mine","Поле розміновано першим":"First to clear the field","Час вийшов — перемагає той, хто відкрив більше":"Time’s up — whoever opened more wins","Яка столиця України":"What is the capital of Ukraine","Київ":"Kyiv","Харків":"Kharkiv","Львів":"Lviv","Одеса":"Odesa","Яка найдовша річка України":"The longest river in Ukraine","Дніпро":"Dnipro","Дністер":"Dniester","Південний Буг":"Southern Bug","Десна":"Desna","Хто автор «Кобзаря»":"Who is the author of “Kobzar”","Тарас Шевченко":"Taras Shevchenko","Іван Франко":"Ivan Franko","Леся Українка":"Lesya Ukrainka","Пантелеймон Куліш":"Panteleimon Kulish","Хто написав «Лісову пісню»":"Who wrote “The Forest Song”","Ольга Кобилянська":"Olha Kobylianska","Марко Вовчок":"Marko Vovchok","Ліна Костенко":"Lina Kostenko","Хто автор поеми «Енеїда» українською":"Who wrote the poem “Eneida” in Ukrainian","Іван Котляревський":"Ivan Kotliarevsky","Григорій Сковорода":"Hryhorii Skovoroda","Іван Нечуй-Левицький":"Ivan Nechui-Levytsky","Яке море омиває південь України разом з Чорним":"Which sea lies south of Ukraine along with the Black Sea","Азовське":"Sea of Azov","Каспійське":"Caspian Sea","Балтійське":"Baltic Sea","Середземне":"Mediterranean Sea","Найвища гора України":"The highest mountain in Ukraine","Говерла":"Hoverla","Петрос":"Petros","Піп Іван":"Pip Ivan","Бребенескул":"Brebeneskul","Скільки областей в Україні (без АР Крим)":"How many oblasts are in Ukraine (without Crimea)","Яка валюта України":"What is the currency of Ukraine","Гривня":"Hryvnia","Карбованець":"Karbovanets","Злотий":"Zloty","Крона":"Krone","Хімічна формула води":"Chemical formula of water","Яка планета найбільша в Сонячній системі":"Which planet is the biggest in the Solar System","Юпітер":"Jupiter","Сатурн":"Saturn","Нептун":"Neptune","Земля":"Earth","Яка планета найближча до Сонця":"Which planet is closest to the Sun","Меркурій":"Mercury","Венера":"Venus","Марс":"Mars","Яку планету називають «червоною»":"Which planet is called “red”","Скільки планет у Сонячній системі":"How many planets are in the Solar System","Скільки хвилин у годині":"How many minutes are in an hour","Скільки днів у високосному році":"How many days are in a leap year","Скільки сторін у шестикутника":"How many sides does a hexagon have","Скільки буде 7 × 8":"What is 7 × 8","Скільки буде 2 у десятому степені":"What is 2 to the tenth power","Квадратний корінь із 144":"The square root of 144","Скільки градусів у прямому куті":"How many degrees are in a right angle","Сума кутів трикутника":"The sum of a triangle’s angles","Число π приблизно дорівнює":"The number π is approximately","При якій температурі кипить вода на рівні моря":"At what temperature does water boil at sea level","При якій температурі замерзає вода":"At what temperature does water freeze","Який газ рослини поглинають для фотосинтезу":"Which gas do plants absorb for photosynthesis","Вуглекислий газ":"Carbon dioxide","Кисень":"Oxygen","Азот":"Nitrogen","Гелій":"Helium","Який газ найбільше в повітрі Землі":"Which gas is most common in Earth’s air","Аргон":"Argon","Найбільший орган людини":"The largest human organ","Шкіра":"Skin","Печінка":"Liver","Мозок":"Brain","Легені":"Lungs","Скільки камер у серці людини":"How many chambers does the human heart have","Скільки зубів у дорослої людини (з зубами мудрості)":"How many teeth does an adult have (with wisdom teeth)","Яка тварина — найбільший ссавець":"Which animal is the largest mammal","Синій кит":"Blue whale","Слон":"Bishop","Жираф":"Giraffe","Кашалот":"Sperm whale","Найшвидша наземна тварина":"The fastest land animal","Гепард":"Cheetah","Лев":"Lion","Антилопа":"Antelope","Кінь":"Knight","Скільки ніг у павука":"How many legs does a spider have","Скільки ніг у комахи":"How many legs does an insect have","Хто з цих тварин — не ссавець":"Which of these animals is not a mammal","Пінгвін":"Penguin","Дельфін":"Dolphin","Кажан":"Bat","Кит":"Whale","Найбільший океан Землі":"The largest ocean on Earth","Тихий":"Pacific","Атлантичний":"Atlantic","Індійський":"Indian","Північний Льодовитий":"Arctic","Найбільший материк":"The largest continent","Євразія":"Eurasia","Африка":"Africa","Північна Америка":"North America","Антарктида":"Antarctica","Найвища гора світу":"The highest mountain in the world","Еверест":"Everest","К2":"K2","Кіліманджаро":"Kilimanjaro","Монблан":"Mont Blanc","Найбільша за площею країна світу":"The largest country in the world by area","Росія":"Russia","Канада":"Canada","Китай":"China","США":"USA","Столиця Австралії":"The capital of Australia","Канберра":"Canberra","Сідней":"Sydney","Мельбурн":"Melbourne","Перт":"Perth","Столиця Канади":"The capital of Canada","Оттава":"Ottawa","Торонто":"Toronto","Монреаль":"Montreal","Ванкувер":"Vancouver","Столиця Японії":"The capital of Japan","Токіо":"Tokyo","Кіото":"Kyoto","Осака":"Osaka","Сеул":"Seoul","Столиця Польщі":"The capital of Poland","Варшава":"Warsaw","Краків":"Kraków","Гданськ":"Gdańsk","Вроцлав":"Wrocław","Столиця Італії":"The capital of Italy","Рим":"Rome","Мілан":"Milan","Венеція":"Venice","Неаполь":"Naples","Столиця Іспанії":"The capital of Spain","Мадрид":"Madrid","Барселона":"Barcelona","Севілья":"Seville","Валенсія":"Valencia","Столиця Туреччини":"The capital of Turkey","Анкара":"Ankara","Стамбул":"Istanbul","Ізмір":"Izmir","Анталія":"Antalya","На якому материку Єгипет":"On which continent is Egypt","Азія":"Asia","Європа":"Europe","Австралія":"Australia","Через яке місто тече Сена":"Through which city does the Seine flow","Париж":"Paris","Лондон":"London","Берлін":"Berlin","Відень":"Vienna","Який океан між Європою та Америкою":"Which ocean is between Europe and America","Скільки кольорів у веселці (за традицією)":"How many colours are in a rainbow (by tradition)","Змішування синього й жовтого дає":"Mixing blue and yellow gives","Зелений":"Green","Фіолетовий":"Purple","Помаранчевий":"Orange","Коричневий":"Brown","Хто намалював «Мону Лізу»":"Who painted the “Mona Lisa”","Леонардо да Вінчі":"Leonardo da Vinci","Мікеланджело":"Michelangelo","Рафаель":"Raphael","Ван Гог":"Van Gogh","Хто автор «Ромео і Джульєтти»":"Who wrote “Romeo and Juliet”","Вільям Шекспір":"William Shakespeare","Чарльз Діккенс":"Charles Dickens","Віктор Гюго":"Victor Hugo","Джейн Остін":"Jane Austen","Скільки клавіш у класичному фортепіано":"How many keys does a standard piano have","Скільки нот у музичній октаві (без дієзів)":"How many notes are in a musical octave (without sharps)","Скільки гравців однієї команди на полі у футболі":"How many players of one team are on the pitch in football","Скільки гравців однієї команди на майданчику в баскетболі":"How many players of one team are on the court in basketball","Скільки кілець на олімпійському прапорі":"How many rings are on the Olympic flag","У якому виді спорту б'ють по шайбі":"In which sport do you hit a puck","Хокей":"Ice hockey","Гольф":"Golf","Регбі":"Rugby","Крикет":"Cricket","Скільки клітинок на шахівниці":"How many squares are on a chessboard","Яка фігура в шахах ходить буквою «Г»":"Which chess piece moves in an L shape","Тура":"Rook","Ферзь":"Queen","Скільки карт у стандартній колоді без джокерів":"How many cards are in a standard deck without jokers","Скільки граней у кубика для гри":"How many faces does a die have","Сума протилежних граней звичайного кубика":"The sum of opposite faces of an ordinary die","Хто запропонував теорію відносності":"Who proposed the theory of relativity","Альберт Ейнштейн":"Albert Einstein","Ісаак Ньютон":"Isaac Newton","Нікола Тесла":"Nikola Tesla","Галілео Галілей":"Galileo Galilei","Хто сформулював закон всесвітнього тяжіння":"Who formulated the law of universal gravitation","Архімед":"Archimedes","Коперник":"Copernicus","Одиниця сили струму":"The unit of electric current","Ампер":"Ampere","Вольт":"Volt","Ом":"Ohm","Ват":"Watt","Одиниця напруги":"The unit of voltage","Ньютон":"Newton","Джоуль":"Joule","Скільки байтів в одному кілобайті (двійковому)":"How many bytes are in one kilobyte (binary)","Що означає «www» в адресі сайту":"What does “www” mean in a site address","Яка мова розмітки веб-сторінок":"What is the markup language of web pages","Хто заснував Microsoft разом із Полом Алленом":"Who founded Microsoft together with Paul Allen","Білл Гейтс":"Bill Gates","Стів Джобс":"Steve Jobs","Ілон Маск":"Elon Musk","Марк Цукерберг":"Mark Zuckerberg","Скільки годин у добі":"How many hours are in a day","Скільки тижнів у році (повних)":"How many weeks are in a year (full ones)","Який місяць у році найкоротший":"Which month of the year is the shortest","Лютий":"February","Квітень":"April","Червень":"June","Листопад":"November","Скільки місяців мають 31 день":"How many months have 31 days","Скільки нулів у мільйоні":"How many zeros are in a million","Яке число римське «X»":"Which number is the Roman “X”","Яке число римське «L»":"Which number is the Roman “L”","Метал, рідкий за кімнатної температури":"A metal that is liquid at room temperature","Ртуть":"Mercury (metal)","Свинець":"Lead","Олово":"Tin","Алюміній":"Aluminium","Хімічний символ золота":"The chemical symbol for gold","Хімічний символ заліза":"The chemical symbol for iron","Найтвердіший природний матеріал":"The hardest natural material","Алмаз":"Diamond","Граніт":"Granite","Кварц":"Quartz","Сталь":"Steel","Хто першим полетів у космос":"Who was the first to fly into space","Юрій Гагарін":"Yuri Gagarin","Ніл Армстронг":"Neil Armstrong","Леонід Каденюк":"Leonid Kadeniuk","Валентина Терешкова":"Valentina Tereshkova","Перший космонавт незалежної України":"The first astronaut of independent Ukraine","Павло Попович":"Pavlo Popovych","Сергій Корольов":"Serhii Korolov","Хто першим ступив на Місяць":"Who was the first to step on the Moon","Базз Олдрін":"Buzz Aldrin","Майкл Коллінз":"Michael Collins","Яка пустеля найбільша гаряча":"Which hot desert is the largest","Сахара":"Sahara","Гобі":"Gobi","Калахарі":"Kalahari","Атакама":"Atacama","Яке озеро найглибше у світі":"Which lake is the deepest in the world","Байкал":"Baikal","Танганьїка":"Tanganyika","Вікторія":"Victoria","Онтаріо":"Ontario","Яка тварина символ Австралії і носить дитинча в сумці":"Which animal is a symbol of Australia and carries its young in a pouch","Кенгуру":"Kangaroo","Коала":"Koala","Опосум":"Opossum","Вомбат":"Wombat","Як називається дитинча коня":"What is a baby horse called","Лоша":"Foal","Теля":"Calf","Ягня":"Lamb","Цуценя":"Puppy","Хто з птахів не літає":"Which bird can’t fly","Страус":"Ostrich","Ластівка":"Swallow","Чапля":"Heron","Скільки років у столітті":"How many years are in a century","Скільки секунд у хвилині":"How many seconds are in a minute","Ніхто не набрав очок — ставки повернено":"Nobody scored — bets returned","Час на хід вийшов":"Time for the move ran out","Раундів у будь-яких іграх":"Rounds in any games","Партій з людьми":"Matches with people","Перемог у партіях":"Matches won","Виконаних місій дня":"Daily missions completed","Карти":"Cards","Настільні":"Board","Вечірка":"Party","Множник":"Multiplier","Слоти й колеса":"Slots & wheels","Удача":"Luck","Дурень онлайн":"Durak online","2–4 гравці":"2–4 players","Морський бій":"Battleship","Бот · онлайн 1×1":"Bot · online 1v1","Сніжки":"Snowballs","2–6 гравців":"2–6 players","Покер Hold'em":"Hold’em poker","Вікторина-баттл":"Quiz battle","До 40 гравців":"Up to 40 players","Вісімка":"Crazy Eights","Лудо":"Ludo","Дуель 1 на 1":"1 on 1 duel","Сапер":"Minesweeper","Соло · дуель онлайн":"Solo · online duel","Шахи":"Chess","Бінго":"Bingo","До 30 гравців":"Up to 30 players","Королівська битва":"Battle royale","Краш наживо":"Live crash","Для всіх разом":"For everyone together","Колеса удачі":"Lucky wheels","5 коліс для всіх разом":"5 wheels for everyone together","Магнат":"Tycoon","Бот · 2–4 гравці":"Bot · 2–4 players","Камінь-ножиці":"Rock-paper-scissors","Дурень з ботом":"Durak vs bot","Проти комп’ютера":"Against the computer","Вікторина":"Quiz","10 питань":"10 questions","Кулька й кошики":"Ball and buckets","Слот 5×3":"5×3 Slot","10 ліній":"10 lines","Три в ряд":"Match Three","Каскади":"Cascades","Колесо удачі 3D":"3D Wheel of Fortune","30 секторів":"30 segments","Кубики 3D":"3D Dice","Два кубики":"Two dice","Проти дилера":"Against the dealer","Встигни забрати":"Cash out in time","Обійди міни":"Avoid the mines","Три барабани":"Three reels","Поверх за поверхом":"Floor by floor","Колесо Фортуни":"Wheel of Fortune","Один спін":"One spin","Проти автомата":"Against the machine","Відеопокер":"Video poker","Бакара":"Baccarat","Гравець чи банкір":"Player or banker","Вище чи нижче":"Higher or lower","Чия карта старша":"Whose card is higher","Більше чи менше":"Over or under","Три кубики":"Three dice","Подвій або втрать":"Double or nothing","Вгадай множник":"Guess the multiplier","Обери скриню":"Pick a chest","Обери коня":"Pick a horse","Вгадай колір":"Guess the colour","Рулетка Ризику":"Risk Roulette","Скільки витримаєш":"How long can you last","Вгадай числа":"Guess the numbers","Скретч":"Scratch card","Три однакові":"Three of a kind","Лотерея":"Lottery","Спільний розіграш":"Shared draw","Дурень":"Durak","Сапер (дуель)":"Minesweeper (duel)","Бронза":"Bronze","Срібло":"Silver","Золото":"Gold","Платина":"Platinum","Діамант":"Diamond","Легенда":"Legend","Зіграй 5 раундів у серверних іграх":"Play 5 rounds in server games","Зіграй 12 раундів у серверних іграх":"Play 12 rounds in server games","Зіграй 25 раундів у серверних іграх":"Play 25 rounds in server games","Зроби ставок на ₴2 000":"Place bets worth ₴2,000","Зроби ставок на ₴10 000":"Place bets worth ₴10,000","Зроби ставок на ₴50 000":"Place bets worth ₴50,000","Виграй 2 рази":"Win 2 times","Виграй 5 разів":"Win 5 times","Виграй 10 разів":"Win 10 times","Зіграй у 3 різні ігри":"Play 3 different games","Зіграй у 5 різних ігор":"Play 5 different games","Зіграй партію в онлайн-кімнаті":"Play a match in an online room","Дійди до множника ×2 у Crash або Limbo":"Reach a ×2 multiplier in Crash or Limbo","Дійди до множника ×5 у Crash або Limbo":"Reach a ×5 multiplier in Crash or Limbo","Перший захід":"First Run","Крижаний банк":"Ice Bank","Весняний ап":"Spring Up","Квітневий блеф":"April Bluff","Травневий олл-ін":"May All-In","Літній заплив":"Summer Swim","Спека":"Heatwave","Золотий берег":"Golden Coast","Осінній рейз":"Autumn Raise","Хелловін":"Halloween","Нічна зміна":"Night Shift","Зимове свято":"Winter Holiday","Новий заїзд":"New Run","Крижаний джекпот":"Ice Jackpot","Космічний рейс":"Space Flight","Корона":"Crown","Квітучий джекпот":"Blooming Jackpot","Піратська гавань":"Pirate Harbour","Сафарі":"Safari","Неонове місто":"Neon City","Дикий Захід":"Wild West","Шлях самурая":"Way of the Samurai","Відьмин котел":"Witch’s Cauldron","Кіберпанк":"Cyberpunk","Снігова казка":"Snow Tale","Рік дракона":"Year of the Dragon","Валентинка":"Valentine","Глибокий океан":"Deep Ocean","Скарби фараона":"Pharaoh’s Treasure","Орбітальна станція":"Orbital Station","Тропічний коктейль":"Tropical Cocktail","Олімп":"Olympus","Казкове королівство":"Fairy-Tale Kingdom","Сага вікінгів":"Viking Saga","Ніч привидів":"Ghost Night","Золота лихоманка":"Gold Rush","Північне сяйво":"Northern Lights","Ніч у Монако":"A Night in Monaco","Джунглі":"Jungle","Арена чемпіонів":"Champions’ Arena","1 Слотік":"1 Slotik","2 Спіни":"2 Spins","2 Слотіки":"2 Slotiks","1 Прокрутка":"1 Wheel spin","Краш страх":"Crash cover","5 Спінів":"5 Spins","3 Слотіки":"3 Slotiks","Лут-бокс":"Loot box","4 Слотіки":"4 Slotiks","VIP Буст 3д":"VIP Boost 3d","3 Прокрутки":"3 Wheel spins","5 Слотіків":"5 Slotiks","10 Спінів":"10 Spins","6 Слотіків":"6 Slotiks","3 Підказки":"3 Hints","VIP Буст 7д":"VIP Boost 7d","Ultra Лут":"Ultra Loot","8 Слотіків":"8 Slotiks","15 Спінів":"15 Spins","10 Слотіків":"10 Slotiks","5 Прокрут":"5 Wheel spins","Значок \"Акула\"":"Shark badge","20 Спінів":"20 Spins","15 Слотіків":"15 Slotiks","Legend Лут":"Legend Loot","18 Слотіків":"18 Slotiks","25 Спінів":"25 Spins","20 Слотіків":"20 Slotiks","7 Прокрут":"7 Wheel spins","22 Слотіки":"22 Slotiks","5 Підказок":"5 Hints","Вогняний аватар":"Fire avatar","30 Спінів":"30 Spins","28 Слотіків":"28 Slotiks","5 Лут":"5 Loot boxes","30 Слотіків":"30 Slotiks","10 Прокрут":"10 Wheel spins","35 Слотіків":"35 Slotiks","40 Спінів":"40 Spins","40 Слотіків":"40 Slotiks","10 Підказок":"10 Hints","Значок \"Дракон\"":"Dragon badge","50 Спінів":"50 Spins","55 Слотіків":"55 Slotiks","10 Лут":"10 Loot boxes","60 Слотіків":"60 Slotiks","15 Прокрут":"15 Wheel spins","70 Слотіків":"70 Slotiks","75 Спінів":"75 Spins","80 Слотіків":"80 Slotiks","Рамка \"Supreme\"":"Supreme frame","Рамка «Срібло»":"Silver frame","Стримана срібна окантовка аватара":"A restrained silver edge for your avatar","Рамка «Золото»":"Gold frame","Золота окантовка аватара":"A gold edge for your avatar","Рамка «Жар»":"Ember frame","Тепле світіння, що повільно пульсує":"A warm glow that pulses slowly","Рамка «Платина»":"Platinum frame","Холодний платиновий відблиск":"A cool platinum gleam","Рамка «Обсидіан»":"Obsidian frame","Темне скло з фіолетовим переливом":"Dark glass with a violet shimmer","Нік «Багряний»":"Crimson nickname","Глибокий червоний колір ніку в чатах і профілі":"A deep red nickname in chats and on your profile","Нік «Золотий»":"Golden nickname","Золотий колір ніку в чатах і профілі":"A golden nickname in chats and on your profile","Нік «Перелив»":"Shifting nickname","Повільний градієнт кольору ніку":"A slow colour gradient for your nickname","Табличка «Неон»":"Neon plate","Нік у світній рамці":"Your nickname in a glowing frame","Табличка «Supreme»":"Supreme plate","Найвища відзнака: нік у золотій плашці":"The highest distinction: your nickname on a gold plate","Значок «Акула»":"Shark badge","Для тих, хто полює на великі множники":"For those who hunt big multipliers","Значок «Корона»":"Crown badge","Корона біля ніку":"A crown next to your nickname","Значок «Хайролер»":"High Roller badge","Для великих ставок":"For big bets","Значок «Дракон»":"Dragon badge","Рідкісний значок":"A rare badge","Значок «Сніжинка»":"Snowflake badge","Сніжинка біля ніку":"A snowflake next to your nickname","Значок «Сніговик»":"Snowman badge","Сніговик біля ніку":"A snowman next to your nickname","Рамка «Іній»":"Frost frame","Крижана окантовка аватара":"An icy edge for your avatar","Нік «Крижаний»":"Icy nickname","Холодний блакитний нік":"A cool blue nickname","Табличка «Зимова ніч»":"Winter Night plate","Нік на темній плашці зі снігом":"Your nickname on a dark plate with snow","Нік «Північне сяйво»":"Northern Lights nickname","Зелено-фіолетовий перелив ніку":"A green-violet shimmer for your nickname","Рамка «Північне сяйво»":"Northern Lights frame","Сяйво навколо аватара, що повільно міняє колір":"A glow around your avatar that slowly changes colour","Значок «Подарунок»":"Gift badge","З календаря ярмарку":"From the fair’s calendar","Нік «Хвоя»":"Pine nickname","З календаря ярмарку: темно-зелений нік":"From the fair’s calendar: a dark green nickname","Рамка «Різдвяна зірка»":"Christmas Star frame","З останнього дня календаря":"From the last day of the calendar","Значок «Ялинка»":"Tree badge","Для тих, хто прикрашав спільну ялинку":"For those who decorated the shared tree","Рамка «Гірлянда»":"Garland frame","За останній етап спільної ялинки":"For the last stage of the shared tree","Значок «Новий рік 2027»":"New Year 2027 badge","Для тих, хто був у грі 1 січня":"For everyone who played on 1 January","Прогрес VIP ×2 · 3 дні":"VIP progress ×2 · 3 days","Кожна ставка йде у VIP-рівень подвійно":"Every bet counts double towards your VIP level","Прогрес VIP ×2 · 7 днів":"VIP progress ×2 · 7 days","Кешбек ×2 · 3 дні":"Cashback ×2 · 3 days","Подвійний кешбек і подвійні ліміти кешбеку":"Double cashback and double cashback limits","Кешбек ×3 · 7 днів":"Cashback ×3 · 7 days","Потрійний кешбек і потрійні ліміти кешбеку":"Triple cashback and triple cashback limits","Щоденний бонус ×2 · 7 днів":"Daily bonus ×2 · 7 days","Щоденний бонус удвічі більший":"The daily bonus is twice as big","Щоденний бонус ×3 · 7 днів":"Daily bonus ×3 · 7 days","Щоденний бонус утричі більший":"The daily bonus is three times as big","Досвід Battle Pass ×2 · 3 дні":"Battle Pass XP ×2 · 3 days","Подвійний досвід за ставки":"Double XP for bets","VIP +1 рівень · 7 днів":"VIP +1 level · 7 days","Бонуси й кешбек як на наступному VIP-рівні":"Bonuses and cashback as on the next VIP level","Місячний пропуск · 30 днів":"Monthly pass · 30 days","VIP-прогрес, кешбек, щоденний бонус і досвід — усе ×2":"VIP progress, cashback, daily bonus and XP — everything ×2","10 фріспінів по 100 000 ₴":"10 free spins of ₴100,000","Слоти «777»: спін на 100 000 ₴ без списання ставки":"“777” slots: a ₴100,000 spin without paying the bet","50 фріспінів по 100 000 ₴":"50 free spins of ₴100,000","10 прокруток Колеса по 100 000 ₴":"10 Wheel spins of ₴100,000","Колесо фортуни без списання ставки":"Wheel of Fortune without paying the bet","3 підказки в Мінах":"3 hints in Mines","Підсвічує одну безпечну клітинку в поточному раунді":"Highlights one safe tile in the current round","3 страховки Крашу":"3 Crash covers","Якщо застрахований раунд вибухне до ×1.20 — ставка повертається":"If an insured round crashes before ×1.20, you get your bet back","Скриня «Бронза»":"Bronze chest","Виграш до ×10 від ціни скрині (1 млн ₴)":"Wins up to ×10 of the chest’s price (₴1M)","Скриня «Срібло»":"Silver chest","Виграш до ×12 від ціни скрині (3 млн ₴)":"Wins up to ×12 of the chest’s price (₴3M)","Скриня «Золото»":"Gold chest","Виграш до ×15 від ціни скрині (8 млн ₴)":"Wins up to ×15 of the chest’s price (₴8M)","Скриня Battle Pass":"Battle Pass chest","Поганий запит":"Bad request","Кулька":"Bauble","Гірлянда":"Garland","Зірка":"Star","Перші кульки":"First baubles","Гірлянда засвітилась":"The garland lights up","Подарунки під ялинкою":"Gifts under the tree","Зірка на верхівці":"A star on top","Ялинка сяє":"The tree is shining","Щоденний бонус":"Daily bonus","Реферальний дохід":"Referral income","0 (безкоштовна прокрутка)":"0 (free spin)","Кешбек нараховано":"Cashback added","Дурень PvP":"Durak PvP","Відео Покер":"Video Poker","нічия":"draw","Шахи PvP":"Chess PvP","Бонус повернення":"Welcome-back bonus","Ми скучили":"We missed you","Нагорода новачка":"Newcomer’s reward","Тобі видано права адміністратора. Доступні розділи видно в адмін-панелі":"You’ve been given administrator rights. The sections you can use are in the admin panel","Права адміністратора знято":"Administrator rights removed","Розіграш завершено без учасників":"The giveaway ended with no participants","Ручне нарахування":"Manual adjustment","Дякуємо за підтримку SlotOK! У вашому профілі з'явився значок «Підтримав проєкт». Донат не змінює ігровий баланс":"Thank you for supporting SlotOK! Your profile now has a “Supported the project” badge. The donation does not change your game balance","Чат очищено автоматично":"The chat was cleared automatically","Тобі видано роль підтримки: в адмін-панелі з’явилась вкладка «Звернення»":"You’ve been given the support role: a “Tickets” tab has appeared in the admin panel"},
 p: [[/^Ваш пароль скинуто адміністратором\. Новий тимчасовий пароль: (.*?) Будь ласка, увійдіть і одразу змініть його в налаштуваннях$/,"An administrator has reset your password. Your new temporary password: {0} Please sign in and change it in settings right away"],
 [/^Вивід коштів недоступний: ігрова валюта віртуальна\. (.*?)₴ повернуто на баланс$/,"Withdrawals are not available: the game currency is virtual. ₴{0} returned to your balance"],
 [/^Подарунок — для тих, хто повісив на ялинку хоча б (.*?) сніжинок$/,"This gift is for those who hung at least {0} snowflakes on the tree"],
@@ -33,18 +33,20 @@ p: [[/^Ваш пароль скинуто адміністратором\. Но�
 [/^Лінія на (.*?)-й кулі, бінго на (.*?)-й$/,"A line on ball {0}, bingo on ball {1}"],
 [/^Останній живий після (.*?) раундів$/,"The last one alive after {0} rounds"],
 [/^Потрібно (.*?) Слотік\(ів\)\. У вас: (.*?)$/,"You need {0} Slotik(s). You have: {1}"],
+[/^Спершу набери (.*?) очок для клану$/,"Score {0} points for the clan first"],
 [/^Відповідь — мінімум (.*?) символи$/,"The answer must be at least {0} characters"],
 [/^Останній на ногах\. Раундів: (.*?)$/,"Last one standing. Rounds: {0}"],
+[/^Створення клану коштує (.*?) ₴$/,"Creating a clan costs {0} ₴"],
 [/^Куплено (.*?) Слотік\(ів\): -(.*?)₴$/,"Bought Slotiks: {0}, -{1}₴"],
 [/^Нікнейм "(.*?)" вже зайнятий$/,"The nickname “{0}” is already taken"],
 [/^Переможець набрав (.*?) очок$/,"The winner scored {0} points"],
 [/^Гравця "(.*?)" не знайдено$/,"Player “{0}” not found"],
 [/^Реєстрація! Бонус: \+(.*?)₴$/,"Sign-up! Bonus: +{0}₴"],
-[/^Створено клан (.*?): -500₴$/,"Created clan {0}: -500₴"],
 [/^Реферальний дохід: \+(.*?)$/,"Referral income: +{0}"],
 [/^VIP підвищено до (.*?) (.*?)$/,"VIP raised to {0} {1}"],
 [/^Акаунт заблоковано(.*?)$/,"The account is blocked{0}"],
 [/^У тебе вже (.*?) друзів$/,"You already have {0} friends"],
+[/^Внесок — від (.*?) ₴$/,"Contributions start at {0} ₴"],
 [/^Відео Покер: \+(.*?)₴$/,"Video Poker: +{0}₴"],
 [/^Відео Покер: -(.*?)₴$/,"Video Poker: -{0}₴"],
 [/^Краш наживо: \+₴(.*?)$/,"Live crash: +₴{0}"],
@@ -444,7 +446,6 @@ function startDataSync() {
             userData = data;
             migrateCardFreeze();
             retireLegacyExternalCard();
-            syncClanBankListener();
             if(userData.banned) { alert("YOUR ACCOUNT IS BLOCKED!" + (userData.banReason ? "\nReason: " + tr(userData.banReason) : "")); logout(); return; }
             // Само-виключення — раніше цей прапорець лише встановлювався і ніде
             // й ніколи не перевірявся, тож гравець міг зайти назад одразу ж.
@@ -510,6 +511,7 @@ function startDataSync() {
               window._initDone = true;
               setTimeout(initHomeTab, 100);
               setTimeout(openPendingPlayLink, 700);
+              setTimeout(clanOpenLink, 900);
               setTimeout(initBgMusicFromSettings, 1800);
               setTimeout(checkCardOnboarding, 3500);
               setTimeout(checkChangelogBadge, 1000);
@@ -1324,7 +1326,7 @@ async function spinSlots() {
       if(srv.r.freeSlots !== undefined) { userData.freeSlots = srv.r.freeSlots; setTimeout(updateFreeSlotsUI, 50); }
       if(srv.r.shopSpins !== undefined) { userData.shopSpins = srv.r.shopSpins; renderGameItems('slots'); }
       if(mode === 'free') notify('🎟️ 1 free spin used! Left: ' + (srv.r.freeSlots || 0), 'info');
-      if(mode === 'paid') { addWager(b); trackLbStat('wager', b); trackLbStat('games', 1); if(userData.clanId) trackClanWager(b); }
+      if(mode === 'paid') { addWager(b); trackLbStat('wager', b); trackLbStat('games', 1); }
     } else if(mode === 'free') {
       // Fix: update locally immediately so next spin reads correct value
       userData.freeSlots = freeSp - 1;
@@ -1335,7 +1337,6 @@ async function spinSlots() {
       db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-b));
       addWager(b);
       trackLbStat('wager', b); trackLbStat('games', 1);
-      if(userData.clanId) trackClanWager(b);
     }
     trackQuest('slotsPlayed', 1);
     trackQuest('totalGames', 1);
@@ -1527,7 +1528,6 @@ async function spinDiamondSlots() {
     if(srv.mode !== 'server') db.ref('users/'+currentUser+'/balance').set(SlotDB.inc(-b));
     addWager(b);
     trackLbStat('wager', b); trackLbStat('games', 1);
-    if(userData.clanId) trackClanWager(b);
     trackQuest('slotsPlayed', 1);
     trackQuest('totalGames', 1);
     trackQuest('weekWager', b);
@@ -5269,10 +5269,46 @@ function sendLobbyMsg() {
 // ════════════════════════════════════════════════
 
 // Перше оновлення — записане в Firebase при першому запуску
-const CURRENT_VERSION = '129';
+const CURRENT_VERSION = '130';
 const CHANGELOG_KEY   = 'slotok_seen_version';
 
 const BUILTIN_CHANGELOG = [
+  {
+    version: '130',
+    title: 'Update v130 — Clan wars',
+    date: Date.UTC(2026, 11, 24, 8),
+    dev: 'SlotOK Dev',
+    sections: [
+      {
+        type: 'new',
+        title: '⚔️ A clan battle every week',
+        items: [
+          'Every week your clan fights another one of similar strength. You see the score live; on Monday there’s the result and a new opponent',
+          'You score with matches against people, rounds in any game and daily missions. The size of your stake doesn’t matter, and a daily limit keeps one player from deciding everything',
+          'Every fighter gets a prize: ₴1500 for a win, ₴1000 for a draw, ₴500 for a loss. The clan’s best fighter gets ₴500 more',
+          'No opponent? The clan has a training fight and still collects a reward',
+        ],
+      },
+      {
+        type: 'new',
+        title: '🛡️ A new clan screen',
+        items: [
+          'Your own emblem and colour, a clan ranking, battle history and four shared goals every week',
+          'Only members can see the clan chat',
+          'Invite friends with a link: it takes them straight to your clan’s card',
+          'Home has a card with the battle score and your points',
+        ],
+      },
+      {
+        type: 'improve',
+        title: '🏦 Treasury and roles',
+        items: [
+          'The treasury unlocks more places in the clan and more cashback. Now battles fill it up too',
+          'If the leader leaves, an officer takes over. If the leader disbands the clan, contributions are returned',
+        ],
+      },
+    ],
+  },
   {
     version: '129',
     title: 'Update v129 — new Home and game catalogue',
@@ -8501,67 +8537,6 @@ function toggleWishlist(item) {
   }
   localStorage.setItem('slotok_wishlist', JSON.stringify(_wishlist));
 }
-// ── КЛАНОВИЙ ЧАТ ──────────────────────────────────────────────
-var _clanChatListener = null;
-function initClanChat(clanId) {
-  if (!clanId) return;
-  var msgEl = document.getElementById('clanChatMessages');
-  if (!msgEl) return;
-  if (_clanChatListener) db.ref('clan_chats/' + clanId).off('value', _clanChatListener);
-  _clanChatListener = db.ref('clan_chats/' + clanId).limitToLast(50).on('value', function(snap) {
-    var msgs = snap.val() || {};
-    msgEl.innerHTML = Object.values(msgs).sort(function(a,b) { return a.ts-b.ts; }).map(function(m) {
-      var isMe = m.user === currentUser;
-      // Старі повідомлення зберігали весь userData.avatar як є (могло бути base64-фото,
-      // до ~80к символів) — підтримуємо і новий формат (avatarEmoji/avatarUrl), і legacy.
-      var avatarUrl = m.avatarUrl || (typeof m.avatar === 'string' && m.avatar.length > 10 ? m.avatar : null);
-      var avatarEmoji = m.avatarEmoji || (typeof m.avatar === 'string' && m.avatar.length <= 4 ? m.avatar : '👤');
-      var avHtml = avatarUrl
-        ? '<img src="' + escapeHtml(avatarUrl) + '" style="width:20px;height:20px;border-radius:50%;object-fit:cover;flex-shrink:0;" onerror="this.replaceWith(document.createTextNode(\'👤\'))">'
-        : escapeHtml(avatarEmoji);
-      return '<div style="display:flex;flex-direction:' + (isMe ? 'row-reverse' : 'row') + ';gap:8px;margin-bottom:8px;">'
-        + '<div style="font-size:20px;flex-shrink:0;">' + avHtml + '</div>'
-        + '<div style="background:' + (isMe ? 'rgb(var(--accent-rgb) / 0.08)' : 'rgb(var(--tint-rgb) / 0.04)') + ';border:1px solid ' + (isMe ? 'rgb(var(--accent-rgb) / 0.15)' : 'rgb(var(--tint-rgb) / 0.07)') + ';border-radius:var(--r-lg);padding:8px 10px;max-width:72%;">'
-        + '<div style="font-size:10px;color:var(--fg-3);margin-bottom:3px;"><span data-pn="' + escapeHtml(m.user) + '">' + escapeHtml(m.user) + '</span></div>'
-        + '<div style="font-size:13px;">' + escapeHtml(m.text || '') + '</div>'
-        + '</div></div>';
-    }).join('');
-    msgEl.scrollTop = msgEl.scrollHeight;
-  });
-}
-function sendClanChatMsg(clanId) {
-  var inp = document.getElementById('clanChatInput');
-  var text = inp ? inp.value.trim() : '';
-  if (!text || !clanId) return;
-  db.ref('clan_chats/' + clanId).push({
-    user: currentUser, text: text, ts: Date.now(),
-    avatarEmoji: typeof userData.avatar === 'string' && userData.avatar.length <= 4 ? userData.avatar : '👤',
-    avatarUrl: typeof userData.avatar === 'string' && userData.avatar.length > 10 ? userData.avatar : null,
-  });
-  db.ref('clans/' + clanId + '/members').once('value', snap => {
-    const members = Object.keys(snap.val() || {});
-    members.forEach(m => {
-      if (m === currentUser) return;
-      notifyBot('player-ping', null, { to: m, kind: 'clan-chat' });
-    });
-  });
-  if (inp) inp.value = '';
-}
-
-// ── КЛАНОВИЙ БАНК ──────────────────────────────────────────────
-function depositToClanBank(clanId, amount) {
-  if (!amount || amount < 100) return notify('Min. 100₴', 'error');
-  if (!userData.balance || userData.balance < amount) return notify('Not enough balance', 'error');
-  db.ref('users/' + currentUser + '/balance').set(SlotDB.inc(-amount));
-  db.ref('clans/' + clanId + '/bank').set(SlotDB.inc(amount));
-  db.ref('clans/' + clanId + '/bankLog').push({ user: currentUser, amount: amount, ts: Date.now(), type: 'deposit' });
-  notify('🏦 Added to the clan bank: ₴' + formatNumber(amount), 'success');
-  const inp = document.getElementById('clanBankDepositInput');
-  if (inp) inp.value = '';
-  recalcClanScore(clanId);
-  loadMyClan(clanId);
-}
-
 // ── ЖУРНАЛ БЕЗПЕКИ ─────────────────────────────────────────────
 function logSecurityEvent(type, details) {
   if (!db || !currentUser) return;
@@ -9568,6 +9543,7 @@ function openPublicProfile(name) {
       </div>`;
     openTabModal('pub-profile-modal');
     if(typeof leagueProfileBadge === 'function') leagueProfileBadge(name);
+    clanProfileBadge(name);
   });
 }
 
@@ -10016,420 +9992,6 @@ function rejectDeposit(id, user) {
 }
 
 // ─── src/app/22-clans-leaderboard-monopoly.js ───
-// ============================================
-// ОНОВЛЕНИЙ switchTab — ініціалізація при відкритті
-// ============================================
-// ============================================
-// ===== КЛАНИ =====
-// ============================================
-function loadClanTab() {
-  loadClanLeague();
-  const clanId = userData.clanId;
-  if(clanId) {
-    document.getElementById('noClanSection').classList.add('hidden');
-    document.getElementById('myClanSection').classList.remove('hidden');
-    loadMyClan(clanId);
-  } else {
-    document.getElementById('noClanSection').classList.remove('hidden');
-    document.getElementById('myClanSection').classList.add('hidden');
-    loadPublicClans();
-  }
-}
-
-function createClan() {
-  const name = document.getElementById('clanNameInput').value.trim().slice(0,20);
-  const tag  = document.getElementById('clanTagInput').value.trim().toUpperCase().slice(0,4);
-  const desc = document.getElementById('clanDescInput').value.trim().slice(0,80);
-  if(!name || !tag || tag.length < 2) return notify('Enter a name and a tag (2-4 letters)', 'error');
-  if(userData.balance < 500) return notify('You need 500₴ to create a clan', 'error');
-  const clanId = currentUser + '_clan_' + Date.now();
-  db.ref('users/' + currentUser).update({ balance: SlotDB.inc(-500), clanId });
-  db.ref('clans/' + clanId).set({
-    name, tag, desc, leader: currentUser,
-    bank: 0, privacy: 'open',
-    members: { [currentUser]: { role: 'leader', joined: Date.now() } },
-    created: Date.now(), weekWager: 0
-  });
-  addToHistory('Created clan ' + name + ': -500₴');
-  notify('🛡️ Clan [' + tag + '] ' + name + ' created!', 'success');
-  loadClanTab();
-}
-
-function loadPublicClans() {
-  db.ref('clans').limitToFirst(10).once('value', snap => {
-    const list = document.getElementById('clanListPublic');
-    if(!list) return;
-    const data = snap.val();
-    if(!data) { list.innerHTML = '<div style="color:var(--fg-3);font-size:13px;padding:10px 0;text-align:center;">No clans yet</div>'; return; }
-    list.innerHTML = '';
-    Object.entries(data).forEach(([id, c]) => {
-      const memberCount = c.members ? Object.keys(c.members).length : 1;
-      list.innerHTML += '<div class="clan-banner member" style="margin-bottom:8px;">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;">' +
-          '<div><span style="font-size:11px;color:var(--green);border:1px solid var(--green);padding:1px 6px;border-radius:var(--r-sm);">[' + escapeHtml(c.tag) + ']</span>' +
-          '<span class="clan-name" style="font-size:16px;margin-left:8px;">' + escapeHtml(c.name) + '</span></div>' +
-          '<span style="color:var(--fg-3);font-size:12px;">' + memberCount + ' players</span>' +
-        '</div>' +
-        '<div style="color:var(--fg-3);font-size:12px;margin:6px 0;">' + escapeHtml(c.desc||'') + '</div>' +
-        '<button class="btn-green" style="padding:8px;font-size:12px;" onclick="joinClan(' + jsArg(id) + ')">' + (c.privacy === 'private' ? '📩 Request to join' : '➕ Join') + '</button>' +
-      '</div>';
-    });
-  });
-}
-
-function joinClan(clanId) {
-  if(userData.clanId) return notify('You’re already in a clan!', 'error');
-  db.ref('clans/' + clanId).once('value', snap => {
-    const c = snap.val();
-    if(!c) return notify('Clan not found', 'error');
-    if(c.privacy === 'private') {
-      db.ref('clans/' + clanId + '/joinRequests/' + currentUser).set({ name: currentUser, ts: Date.now() });
-      notify('📩 Request sent, wait for confirmation', 'success');
-      return;
-    }
-    db.ref('clans/' + clanId + '/members/' + currentUser).set({ role: 'member', joined: Date.now() });
-    db.ref('users/' + currentUser).update({ clanId });
-    notify('🛡️ You joined the clan ' + c.name, 'success');
-    loadClanTab();
-  });
-}
-
-function toggleClanPrivacy(clanId) {
-  db.ref('clans/' + clanId).once('value', snap => {
-    const c = snap.val();
-    if(!c) return;
-    const role = c.members[currentUser] && c.members[currentUser].role;
-    if(role !== 'leader' && role !== 'officer') return notify('Leader or officer only', 'error');
-    const next = c.privacy === 'private' ? 'open' : 'private';
-    db.ref('clans/' + clanId + '/privacy').set(next);
-    notify(next === 'private' ? '🔒 The clan is now private' : '🌐 The clan is now open', 'info');
-    loadMyClan(clanId);
-  });
-}
-
-function respondToJoinRequest(clanId, uid, accept) {
-  db.ref('clans/' + clanId).once('value', snap => {
-    const c = snap.val();
-    if(!c) return;
-    const role = c.members[currentUser] && c.members[currentUser].role;
-    if(role !== 'leader' && role !== 'officer') return notify('Leader or officer only', 'error');
-    const finish = () => {
-      db.ref('clans/' + clanId + '/joinRequests/' + uid).remove();
-      loadMyClan(clanId);
-    };
-    if(accept) {
-      db.ref('users/' + uid + '/clanId').once('value', clanIdSnap => {
-        const existingClanId = clanIdSnap.val();
-        if(existingClanId && existingClanId !== clanId) {
-          notify('❌ ' + uid + ' has already joined another clan', 'info');
-          finish();
-          return;
-        }
-        db.ref('clans/' + clanId + '/members/' + uid).set({ role: 'member', joined: Date.now() });
-        db.ref('users/' + uid).update({ clanId });
-        notify('✅ ' + uid + ' was accepted into the clan', 'success');
-        finish();
-      });
-    } else {
-      notify('❌ Request from ' + uid + ' declined', 'info');
-      finish();
-    }
-  });
-}
-
-function promoteOfficer(clanId, uid) {
-  db.ref('clans/' + clanId).once('value', snap => {
-    const c = snap.val();
-    if(!c) return;
-    if(c.leader !== currentUser) return notify('Leader only', 'error');
-    const targetRole = c.members[uid] && c.members[uid].role;
-    if(!targetRole) return;
-    if(targetRole === 'officer') {
-      // Transfer leadership: target becomes leader, caller becomes officer.
-      db.ref('clans/' + clanId).update({
-        leader: uid,
-        ['members/' + uid + '/role']: 'leader',
-        ['members/' + currentUser + '/role']: 'officer'
-      });
-      notify('👑 Leadership passed to ' + uid, 'success');
-    } else {
-      db.ref('clans/' + clanId + '/members/' + uid + '/role').set('officer');
-      notify('🎖️ ' + uid + ' promoted to officer', 'success');
-    }
-    loadMyClan(clanId);
-  });
-}
-
-function demoteOfficer(clanId, uid) {
-  db.ref('clans/' + clanId).once('value', snap => {
-    const c = snap.val();
-    if(!c) return;
-    if(c.leader !== currentUser) return notify('Leader only', 'error');
-    db.ref('clans/' + clanId + '/members/' + uid + '/role').set('member');
-    notify('🛡️ ' + uid + ' demoted to member', 'info');
-    loadMyClan(clanId);
-  });
-}
-
-function kickMember(clanId, uid) {
-  if(uid === currentUser) return;
-  db.ref('clans/' + clanId).once('value', snap => {
-    const c = snap.val();
-    if(!c) return;
-    const myRole = c.members[currentUser] && c.members[currentUser].role;
-    const targetRole = c.members[uid] && c.members[uid].role;
-    if(myRole !== 'leader' && myRole !== 'officer') return notify('No permission', 'error');
-    if(targetRole === 'leader' || (targetRole === 'officer' && myRole !== 'leader')) return notify('You can’t kick this player', 'error');
-    if(!confirm('Kick ' + uid + ' from the clan?')) return;
-    db.ref('clans/' + clanId + '/members/' + uid).remove();
-    db.ref('users/' + uid + '/clanId').remove();
-    notify('👢 ' + uid + ' was removed from the clan', 'info');
-    loadMyClan(clanId);
-  });
-}
-
-function disbandClan(clanId) {
-  db.ref('clans/' + clanId).once('value', snap => {
-    const c = snap.val();
-    if(!c) return;
-    if(c.leader !== currentUser) return notify('Leader only', 'error');
-    if(!confirm('Disband the clan “' + c.name + '”? This can’t be undone, the clan bank (' + formatNumber(c.bank||0) + '₴) will be lost.')) return;
-    const members = c.members ? Object.keys(c.members) : [];
-    members.forEach(uid => db.ref('users/' + uid + '/clanId').remove());
-    db.ref('clans/' + clanId).remove();
-    notify('Clan disbanded', 'info');
-    loadClanTab();
-  });
-}
-
-function leaveClan() {
-  if(!userData.clanId) return;
-  const clanId = userData.clanId;
-  db.ref('clans/' + clanId + '/leader').once('value', snap => {
-    if(snap.val() === currentUser) {
-      return notify('The leader can’t leave the clan — pass on leadership (👑 on an officer) or disband the clan', 'error');
-    }
-    db.ref('clans/' + clanId + '/members/' + currentUser).remove();
-    db.ref('users/' + currentUser + '/clanId').remove();
-    if (_clanChatListener) { db.ref('clan_chats/' + clanId).off('value', _clanChatListener); _clanChatListener = null; }
-    notify('You left the clan', 'info');
-    loadClanTab();
-  });
-}
-
-const CLAN_TASK_DEFS = [
-  { id: 'wager5k',  goal: 5000,  reward: 500,  key: 'wager' },
-  { id: 'wager25k', goal: 25000, reward: 2000, key: 'wager' },
-  { id: 'games3pp', goal: 0 /* computed per-clan */, reward: 1000, key: 'games' }
-];
-
-function claimClanTask(clanId, taskId) {
-  db.ref('clans/' + clanId).once('value', snap => {
-    const c = snap.val();
-    if(!c) return;
-    const myRole = c.members[currentUser] && c.members[currentUser].role;
-    if(myRole !== 'leader' && myRole !== 'officer') return notify('Leader or officer only', 'error');
-    const week = getWeekStr();
-    const wk = (c.weekly && c.weekly[week]) || { wager: 0, games: 0 };
-    const members = Object.keys(c.members || {});
-    const def = CLAN_TASK_DEFS.find(t => t.id === taskId);
-    if(!def) return;
-    const goal = taskId === 'games3pp' ? members.length * 3 : def.goal;
-    const already = wk.paid && wk.paid[taskId];
-    if(already) return notify('Already paid out this week', 'info');
-    if((wk[def.key] || 0) < goal) return notify('The task isn’t completed yet', 'error');
-    if((c.bank || 0) < def.reward) return notify('Not enough in the clan bank', 'error');
-
-    const share = Math.floor(def.reward / members.length);
-    const updates = {
-      ['bank']: SlotDB.inc(-def.reward),
-      ['weekly/' + week + '/paid/' + taskId]: true
-    };
-    db.ref('clans/' + clanId).update(updates);
-    members.forEach(uid => db.ref('users/' + uid + '/balance').set(SlotDB.inc(share)));
-    notify('🎁 Reward paid: +' + share + '₴ to every member', 'success');
-    recalcClanScore(clanId);
-    loadMyClan(clanId);
-  });
-}
-
-function loadMyClan(clanId) {
-  const week = getWeekStr();
-  db.ref('clans/' + clanId).once('value', snap => {
-    const c = snap.val();
-    if(!c) { leaveClan(); return; }
-    const wk = (c.weekly && c.weekly[week]) || { wager: 0, games: 0 };
-    const banner = document.getElementById('myClanBanner');
-    const members = c.members ? Object.keys(c.members) : [];
-    banner.innerHTML =
-      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
-        '<div><span style="font-size:11px;color:var(--green);border:1px solid var(--green);padding:1px 6px;border-radius:var(--r-sm);">[' + escapeHtml(c.tag) + ']</span>' +
-        '<span class="clan-name" style="font-size:18px;margin-left:8px;">' + escapeHtml(c.name) + '</span></div>' +
-        '<span style="font-size:20px;">' + (c.leader===currentUser?'👑':'') + '</span>' +
-      '</div>' +
-      '<div style="color:var(--fg-2);font-size:13px;margin-bottom:10px;">' + escapeHtml(c.desc||'') + '</div>' +
-      '<div class="clan-stats">' +
-        '<div class="clan-stat"><div class="clan-stat-v">' + members.length + '</div><div class="clan-stat-l">Members</div></div>' +
-        '<div class="clan-stat"><div class="clan-stat-v">' + formatNumber(c.bank||0) + '₴</div><div class="clan-stat-l">Clan bank</div></div>' +
-        '<div class="clan-stat"><div class="clan-stat-v">' + formatNumber(wk.wager||0) + '₴</div><div class="clan-stat-l">Bets/week</div></div>' +
-      '</div>' +
-      '<div style="display:flex;gap:6px;margin-top:8px;">' +
-        '<input id="clanBankDepositInput" type="number" min="100" placeholder="Amount (min 100₴)" style="flex:1;min-width:0;margin:0;">' +
-        '<button class="btn-gold" style="width:auto;flex-shrink:0;padding:0 16px;" onclick="depositToClanBank(' + jsArg(clanId) + ', parseInt(document.getElementById(\'clanBankDepositInput\').value))">🏦 Contribute</button>' +
-      '</div>';
-    if(c.leader === currentUser) {
-      banner.innerHTML += '<button class="btn-outline" style="width:auto;margin-top:8px;color:var(--neg);" onclick="disbandClan(' + jsArg(clanId) + ')">💥 Disband the clan</button>';
-    }
-
-    const myRole = c.members[currentUser] && c.members[currentUser].role || 'member';
-    const isLeaderOrOfficer = myRole === 'leader' || myRole === 'officer';
-
-    const privacyEl = document.getElementById('clanPrivacySection');
-    if(privacyEl) {
-      privacyEl.innerHTML = isLeaderOrOfficer
-        ? '<button class="btn-outline" style="margin:8px 0;" onclick="toggleClanPrivacy(' + jsArg(clanId) + ')">' +
-            (c.privacy === 'private' ? '🔒 Private — tap to open' : '🌐 Open — tap to make private') +
-          '</button>'
-        : '';
-    }
-
-    const reqEl = document.getElementById('clanJoinRequestsSection');
-    if(reqEl) {
-      const reqs = c.joinRequests ? Object.keys(c.joinRequests) : [];
-      reqEl.innerHTML = (isLeaderOrOfficer && reqs.length)
-        ? '<div class="section-header">📩 Requests to join (' + reqs.length + ')</div>' +
-          reqs.map(uid => '<div class="clan-member-row"><div style="flex:1;">' + escapeHtml(uid) + '</div>' +
-            '<button class="btn-green" style="width:auto;padding:4px 10px;font-size:11px;" onclick="respondToJoinRequest(' + jsArg(clanId) + ',' + jsArg(uid) + ',true)">✅</button>' +
-            '<button class="btn-outline" style="width:auto;padding:4px 10px;font-size:11px;margin-left:4px;" onclick="respondToJoinRequest(' + jsArg(clanId) + ',' + jsArg(uid) + ',false)">❌</button>' +
-          '</div>').join('')
-        : '';
-    }
-
-    const tier = getClanBankTier(c.bank || 0);
-    const nextTier = CLAN_BANK_TIERS.slice().reverse().find(t => t.min > (c.bank || 0));
-    const perkEl = document.getElementById('clanPerkSection');
-    if(perkEl) {
-      perkEl.innerHTML = '<div class="section-header">💎 Clan perks</div>' +
-        '<div class="box" style="padding:10px;">' +
-          '<div style="font-size:13px;">' + tier.label + ': <b style="color:var(--accent);">+' + (tier.cashback*100).toFixed(2) + '%</b> cashback for all members' + (tier.min>=25000?' + tag/banner colour':'') + (tier.min>=100000?' + 50% off creating a clan':tier.min>=25000?' + 25% off creating a clan':'') + '</div>' +
-          (nextTier ? '<div style="font-size:11px;color:var(--fg-3);margin-top:4px;">To the next tier: ' + formatNumber(nextTier.min - (c.bank||0)) + '₴</div>' : '<div style="font-size:11px;color:var(--green);margin-top:4px;">Top tier!</div>') +
-        '</div>';
-    }
-
-    const mList = document.getElementById('clanMembersList');
-    mList.innerHTML = '';
-    members.forEach(name => {
-      const role = c.members[name] && c.members[name].role || 'member';
-      const iAmLeader = myRole === 'leader';
-      const canKick = isLeaderOrOfficer && name !== currentUser && role !== 'leader' && !(role === 'officer' && !iAmLeader);
-      const canPromoteDemote = iAmLeader && name !== currentUser && role !== 'leader';
-      mList.innerHTML += '<div class="clan-member-row">' +
-        '<div class="clan-member-avatar">' + (name===currentUser?'🙋':'👤') + '</div>' +
-        '<div style="flex:1;"><div style="font-weight:bold;font-size:14px;">' + escapeHtml(name) + '</div></div>' +
-        '<span class="clan-role ' + escapeHtml(role) + '">' + (role==='leader'?'👑 Leader':role==='officer'?'🎖️ Officer':'🛡️ Member') + '</span>' +
-        (canPromoteDemote ?
-          '<button class="btn-outline" style="width:auto;padding:2px 8px;font-size:10px;margin-left:6px;" onclick="' +
-            (role==='member' ? 'promoteOfficer' : 'demoteOfficer') + '(' + jsArg(clanId) + ',' + jsArg(name) + ')">' +
-            (role==='member' ? '⬆️' : '⬇️') + '</button>' : '') +
-        (canPromoteDemote && role==='officer' ?
-          '<button class="btn-outline" style="width:auto;padding:2px 8px;font-size:10px;margin-left:4px;" onclick="promoteOfficer(' + jsArg(clanId) + ',' + jsArg(name) + ')">👑</button>'
-          : '') +
-        (canKick ?
-          '<button class="btn-outline" style="width:auto;padding:2px 8px;font-size:10px;margin-left:4px;color:var(--neg);" onclick="kickMember(' + jsArg(clanId) + ',' + jsArg(name) + ')">👢</button>'
-          : '') +
-      '</div>';
-    });
-
-    const tList = document.getElementById('clanTasksList');
-    const paid = (c.weekly && c.weekly[week] && c.weekly[week].paid) || {};
-    const CLAN_TASKS = [
-      { id: 'wager5k',  goal: 5000,  label: 'Bet 5,000₴ together',  reward: 500,  key: 'wager' },
-      { id: 'wager25k', goal: 25000, label: 'Bet 25,000₴ together', reward: 2000, key: 'wager' },
-      { id: 'games3pp', goal: members.length * 3, label: 'Everyone plays 3 games (' + (members.length*3) + ' times)', reward: 1000, key: 'games' }
-    ];
-    tList.innerHTML = CLAN_TASKS.map(t => {
-      const prog = Math.min(t.goal, wk[t.key] || 0);
-      const pct  = Math.min(100, (prog/t.goal)*100);
-      const done = prog >= t.goal;
-      const isPaid = !!paid[t.id];
-      return '<div class="clan-task ' + (done?'done':'') + '">' +
-        '<div style="display:flex;justify-content:space-between;margin-bottom:6px;">' +
-          '<span style="font-size:13px;">' + t.label + '</span>' +
-          '<span style="color:var(--accent);font-size:12px;font-weight:bold;">+' + t.reward + '₴</span>' +
-        '</div>' +
-        '<div class="quest-prog-bar"><div class="quest-prog-fill" style="width:' + pct + '%"></div></div>' +
-        '<div style="font-size:11px;color:var(--fg-3);">' + formatNumber(prog) + ' / ' + formatNumber(t.goal) + '</div>' +
-        (isPaid ? '<div style="color:var(--green);font-size:12px;margin-top:4px;">✅ Done and paid out</div>' :
-          done ? (isLeaderOrOfficer
-            ? '<button class="btn-gold" style="width:auto;padding:4px 12px;font-size:11px;margin-top:6px;" onclick="claimClanTask(' + jsArg(clanId) + ',\'' + t.id + '\')">🎁 Collect the reward</button>'
-            : '<div style="color:var(--fg-3);font-size:12px;margin-top:4px;">⏳ Waiting for the leader/an officer</div>')
-          : '') +
-      '</div>';
-    }).join('');
-  });
-  initClanChat(clanId);
-}
-
-// Трекінг вагера для клану
-function trackClanWager(amount) {
-  if(!userData.clanId) return;
-  const week = getWeekStr();
-  db.ref('clans/' + userData.clanId + '/weekly/' + week + '/wager').transaction(v => (v||0) + amount);
-  db.ref('clans/' + userData.clanId + '/weekly/' + week + '/games').transaction(v => (v||0) + 1);
-  recalcClanScore(userData.clanId);
-}
-
-function recalcClanScore(clanId) {
-  const week = getWeekStr();
-  Promise.all([
-    db.ref('clans/' + clanId + '/bank').once('value'),
-    db.ref('clans/' + clanId + '/weekly/' + week + '/wager').once('value')
-  ]).then(([bankSnap, wagerSnap]) => {
-    const score = (bankSnap.val() || 0) + (wagerSnap.val() || 0) * 3;
-    db.ref('clans/' + clanId + '/score').set(score);
-  });
-}
-
-function loadClanLeague() {
-  const el = document.getElementById('clanLeagueList');
-  if(!el) return;
-  db.ref('clans').orderByChild('score').limitToLast(20).once('value', snap => {
-    const data = snap.val();
-    if(!data) { el.innerHTML = '<div style="color:var(--fg-3);font-size:13px;padding:10px 0;text-align:center;">The league is empty so far</div>'; return; }
-    const ranked = Object.entries(data).sort((a,b) => (b[1].score||0) - (a[1].score||0));
-    el.innerHTML = ranked.map(([id, c], i) => {
-      const medal = i===0?'🥇':i===1?'🥈':i===2?'🥉':('#'+(i+1));
-      return '<div class="clan-member-row">' +
-        '<div style="width:28px;text-align:center;font-weight:bold;">' + medal + '</div>' +
-        '<div style="flex:1;"><span style="color:var(--green);">[' + escapeHtml(c.tag) + ']</span> ' + escapeHtml(c.name) + '</div>' +
-        '<div style="font-weight:bold;color:var(--accent);">' + formatNumber(c.score||0) + '</div>' +
-      '</div>';
-    }).join('');
-  });
-}
-
-var clanCashbackBonus = 0;
-var _clanBankListener = null;
-var _clanBankListenerClanId = null;
-function syncClanBankListener() {
-  const clanId = userData && userData.clanId;
-  if(clanId === _clanBankListenerClanId) return;
-  if(_clanBankListener && _clanBankListenerClanId) {
-    db.ref('clans/' + _clanBankListenerClanId + '/bank').off('value', _clanBankListener);
-  }
-  _clanBankListenerClanId = clanId || null;
-  clanCashbackBonus = 0;
-  if(!clanId) return;
-  _clanBankListener = db.ref('clans/' + clanId + '/bank').on('value', snap => {
-    clanCashbackBonus = getClanBankTier(snap.val() || 0).cashback;
-  });
-}
-
-// ============================================
-// ===== ЛІДЕРБОРД =====
-// ============================================
-// loadLeaderboard replaced by loadLeaderboardNew
-
 // ============================================
 // ===== МОНОПОЛІЯ =====
 // ============================================
@@ -15624,8 +15186,8 @@ const SUPPORT_FAQ = [
     ] },
   { keys: ['clan','clan'],
     reply: [
-      '🛡️ Clans: create one (500₴) or join — “More” → Clans. There’s a shared bank, weekly tasks and a clan chat.',
-      '🛡️ You can create a clan for 500₴ or join someone else’s (“More” → Clans) — inside there’s a shared bank, weekly tasks and a separate chat.'
+      '🛡️ Clans: create one (500₴) or join one in “More” → Clans. Every week the clan fights another clan; there’s a shared treasury, weekly goals and a chat.',
+      '🛡️ You can create a clan for 500₴ or join one (“More” → Clans) — a battle with another clan every week, a shared treasury, goals and a separate chat.'
     ] },
   { keys: ['referral','invite','partner'],
     reply: [
@@ -15725,7 +15287,7 @@ const SUPPORT_FAQ = [
   { keys: ['why do i lose','always losing','unfair game'],
     reply: '📉 Losing is a normal part of any game of chance: every game has a built-in platform fee (RTP < 100%), so over time your balance tends to go down. All results are Provably Fair — you can check them right in the game.' },
   { keys: ['clan war','war of clans','clan level'],
-    reply: '⚔️ Clans have a shared level that grows with the activity of members — a higher level unlocks bonuses for everyone. There are no clan wars yet, only weekly clan tasks.' },
+    reply: '⚔️ Every week each clan fights another one with a similar rating. You score with rounds in any game, matches with people and daily missions; on Monday we count the result and hand out prizes. The clan level grows with the treasury and unlocks more places and cashback.' },
   { keys: ['referral not counted','friend not counted','invited a friend no bonus'],
     reply: '🤝 If the friend you invited hasn’t appeared in your referral list, make sure they signed up with your link (“More” → Referrals). If the link is right but there’s still no bonus, write your friend’s nickname — I’ll pass it to an admin.' },
   { keys: ['earn xp fast','level up fast','level up battle pass'],
@@ -15759,7 +15321,7 @@ const SUPPORT_FAQ = [
   { keys: ['difference between vip and battle pass','vip or battle pass','which is better vip or the pass'],
     reply: '❓ VIP grows forever with your total bets and gives permanent cashback/bonuses. Battle Pass is seasonal: levels and rewards reset with each new season. They’re two separate systems that work at the same time.' },
   { keys: ['hand over the clan','new clan leader','change the clan leader'],
-    reply: '🛡️ The current leader can pass on clan leadership in the clan settings by choosing another member. If the leader is inactive and the clan is stuck, describe the situation — an administrator can step in.' },
+    reply: '🛡️ The current leader can pass on leadership under “Members”: the button next to a player → “Pass on leadership”. If the leader is inactive and the clan is “stuck”, describe the situation — an admin can step in.' },
   { keys: ['site requirements','what internet speed','which device is best'],
     reply: '⚙️ Technical requirements are minimal: any modern browser (Chrome, Safari, Firefox) on a phone or computer and an ordinary mobile or home connection — no powerful hardware needed.' },
   { keys: ['how to contact support quickly','support contacts','where to write to support'],
@@ -27112,7 +26674,7 @@ function inTelegram() {
   return launched && !!(window.TelegramWebviewProxy || window.parent !== window || (window.external && 'notify' in window.external));
 }
 
-// Параметр startapp: r_<гра>_<кімната>[_<хто кличе>], p_<гра>, f_<хто кличе>.
+// Параметр startapp: r_<гра>_<кімната>[_<хто кличе>], c_<клан>_<хто кличе>, p_<гра>, f_<хто кличе>.
 // Telegram дозволяє лише A–Z a–z 0–9 _ -, тож нік — у base64url.
 function b64Nick(s) { return btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
 function nickFromB64(s) {
@@ -27123,6 +26685,7 @@ function applyStartParam(p) {
   let ref = '';
   if (kind === 'r' && FR_ROOM_GAMES.includes(a) && FR_ROOM_ID_RE.test(b || '')) { sessionStorage.setItem('slotok_room', a + ':' + b); ref = rest.join('_'); }
   if (kind === 'p' && PLAY_LINK_GAMES.includes(a)) sessionStorage.setItem('slotok_play', a);
+  if (kind === 'c' && /^[A-Za-z0-9]{4,40}$/.test(a || '')) { sessionStorage.setItem('slotok_clan', a); ref = [b, ...rest].filter((x) => x !== undefined).join('_'); }
   if (kind === 'f') ref = [a, b, ...rest].filter((x) => x !== undefined).join('_');
   const nick = ref && nickFromB64(ref);
   if (nick && !currentUser && /^[^.#$[\]/<>]{1,40}$/.test(nick)) localStorage.setItem('ref_by', nick);
@@ -27363,10 +26926,11 @@ async function inviteShare(game, id) {
 function authInviteNote() {
   const el = document.getElementById('authInvite');
   if (!el || currentUser) return;
-  let raw = null;
-  try { raw = sessionStorage.getItem('slotok_room'); } catch (e) { /* без storage */ }
-  if (!raw) return;
-  el.textContent = `You’re invited to a table: ${frGameName(raw.split(':')[0])}. Sign in or create an account to take your seat.`;
+  let raw = null, clan = null;
+  try { raw = sessionStorage.getItem('slotok_room'); clan = sessionStorage.getItem('slotok_clan'); } catch (e) { /* без storage */ }
+  if (!raw && !clan) return;
+  el.textContent = raw ? `You’re invited to a table: ${frGameName(raw.split(':')[0])}. Sign in or create an account to take your seat.`
+    : 'You’re invited to a clan. Sign in or create an account to join.';
   el.classList.remove('hidden');
   if (!SOC.pending && !localStorage.getItem('slotok_seen_version')) switchAuthTab('reg');
 }
@@ -27762,6 +27326,10 @@ function showcaseSlides() {
       go: 'openWinter()', cta: 'To the fair',
     });
   }
+  slides.splice(phase === 'soon' || phase === 'on' ? 1 : 0, 0, {
+    id: 'clans', kicker: 'Щотижня', title: 'Clan wars', text: 'Build a team and score points in any game. The winner takes a prize for every fighter.',
+    go: "switchTab('clans')", cta: 'To battle',
+  });
   return slides.slice(0, SHOWCASE_MAX);
 }
 
@@ -27829,6 +27397,8 @@ function initHomeTab() {
   if(!chatListener) initLobbyChat();
   renderShowcase();
   renderPlayerCard();
+  clanSync();
+  clanRender();
   renderShelves();
   renderHomeRank();
   renderMysteryBoxWidget();
@@ -27840,3 +27410,593 @@ function openChat() {
   switchTab('home');
   switchHomeTab('chat', document.getElementById('htb-chat'));
 }
+// ─── src/app/70-clans.js ───
+// ============================================================
+// КЛАНИ Й БИТВИ ТИЖНЯ (v130). Усе рахує СЕРВЕР (lib/clans.js, дії clan… в
+// api/reward.js); таблиці, очки й призи — shared/clans.js. Тут лише екран
+// #tab-clans, картка на Головній і позначка в меню.
+//
+// Дані живі: clanSync() раз на секунду звіряє, які вузли потрібні (clanWant),
+// і підписується рівно на них. Дія clan на сервері відкриває тиждень, підбиває
+// минулий і повертає нагороди, що чекають.
+// ============================================================
+
+const CLN = { d: {}, refs: {}, tab: 'war', list: null, listAt: 0, find: '', pending: [], stateKey: '', stateAt: 0, busy: '', asked: {}, off: false, lastId: null, own: 0, form: null };
+let clanCashbackBonus = 0; // надбавка до кешбеку від рівня скарбниці (для показу в Касі й VIP)
+
+const clanId = () => (userData && userData.clanId) || '';
+const clanWk = () => clanWeek(SlotDB.now()).id;
+const clanScreenOn = () => !!currentUser && !document.getElementById('tab-clans').classList.contains('hidden');
+const clanPointsWord = (n) => pluralUa(n, 'point', 'points', 'points');
+const clanMyRole = () => { const m = CLN.d.clan && CLN.d.clan.members && CLN.d.clan.members[currentUser]; return m ? m.role : ''; };
+const clanBoss = () => ['leader', 'officer'].includes(clanMyRole());
+
+// ── Живі дані ──
+function clanWant() {
+  if(!db || !currentUser || !userData || document.visibilityState !== 'visible' || demoPlaysLocally()) return {};
+  const id = clanId(), open = clanScreenOn(), want = { me: 'clan_me/' + currentUser };
+  if(!id) return want;
+  want.bank = `clans/${id}/bank`;
+  if(open || homeShown()) {
+    want.pub = `clan_pub/${id}`;
+    want.week = `clan_week/${id}_${clanWk()}`;
+    if(CLN.d.week && CLN.d.week.vs) want.foe = `clan_week/${CLN.d.week.vs}_${clanWk()}`;
+  }
+  if(open) { want.clan = `clans/${id}`; want.chat = `clan_chats/${id}`; }
+  return want;
+}
+function clanSync() {
+  const want = clanWant();
+  Object.keys(CLN.refs).forEach((k) => {
+    if(CLN.refs[k].path === want[k]) return;
+    CLN.refs[k].off();
+    delete CLN.refs[k];
+    // Сховали вкладку — дані лишаються до повернення; інший шлях — уже чужі.
+    if(want[k] || !clanId()) delete CLN.d[k];
+  });
+  Object.entries(want).forEach(([k, path]) => {
+    if(CLN.refs[k]) return;
+    const ref = k === 'chat' ? db.ref(path).limitToLast(60) : db.ref(path);
+    const cb = (snap) => {
+      CLN.d[k] = snap.val();
+      if(k === 'bank') clanCashbackBonus = getClanBankTier(Number(snap.val()) || 0).cashback;
+      clanRenderSoon();
+    };
+    CLN.refs[k] = { path, off: () => ref.off('value', cb) };
+    ref.on('value', cb, () => { /* доступ зник (вийшов з клану) — чекаємо іншого шляху */ });
+  });
+  if(!clanId()) clanCashbackBonus = 0;
+}
+let _clanRaf = 0;
+function clanRenderSoon() {
+  if(_clanRaf) return;
+  _clanRaf = setTimeout(() => { _clanRaf = 0; clanSync(); clanRender(); }, 30);
+}
+
+// Чи чекає нагорода за завершену битву (без запиту на сервер).
+function clanReward() {
+  const me = CLN.d.me;
+  if(!me) return false;
+  return Object.keys(me.pend || {}).length > 0 || (me.w < clanWk() && (me.p || 0) >= CLAN_MIN_POINTS);
+}
+
+function clanTick() {
+  if(!currentUser || !userData) { if(Object.keys(CLN.refs).length) { Object.values(CLN.refs).forEach((r) => r.off()); Object.assign(CLN, { refs: {}, d: {}, pending: [], stateKey: '', lastId: null }); } return; }
+  const id = clanId();
+  if(CLN.lastId !== null && CLN.lastId !== id) {
+    if(Date.now() - CLN.own > 8000) notify(id ? 'You’ve been accepted into the clan' : 'You’re no longer in the clan', id ? 'success' : 'info');
+    CLN.asked = {};
+    clanRenderSoon();
+  }
+  CLN.lastId = id;
+  clanSync();
+  if(clanScreenOn()) clanState();
+  document.querySelectorAll('[data-cl-timer]').forEach((t) => { t.textContent = winterLeft(clanWeek(SlotDB.now()).end - SlotDB.now()); });
+}
+
+// Відкрити тиждень і дізнатись про нагороди: раз на клан і тиждень, а поки
+// нагорода «дозріває» (хвилина після кінця битви) — раз на 70 секунд.
+async function clanState() {
+  const key = [currentUser, clanId(), clanWk()].join('|'), age = Date.now() - CLN.stateAt;
+  if(CLN.stateKey === key ? !(clanReward() && !CLN.pending.length && age > 70000) : CLN.stateKey === '!' + key && age < 15000) return;
+  CLN.stateKey = key; CLN.stateAt = Date.now();
+  const res = await serverApi('/api/reward', { action: 'clan' });
+  CLN.off = res.mode === 'legacy';
+  if(res.mode === 'server') {
+    CLN.pending = res.r.pending.filter((p) => !p.gone);
+    if(res.r.pending.length && !CLN.pending.length) serverApi('/api/reward', { action: 'clanClaim' }); // битви вже немає — просто прибрати
+  } else if(res.mode === 'error') CLN.stateKey = '!' + key;
+  clanRenderSoon();
+}
+
+// Дія на сервері; key — яка кнопка зайнята. Повертає відповідь або null.
+async function clanDo(key, action, extra) {
+  if(CLN.busy) return null;
+  CLN.busy = key; CLN.own = Date.now(); clanRender();
+  try {
+    const res = await serverApi('/api/reward', Object.assign({ action }, extra || {}));
+    if(res.mode === 'legacy') notify('You need to be signed in to use clans', 'info');
+    return res.mode === 'server' ? res.r : null;
+  } finally { CLN.busy = ''; CLN.own = Date.now(); clanRenderSoon(); }
+}
+const clanOff = (key) => (CLN.busy ? (CLN.busy === key ? 'disabled aria-busy="true"' : 'disabled') : '');
+
+// ── Деталі ──
+// Емблема: знак і колір — лише зі списків shared/clans.js.
+function clanEmblem(em, col, cls) {
+  const c = CLAN_COLORS.includes(col) ? col : CLAN_COLORS[0], i = CLAN_ICONS.includes(em) ? em : CLAN_ICONS[0];
+  return `<span class="cl-em ${cls || ''}" style="--cl:var(--${c});--cl-on:var(--on-${c})" aria-hidden="true"><span class="ic i-${i}"></span></span>`;
+}
+const clanTag = (t) => `<span class="cl-tag">${escapeHtml(t || '')}</span>`;
+const clanRoleName = (r) => (r === 'leader' ? 'Leader' : r === 'officer' ? 'Officer' : 'Fighter');
+const clanDate = (wk) => new Date(clanWeekEnd(wk) - 3 * 3600000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const clanResName = (s) => ({ w: 'Victory', d: 'Tie', l: 'Defeat', tw: 'Training won', tl: 'Training lost' }[s] || '');
+const clanNum = (n) => String(Math.floor(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0'); // точна сума: «6 000», а не «6.0k»
+const clanPct = (x) => String(+(x * 100).toFixed(2)) + '%';
+function clanPut(id, html) {
+  const el = document.getElementById(id);
+  if(el && el._html !== html) { el._html = html; el.innerHTML = html; }
+  return el;
+}
+function clanDialog(title, body, actions) {
+  document.getElementById('clanDialog')?.remove();
+  const wrap = document.createElement('div');
+  wrap.id = 'clanDialog'; wrap.className = 'modal-backdrop is-sheet';
+  wrap.innerHTML = `<div class="dialog cl-dialog" role="dialog" aria-modal="true" aria-labelledby="clanDialogT" tabindex="-1">
+    <h2 class="dialog-title" id="clanDialogT">${title}</h2>${body}
+    <div class="dialog-actions">${actions || ''}<button type="button" class="btn btn-ghost" onclick="clanDialogClose()">Close</button></div></div>`;
+  wrap.addEventListener('click', (e) => { if(e.target === wrap) clanDialogClose(); });
+  wrap.addEventListener('keydown', (e) => { if(e.key === 'Escape') clanDialogClose(); });
+  wrap._back = document.activeElement;
+  document.body.appendChild(wrap);
+  wrap.firstElementChild.focus();
+  return wrap;
+}
+function clanDialogClose() {
+  const d = document.getElementById('clanDialog');
+  if(!d) return;
+  d.remove();
+  if(d._back && d._back.isConnected) d._back.focus();
+}
+
+// ── Екран ──
+function loadClanTab() { CLN.stateKey = ''; clanLoadList(); clanSync(); clanState(); clanRender(); }
+function clanTab(t) { CLN.tab = t; if(t === 'top') clanLoadList(); clanRender(); if(t === 'chat') clanChatDown(true); }
+
+function clanRender() {
+  document.querySelectorAll('.clan-badge').forEach((b) => b.classList.toggle('hidden', !clanReward()));
+  if(!currentUser || !userData) return;
+  if(homeShown()) clanCardRender();
+  if(!clanScreenOn()) return;
+  const root = document.getElementById('clanBody'), id = clanId(), mode = demoPlaysLocally() || CLN.off ? 'off' : id || 'none';
+  if(root._mode !== mode) {
+    root._mode = mode;
+    root.innerHTML = mode === 'off' ? '<div class="empty-state"><span class="ic i-shield" aria-hidden="true"></span><span class="empty-state-title">Clans are for players with an account</span><span>Create an account to build your own team or join an existing one.</span></div>'
+      : id ? clanMineFrame() : clanNoneFrame();
+  }
+  if(mode === 'off') return;
+  clanPut('clReward', clanRewardHtml());
+  clanListRender();
+  if(id) clanMineRender();
+}
+
+// ── Гравець без клану ──
+function clanNoneFrame() {
+  return `<section class="cl-hero"><img src="${coverUrl('clans', true)}" alt="" width="960" height="400" decoding="async">
+      <div class="cl-hero-card">
+        <h2 class="cl-hero-title">A clan battle every week</h2>
+        <p>Build a team or join one. You score in any game, in matches with people and with daily missions. The winner takes ₴${clanNum(CLAN_PRIZES.w.coins)} for every fighter.</p>
+        <button type="button" class="btn btn-primary" onclick="clanForm()"><span class="ic i-shield" aria-hidden="true"></span>Create a clan · ₴${CLAN_COST}</button>
+      </div></section>
+    <div id="clReward"></div>
+    ${clanListFrame('Join a clan')}`;
+}
+
+// Список кланів: один і той самий для пошуку й рейтингу.
+function clanListFrame(title) {
+  return `<section class="panel"><div class="panel-head"><h2 class="panel-title">${title}</h2></div>
+    <label class="field cl-find"><span class="field-label">Search by name or tag</span><input type="search" maxlength="20" autocomplete="off" oninput="CLN.find=this.value;clanListRender()"></label>
+    <div id="clList"><span class="skeleton skeleton-card"></span></div></section>`;
+}
+// ponytail: перша сотня за рейтингом; більше кланів — додати пошук за тегом на сервері.
+function clanLoadList(force) {
+  if(!db || (!force && Date.now() - CLN.listAt < 20000)) return;
+  CLN.listAt = Date.now();
+  db.ref('clan_pub').orderByChild('r').limitToLast(100).once('value').then((s) => {
+    CLN.list = Object.entries(s.val() || {}).map(([id, c]) => ({ id, ...c })).sort((a, b) => b.r - a.r || (b.w || 0) - (a.w || 0) || (b.n || 0) - (a.n || 0));
+    clanRenderSoon();
+  }).catch(() => { CLN.listAt = 0; });
+}
+function clanListRender() {
+  if(!CLN.list || !document.getElementById('clList')) return;
+  const q = CLN.find.trim().toLowerCase(), mine = clanId();
+  const rows = CLN.list.map((c, i) => ({ ...c, pos: i + 1 })).filter((c) => !q || String(c.name).toLowerCase().includes(q) || String(c.tag).toLowerCase().includes(q));
+  clanPut('clList', rows.length ? '<ol class="list cl-list">' + rows.map((c) => {
+    const act = mine ? '' : CLN.asked[c.id] ? '<span class="badge is-info">Requested</span>' : c.n >= c.seats ? '<span class="badge">Full</span>'
+      : `<button type="button" class="btn btn-secondary btn-sm" ${clanOff('j' + c.id)} onclick="clanJoin(${jsArg(c.id)})">${c.open ? 'Join' : 'Request to join'}</button>`;
+    return `<li class="list-row cl-row${c.id === mine ? ' is-mine' : ''}"><span class="cl-pos num">${c.pos}</span>${clanEmblem(c.em, c.col)}
+      <button type="button" class="cl-row-open" onclick="clanOpen(${jsArg(c.id)})"><span class="cl-row-name">${clanTag(c.tag)}<span>${escapeHtml(c.name)}</span></span>
+        <span class="list-row-sub">Fighters ${c.n | 0}/${c.seats | 0} · wins ${c.w | 0}</span></button>
+      <span class="cl-r num" title="Rating">${c.r | 0}</span>${act}</li>`;
+  }).join('') + '</ol>' : `<div class="empty-state"><span class="ic i-shield" aria-hidden="true"></span><span class="empty-state-title">${q ? 'No such clan' : 'No clans yet'}</span><span>${q ? 'Check the name or tag.' : 'Create the first one and invite your friends.'}</span></div>`);
+}
+async function clanJoin(id) {
+  const r = await clanDo('j' + id, 'clanJoin', { id });
+  if(!r) return clanLoadList(true);
+  clanDialogClose();
+  if(r.asked) { CLN.asked[id] = true; notify('Request sent. The leader or an officer will answer', 'success'); return clanRender(); }
+  userData.clanId = id; CLN.lastId = id; CLN.tab = 'war';
+  try { playSound('bonus'); } catch(e) {}
+  notify('You’re in the clan! Now every game scores for your team', 'success');
+  checkAchievements('tab', null);
+  loadClanTab();
+}
+
+// Картка будь-якого клану.
+async function clanOpen(id) {
+  const c = (await db.ref('clans/' + id).once('value').catch(() => null))?.val();
+  if(!c) { notify('Clan not found', 'error'); return clanLoadList(true); }
+  const names = Object.keys(c.members || {}).sort((a, b) => clanRank(c.members[a]) - clanRank(c.members[b]) || a.localeCompare(b));
+  const war = c.war || {}, tier = getClanBankTier(c.bank || 0), full = names.length >= tier.seats;
+  const asked = CLN.asked[id] || (c.joinRequests || {})[currentUser];
+  const canJoin = !clanId() && !full && !asked;
+  clanDialog(`<span class="cl-dlg-head">${clanEmblem(c.em, c.col, 'is-md')}<span>${clanTag(c.tag)} ${escapeHtml(c.name)}</span></span>`,
+    `${c.desc ? `<p class="dialog-text cl-desc">${escapeHtml(c.desc)}</p>` : ''}
+    ${clanStatsHtml(c)}
+    <p class="list-row-sub">Battles: ${war.w | 0} won, ${war.d | 0} drawn, ${war.l | 0} lost</p>
+    <div class="list cl-dlg-list">${names.map((n) => `<button type="button" class="list-row" onclick="clanDialogClose();openPublicProfile(${jsArg(n)})"><span class="list-row-main"><span class="list-row-title" data-pn="${escapeHtml(n)}">${escapeHtml(n)}</span></span><span class="list-row-end">${clanRoleName(c.members[n].role)}</span></button>`).join('')}</div>
+    ${asked && !clanId() ? '<p class="note">Your request is waiting for the leader or an officer.</p>' : ''}`,
+    (canJoin ? `<button type="button" class="btn btn-primary" onclick="clanJoin(${jsArg(id)})">${c.privacy === 'private' ? 'Request to join' : 'Join'}</button>` : '')
+    + (isAdminUser() && id !== clanId() ? `<button type="button" class="btn btn-danger" onclick="clanAdminDisband(${jsArg(id)},${jsArg(c.name)})">Розпустити (адмін)</button>` : ''));
+}
+async function clanAdminDisband(id, name) {
+  if(!(await confirmAction({ title: 'Розпустити чужий клан?', text: name, confirm: 'Disband', danger: true }))) return;
+  if(await clanDo('adm', 'clanDisband', { id })) { clanDialogClose(); notify('Clan disbanded', 'success'); clanLoadList(true); }
+}
+const clanRank = (m) => (m.role === 'leader' ? 0 : m.role === 'officer' ? 1 : 2);
+
+// ── Створення й налаштування ──
+function clanForm(c) {
+  CLN.form = c ? { em: c.em, col: c.col } : { em: CLAN_ICONS[0], col: CLAN_COLORS[0] };
+  const pick = (key, list, inner, name) => `<div class="cl-picks" role="group" aria-label="${name}">${list.map((v) => `<button type="button" class="cl-pick" data-k="${key}" data-v="${v}" aria-pressed="${CLN.form[key] === v}" aria-label="${name}: ${v}" onclick="clanPick(this)">${inner(v)}</button>`).join('')}</div>`;
+  clanDialog(c ? 'Clan settings' : 'New clan', `<form id="clanFormEl" onsubmit="event.preventDefault();clanSave(${c ? 1 : 0})">
+    ${c ? '' : `<label class="field"><span class="field-label">Clan name</span><input name="name" required minlength="3" maxlength="${CLAN_NAME_MAX}" autocomplete="off"></label>
+    <label class="field"><span class="field-label">Tag</span><input name="tag" required minlength="2" maxlength="4" autocomplete="off" autocapitalize="characters" class="cl-tag-in"><span class="field-hint">2–4 letters or digits. A tag is unique across the site.</span></label>`}
+    <label class="field"><span class="field-label">Clan description</span><textarea name="desc" rows="2" maxlength="${CLAN_DESC_MAX}">${escapeHtml((c && c.desc) || '')}</textarea></label>
+    <div class="field"><span class="field-label">Emblem</span><div class="cl-form-em"><span id="clFormEm">${clanEmblem(CLN.form.em, CLN.form.col, 'is-lg')}</span><div>
+      ${pick('em', CLAN_ICONS, (v) => `<span class="ic i-${v}" aria-hidden="true"></span>`, 'Symbol')}
+      ${pick('col', CLAN_COLORS, (v) => `<span class="cl-dot" style="--cl:var(--${v})"></span>`, 'Colour')}</div></div></div>
+    <label class="settings-row"><span class="settings-text"><span class="settings-label">Join by request</span><span class="settings-sub">The leader or an officer decides who gets in</span></span><span class="toggle-switch"><input type="checkbox" name="private" ${c && c.privacy === 'private' ? 'checked' : ''}><span class="toggle-slider"></span></span></label>
+    <button type="submit" class="btn btn-primary">${c ? 'Save' : 'Create for ₴' + CLAN_COST}</button></form>`);
+}
+function clanPick(b) {
+  CLN.form[b.dataset.k] = b.dataset.v;
+  b.parentElement.querySelectorAll('.cl-pick').forEach((x) => x.setAttribute('aria-pressed', x === b));
+  document.getElementById('clFormEm').innerHTML = clanEmblem(CLN.form.em, CLN.form.col, 'is-lg');
+}
+async function clanSave(edit) {
+  const f = document.getElementById('clanFormEl').elements, data = { desc: f.desc.value, em: CLN.form.em, col: CLN.form.col, private: f.private.checked };
+  if(edit) {
+    if(await clanDo('edit', 'clanEdit', data)) { clanDialogClose(); notify('Saved', 'success'); }
+    return;
+  }
+  const r = await clanDo('create', 'clanCreate', Object.assign(data, { name: f.name.value, tag: f.tag.value }));
+  if(!r) return;
+  clanDialogClose();
+  userData.clanId = r.id; CLN.lastId = r.id; CLN.tab = 'war';
+  try { playSound('win'); } catch(e) {}
+  notify('Clan created. Now invite your friends — you’re stronger together', 'success');
+  checkAchievements('tab', null);
+  CLN.listAt = 0;
+  loadClanTab();
+}
+
+// ── Мій клан ──
+function clanMineFrame() {
+  const tab = (t, name) => `<button type="button" class="tab" role="tab" data-t="${t}" onclick="clanTab('${t}')">${name}<span class="cl-tab-n hidden"></span></button>`;
+  return `<div class="cl-grid"><div class="cl-main">
+      <section class="panel cl-head" id="clHead"><span class="skeleton skeleton-card"></span></section>
+      <div id="clReward"></div>
+      <div class="tabs cl-tabs" role="tablist" aria-label="Clan sections">${tab('war', 'Battle')}${tab('team', 'Members')}${tab('chat', 'Chat')}${tab('bank', 'Treasury')}${tab('top', 'Top')}</div>
+      <div class="cl-pane" data-p="war"><section class="panel is-featured cl-war" id="clWar"><span class="skeleton skeleton-card"></span></section>
+        <section class="panel" id="clMy"></section><section class="panel" id="clDuel"></section><section class="panel" id="clGoals"></section><section class="panel" id="clHist"></section></div>
+      <div class="cl-pane" data-p="team"><div id="clReqs"></div><section class="panel" id="clTeam"></section></div>
+      <div class="cl-pane" data-p="bank"><section class="panel" id="clBank"></section>
+        <form class="panel" onsubmit="event.preventDefault();clanDeposit()"><label class="field"><span class="field-label">Contribution to the treasury, ₴</span><input id="clDep" type="number" inputmode="numeric" min="${CLAN_DEPOSIT_MIN}" step="1" placeholder="${CLAN_DEPOSIT_MIN}"></label>
+          <div class="chips">${[500, 1000, 5000].map((n) => `<button type="button" class="chip" onclick="document.getElementById('clDep').value=${n}">₴${clanNum(n)}</button>`).join('')}</div>
+          <button type="submit" class="btn btn-primary"><span class="ic i-coins" aria-hidden="true"></span>Contribute</button>
+          <p class="field-hint">The money works for the whole clan and can’t be taken back. If the leader disbands the clan, contributions are returned.</p></form></div>
+      <div class="cl-pane" data-p="top">${clanListFrame('Clan ranking')}</div>
+    </div>
+    <aside class="panel cl-chat cl-pane" data-p="chat" aria-label="Clan chat"><h2 class="panel-title">Clan chat</h2>
+      <div class="cl-msgs" id="clMsgs" role="log" tabindex="0"></div>
+      <form class="cl-say" onsubmit="event.preventDefault();clanSay()"><input id="clSay" maxlength="300" autocomplete="off" aria-label="Write a message" placeholder="Write a message"><button type="submit" class="btn btn-primary btn-icon" aria-label="Send"><span class="ic i-send" aria-hidden="true"></span></button></form></aside></div>`;
+}
+const clanWide = () => matchMedia('(min-width: 1100px)').matches;
+
+function clanStatsHtml(c) {
+  const tier = getClanBankTier(c.bank || 0), war = c.war || {};
+  const st = (v, l) => `<div><dt>${l}</dt><dd class="num">${v}</dd></div>`;
+  return `<dl class="cl-stats">${st(war.r === undefined ? CLAN_ELO_START : war.r, 'Rating')}${st(Object.keys(c.members || {}).length + '/' + tier.seats, 'Fighters')}${st('₴' + clanNum(c.bank || 0), 'Treasury')}${st(tier.lvl, 'Level')}</dl>`;
+}
+
+function clanMineRender() {
+  const c = CLN.d.clan, w = CLN.d.week || {};
+  if(!c || !c.members) return;
+  const tab = CLN.tab === 'chat' && clanWide() ? 'war' : CLN.tab, reqs = Object.entries(c.joinRequests || {});
+  document.querySelectorAll('#clanBody .cl-tabs .tab').forEach((b) => {
+    b.setAttribute('aria-selected', b.dataset.t === tab);
+    const n = b.dataset.t === 'team' && clanBoss() ? reqs.length : b.dataset.t === 'chat' ? clanUnread(tab) : 0, dot = b.querySelector('.cl-tab-n');
+    dot.textContent = n > 9 ? '9+' : n; dot.classList.toggle('hidden', !n);
+  });
+  document.querySelectorAll('#clanBody .cl-pane').forEach((p) => p.classList.toggle('is-on', p.dataset.p === tab));
+
+  clanPut('clHead', `<div class="cl-head-top">${clanEmblem(c.em, c.col, 'is-lg')}
+      <div class="cl-head-main"><h2 class="cl-name">${clanTag(c.tag)} ${escapeHtml(c.name)}</h2>${c.desc ? `<p class="cl-desc">${escapeHtml(c.desc)}</p>` : ''}</div></div>
+    ${clanStatsHtml(c)}
+    <div class="cl-head-act"><button type="button" class="btn btn-secondary btn-sm" onclick="clanInvite()"><span class="ic i-share" aria-hidden="true"></span>Invite friends</button>
+      ${clanBoss() ? '<button type="button" class="btn btn-ghost btn-sm" onclick="clanForm(CLN.d.clan)"><span class="ic i-settings" aria-hidden="true"></span>Set up</button>' : ''}</div>`);
+  clanPut('clWar', clanWarHtml(c, w));
+  clanPut('clMy', clanMyHtml(w));
+  clanPut('clDuel', clanDuelHtml(c, w));
+  clanPut('clGoals', clanGoalsHtml(w));
+  clanPut('clHist', clanHistHtml(c));
+  clanPut('clReqs', clanBoss() && reqs.length ? `<section class="panel"><div class="panel-head"><h2 class="panel-title">Заявки</h2><span class="badge is-accent">${reqs.length}</span></div><div class="list">` + reqs.sort((a, b) => a[1] - b[1]).map(([n]) => `
+    <div class="list-row"><span class="list-row-main"><span class="list-row-title" data-pn="${escapeHtml(n)}">${escapeHtml(n)}</span></span>
+      <button type="button" class="btn btn-primary btn-sm" ${clanOff('a' + n)} onclick="clanAnswer(${jsArg(n)},true)">Accept</button>
+      <button type="button" class="btn btn-ghost btn-sm" ${clanOff('a' + n)} onclick="clanAnswer(${jsArg(n)},false)">Decline</button></div>`).join('') + '</div></section>' : '');
+  clanPut('clTeam', clanTeamHtml(c, w));
+  clanPut('clBank', clanBankHtml(c));
+  clanChatRender();
+}
+
+// ── Битва ──
+function clanRope(a, b) {
+  const share = a + b ? Math.min(94, Math.max(6, Math.round(a / (a + b) * 100))) : 50;
+  return `<div class="cl-rope" role="img" aria-label="${a} : ${b}"><span style="width:${share}%"></span></div>`;
+}
+function clanWarHtml(c, w) {
+  const s = clanSides(w, CLN.d.foe), left = clanWeek(SlotDB.now()).end - SlotDB.now();
+  const side = (em, col, tag, name, cls) => `<div class="cl-side ${cls}">${clanEmblem(em, col, 'is-md')}<span class="cl-side-name">${tag ? clanTag(tag) : ''}<span>${escapeHtml(name)}</span></span></div>`;
+  return `<div class="cl-war-top"><span class="badge is-accent">${w.vs ? 'Battle of the week' : 'Training fight'}</span><span class="cl-left">Ends in <b class="num" data-cl-timer>${winterLeft(left)}</b></span></div>
+    <div class="cl-vs">${side(c.em, c.col, c.tag, c.name, 'is-us')}
+      <div class="cl-score num"><b class="${s.a > s.b ? 'is-up' : ''}">${clanNum(s.a)}</b><span aria-hidden="true">:</span><b class="${s.b > s.a ? 'is-up' : ''}">${clanNum(s.b)}</b></div>
+      ${w.vs ? side(w.ve, w.vc, w.vt, w.vn, 'is-foe') : `<div class="cl-side is-foe"><span class="cl-em is-md is-goal" aria-hidden="true"><span class="ic i-target"></span></span><span class="cl-side-name"><span>Goal</span></span></div>`}</div>
+    ${clanRope(s.a, s.b)}
+    <p class="cl-note">${w.vs ? '' : left > CLAN_PAIR_STOP_MS ? 'Still looking for an opponent. Your points will be kept when we find one; until then, aim for the goal. ' : 'No opponent this week: aim for the goal. '}<span>We count the best fighters’ points: ${s.k} from each clan.</span></p>
+    <details class="cl-prizes"><summary>Battle rewards</summary><ul>
+      ${(w.vs ? [['w', 'Victory'], ['d', 'Tie'], ['l', 'Defeat']] : [['tw', 'Goal reached'], ['tl', 'Goal missed']]).map(([k, name]) => `<li><span>${name}</span><b class="num">₴${clanNum(CLAN_PRIZES[k].coins)}</b><span>${CLAN_PRIZES[k].bank ? `and ₴${clanNum(CLAN_PRIZES[k].bank)} to the treasury` : ''}</span></li>`).join('')}
+      <li><span>Best fighter</span><b class="num">+₴${CLAN_MVP}</b><span>when three or more fight</span></li></ul>
+      <p class="field-hint">Everyone who scores ${CLAN_MIN_POINTS} points or more in a week gets a prize. The size of your stake doesn’t affect points.</p></details>`;
+}
+function clanMyHtml(w) {
+  const me = CLN.d.me || {}, wk = clanWk(), now = me.w === wk ? me : {}, day = now.d && now.d.day === missionDay(SlotDB.now()) ? now.d : {};
+  if(now.c && now.c !== clanId() && now.p) return '<h2 class="panel-title">My points</h2><p class="note">You’ve already fought for another clan this week. Points for the new clan start on Monday.</p>';
+  const P = CLAN_POINTS, top = clanTop(w.m), place = top.findIndex((x) => x.nick === currentUser) + 1, mine = place ? top[place - 1].p : 0;
+  const row = (icon, title, pts, n, cap) => `<li><span class="ic i-${icon}" aria-hidden="true"></span><span class="cl-earn-t">${title}<span class="list-row-sub">${pts}</span></span>
+    ${cap ? `<span class="cl-earn-n num">${n}/${cap}</span><span class="progress"><span style="width:${Math.min(100, n / cap * 100)}%"></span></span>` : ''}</li>`;
+  return `<div class="panel-head"><h2 class="panel-title">My points</h2><span class="cl-mine"><b class="num">${mine}</b>${place ? ` · place ${place}` : ''}</span></div>
+    <ul class="cl-earn">${row('users', 'Match with people', `+${P.match} points, +${P.win} for a win`, day.m | 0, P.matchCap)}
+      ${row('dice', 'Round in any game', `+${P.round} point`, day.r | 0, P.roundCap)}${row('target', 'Daily mission', `+${P.mission} points`)}</ul>
+    <p class="field-hint">The bar is the daily limit; tomorrow it starts from zero.</p>
+    <div class="cl-act"><button type="button" class="btn btn-primary" onclick="openLobby('people')"><span class="ic i-play" aria-hidden="true"></span>Play with people</button><button type="button" class="btn btn-ghost" onclick="openLobby('all')">All games</button></div>`;
+}
+function clanDuelHtml(c, w) {
+  const { k } = clanSides(w, CLN.d.foe), col = (m, title) => {
+    const top = clanTop(m).filter((x) => x.p > 0).slice(0, CLAN_FIGHTERS);
+    return `<div><h3 class="cl-duel-t">${title}</h3><ol>${top.length ? top.map((x, i) => `<li class="${x.nick === currentUser ? 'is-me' : ''}${i >= k ? ' is-out' : ''}"><span class="num">${i + 1}</span><span class="cl-nick" data-pn="${escapeHtml(x.nick)}">${escapeHtml(x.nick)}</span><b class="num">${x.p}</b></li>`).join('') : '<li class="is-empty">Nobody has played yet</li>'}</ol></div>`;
+  };
+  return `<h2 class="panel-title">Fighters of the week</h2><div class="cl-duel${w.vs ? '' : ' is-solo'}">${col(w.m, clanTag(c.tag))}${w.vs ? col(CLN.d.foe && CLN.d.foe.m, clanTag(w.vt)) : ''}</div>`;
+}
+function clanGoalsHtml(w) {
+  const me = CLN.d.me || {}, now = me.w === clanWk() ? me : {}, ready = now.c === clanId() && (now.p || 0) >= CLAN_MIN_POINTS;
+  return `<h2 class="panel-title">Weekly goals</h2><p class="field-hint">We count the whole clan together. Everyone with ${CLAN_MIN_POINTS} points or more takes the prize.</p>
+    <ul class="cl-goals">${CLAN_GOALS.map((g) => {
+    const need = clanGoalTarget(g, w.n || CLAN_FIGHTERS), n = Math.min(need, (w.g || {})[g.key] || 0), done = n >= need, got = !!(now.g || {})[g.id];
+    const end = got ? '<span class="badge is-pos">Collected</span>' : done && ready ? `<button type="button" class="btn btn-primary btn-sm" ${clanOff('g' + g.id)} onclick="clanGoal('${g.id}')">Take ₴${g.coins}</button>` : `<span class="badge">₴${g.coins}</span>`;
+    return `<li class="${done ? 'is-done' : ''}"><span class="ic i-${g.icon}" aria-hidden="true"></span><span class="cl-goal-t">${tr(g.title)}</span><span class="num cl-goal-n">${n}/${need}</span>${end}<span class="progress"><span style="width:${n / need * 100}%"></span></span></li>`;
+  }).join('')}</ul>`;
+}
+function clanHistHtml(c) {
+  const rows = (c.war && c.war.hist) || [];
+  return '<h2 class="panel-title">Past battles</h2>' + (rows.length ? '<div class="list">' + Object.values(rows).map((h) => `
+    <div class="list-row cl-hist"><span class="badge ${h.s === 'w' || h.s === 'tw' ? 'is-pos' : h.s === 'd' ? '' : 'is-neg'}">${clanResName(h.s)}</span>
+      <span class="list-row-main"><span class="list-row-title">${h.vt ? clanTag(h.vt) + ' ' + escapeHtml(h.vn) : 'Training fight'}</span><span class="list-row-sub">${clanDate(h.wk)}${h.d ? ` · rating ${h.d > 0 ? '+' : ''}${h.d | 0}` : ''}</span></span>
+      <b class="num">${h.a | 0}:${h.b | 0}</b></div>`).join('') + '</div>' : '<p class="field-hint">The first battle is still on.</p>');
+}
+
+// ── Нагороди ──
+function clanRewardHtml() {
+  if(!CLN.pending.length) return '';
+  const sum = CLN.pending.reduce((s, p) => s + p.coins, 0);
+  return `<section class="panel is-featured cl-reward"><span class="ic i-trophy" aria-hidden="true"></span><div>${CLN.pending.map((p) => `
+      <p class="cl-reward-t"><b>${clanResName(p.s)}</b> ${p.vt ? `vs ${clanTag(p.vt)}` : ''} <span class="num">${p.a} : ${p.b}</span></p>
+      <p class="list-row-sub">Your points: ${p.p}${p.mvp ? ' · you’re the clan’s best fighter' : ''}${p.goals.length ? ` · goals completed: ${p.goals.length}` : ''}</p>`).join('')}</div>
+    <button type="button" class="btn btn-primary" ${clanOff('claim')} onclick="clanClaim()">Take ₴${clanNum(sum)}</button></section>`;
+}
+function clanPaid(text) {
+  try { playSound('win'); } catch(e) {}
+  notify(text, 'success');
+}
+async function clanClaim() {
+  const r = await clanDo('claim', 'clanClaim');
+  CLN.pending = [];
+  clanRender();
+  if(r) clanPaid(`Battle reward: +₴${clanNum(r.coins)}`); else CLN.stateKey = '';
+}
+async function clanGoal(id) {
+  const r = await clanDo('g' + id, 'clanGoal', { goal: id });
+  if(r) clanPaid(`Clan goal completed: +₴${clanNum(r.coins)}`);
+}
+
+// ── Склад ──
+function clanTeamHtml(c, w) {
+  const m = w.m || {}, names = Object.keys(c.members).sort((a, b) => clanRank(c.members[a]) - clanRank(c.members[b]) || (m[b] || 0) - (m[a] || 0) || a.localeCompare(b));
+  return `<div class="panel-head"><h2 class="panel-title">Members</h2><span class="num">${names.length}/${getClanBankTier(c.bank || 0).seats}</span></div><div class="list">` + names.map((n) => {
+    const x = c.members[n], p = m[n] || 0;
+    return `<div class="list-row"><span class="list-row-main"><span class="list-row-title"><span data-pn="${escapeHtml(n)}">${escapeHtml(n)}</span>${x.role !== 'member' ? ` <span class="badge ${x.role === 'leader' ? 'is-accent' : 'is-info'}">${clanRoleName(x.role)}</span>` : ''}${friendsIsOnline(n) ? ' <span class="badge is-pos">online</span>' : ''}</span>
+      <span class="list-row-sub">This week: ${p} ${clanPointsWord(p)}${x.gave ? ` · contributed ₴${clanNum(x.gave)}` : ''}</span></span>
+      ${n === currentUser ? '' : `<button type="button" class="btn btn-ghost btn-icon" onclick="clanMember(${jsArg(n)})" aria-label="Actions for ${escapeHtml(n)}"><span class="ic i-menu" aria-hidden="true"></span></button>`}</div>`;
+  }).join('') + `</div><div class="cl-act"><button type="button" class="btn btn-ghost" ${clanOff('leave')} onclick="clanLeave()">Leave the clan</button>${clanMyRole() === 'leader' ? `<button type="button" class="btn btn-ghost cl-danger" ${clanOff('disband')} onclick="clanDisband()">Disband the clan</button>` : ''}</div>`;
+}
+function clanMember(n) {
+  const c = CLN.d.clan, x = c && c.members[n], mine = clanMyRole();
+  if(!x) return;
+  const row = (icon, text, js) => `<button type="button" class="list-row" onclick="clanDialogClose();${js}"><span class="ic i-${icon}" aria-hidden="true"></span><span class="list-row-main">${text}</span></button>`;
+  const arg = jsArg(n), kick = mine === 'leader' || (mine === 'officer' && x.role === 'member');
+  clanDialog(`<span data-pn="${escapeHtml(n)}">${escapeHtml(n)}</span>`, `<div class="list cl-dlg-list">
+    ${row('person', 'Profile', `openPublicProfile(${arg})`)}${row('mail', 'Message', `messageUser(${arg})`)}
+    ${mine === 'leader' ? (x.role === 'officer' ? row('person', 'Remove as officer', `clanRole(${arg},'member')`) : row('shield', 'Make an officer', `clanRole(${arg},'officer')`)) + row('crown', 'Pass on leadership', `clanRole(${arg},'leader')`) : ''}
+    ${kick ? row('close', 'Remove from the clan', `clanKick(${arg})`) : ''}</div>`);
+}
+async function clanRole(n, role) {
+  if(role === 'leader' && !(await confirmAction({ title: 'Pass on leadership?', text: `${n} becomes the leader and you become an officer.`, confirm: 'Pass on', danger: true }))) return;
+  if(await clanDo('role', 'clanRole', { nick: n, role })) notify(`${n}: ${clanRoleName(role)}`, 'success');
+}
+async function clanKick(n) {
+  if(!(await confirmAction({ title: 'Remove from the clan?', text: `${n} will lose their place in the clan; their contribution stays in the treasury.`, confirm: 'Remove', danger: true }))) return;
+  if(await clanDo('kick', 'clanKick', { nick: n })) notify('The player was removed from the clan', 'info');
+}
+async function clanAnswer(n, yes) {
+  if(await clanDo('a' + n, 'clanAnswer', { nick: n, yes }) && yes) notify(`${n} is now in the clan`, 'success');
+}
+async function clanLeave() {
+  const last = Object.keys(CLN.d.clan.members).length === 1;
+  if(!(await confirmAction({ title: 'Leave the clan?', text: last ? 'You’re the last one here, so the clan will disappear and your contribution will be returned.' : 'Your contribution stays in the treasury. Points for another clan will only count from Monday.', confirm: 'Leave', danger: true }))) return;
+  if(await clanDo('leave', 'clanLeave')) clanGone('You’re no longer in the clan');
+}
+async function clanDisband() {
+  if(!(await confirmAction({ title: 'Disband the clan?', text: 'The clan, its chat and rating will be gone for good. Every member gets their contribution back.', confirm: 'Disband', danger: true }))) return;
+  if(await clanDo('disband', 'clanDisband')) clanGone('Clan disbanded');
+}
+function clanGone(text) {
+  delete userData.clanId; CLN.lastId = ''; CLN.listAt = 0;
+  notify(text, 'info');
+  loadClanTab();
+}
+
+// ── Скарбниця ──
+function clanBankHtml(c) {
+  const bank = c.bank || 0, tier = getClanBankTier(bank), up = CLAN_BANK_TIERS.slice().reverse().find((t) => t.min > bank);
+  return `<div class="panel-head"><h2 class="panel-title">Treasury</h2><b class="num cl-bank">₴${clanNum(bank)}</b></div>
+    ${up ? `<span class="progress"><span style="width:${Math.min(100, (bank - tier.min) / (up.min - tier.min) * 100)}%"></span></span><p class="field-hint">₴${up.lvl} left to level ${clanNum(up.min - bank)}</p>` : '<p class="field-hint">Top level reached.</p>'}
+    <div class="table-wrap"><table class="cl-tiers"><thead><tr><th>Level</th><th>Від</th><th>Cashback</th><th>Places</th></tr></thead><tbody>${CLAN_BANK_TIERS.slice().reverse().map((t) => `<tr${t.lvl === tier.lvl ? ' class="is-now"' : ''}><td class="num">${t.lvl}</td><td class="num">₴${clanNum(t.min)}</td><td class="num">${t.cashback ? '+' + clanPct(t.cashback) : '—'}</td><td class="num">${t.seats}</td></tr>`).join('')}</tbody></table></div>
+    <p class="field-hint">The treasury grows with contributions and battle rewards.</p>`;
+}
+async function clanDeposit() {
+  const inp = document.getElementById('clDep'), amount = Number(inp.value);
+  if(!Number.isSafeInteger(amount) || amount < CLAN_DEPOSIT_MIN) return notify(`Contributions start at ${CLAN_DEPOSIT_MIN} ₴`, 'error');
+  if(!(await confirmAction({ title: `Contribute ₴${clanNum(amount)}?`, text: 'The money goes to the clan treasury and can’t be taken back.', confirm: 'Contribute' }))) return;
+  const r = await clanDo('dep', 'clanDeposit', { amount });
+  if(!r) return;
+  inp.value = '';
+  clanPaid(`To the treasury: ₴${clanNum(amount)}`);
+}
+
+// ── Чат ──
+const clanSeenKey = () => 'slotok_clan_seen_' + clanId();
+function clanChatRows() { return Object.values(CLN.d.chat || {}).filter((m) => m && m.ts).sort((a, b) => a.ts - b.ts); }
+function clanUnread(tab) {
+  if(clanWide() || tab === 'chat') return 0;
+  let seen = 0;
+  try { seen = Number(localStorage.getItem(clanSeenKey())) || 0; } catch(e) {}
+  return clanChatRows().filter((m) => m.ts > seen && !m.sys && m.user !== currentUser).length;
+}
+function clanSysText(m) {
+  const a = m.a === undefined ? '' : String(m.a), b = m.b === undefined ? '' : String(m.b);
+  if(m.sys === 'join') return `${a} is now in the clan`;
+  if(m.sys === 'leave') return b ? `${a} is no longer in the clan. The new leader is ${b}` : `${a} is no longer in the clan`;
+  if(m.sys === 'kick') return `${a} was removed from the clan`;
+  if(m.sys === 'role') return b === 'leader' ? `New clan leader: ${a}` : b === 'officer' ? `New officer: ${a}` : `${a} is a fighter again`;
+  if(m.sys === 'war') return `The battle is on! Opponent: [${a}] ${b}`;
+  if(m.sys === 'res') return `${clanResName(m.s)}: ${a} : ${b}`;
+  return '';
+}
+function clanChatRender() {
+  const box = document.getElementById('clMsgs');
+  if(!box) return;
+  const down = box.scrollHeight - box.scrollTop - box.clientHeight < 80, rows = clanChatRows();
+  const time = (ts) => new Date(ts).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  const was = box._html;
+  clanPut('clMsgs', rows.length ? rows.map((m) => {
+    if(m.sys) return `<p class="cl-sys">${escapeHtml(clanSysText(m))}</p>`;
+    const hide = m.user !== currentUser && isAbusiveText(m.text);
+    return `<div class="cl-msg${m.user === currentUser ? ' is-me' : ''}"><div class="cl-msg-top"><button type="button" class="link-btn" data-pn="${escapeHtml(m.user)}" onclick="openPublicProfile(${jsArg(m.user)})">${escapeHtml(m.user)}</button><time>${time(m.ts)}</time></div><div class="cl-msg-text">${hide ? '<i>Message hidden by the filter</i>' : escapeHtml(m.text || '')}</div></div>`;
+  }).join('') : '<p class="cl-sys">Write the first message</p>');
+  if(box._html !== was && (down || was === undefined)) clanChatDown();
+  if(box.offsetParent && rows.length) try { localStorage.setItem(clanSeenKey(), rows[rows.length - 1].ts); } catch(e) {}
+}
+function clanChatDown(focus) {
+  const box = document.getElementById('clMsgs');
+  if(box) box.scrollTop = box.scrollHeight;
+  if(focus && matchMedia('(hover: hover)').matches) document.getElementById('clSay')?.focus();
+}
+function clanSay() {
+  const inp = document.getElementById('clSay'), text = inp.value.trim(), id = clanId();
+  if(!text || !id) return;
+  inp.value = '';
+  db.ref('clan_chats/' + id).push({ user: currentUser, text, ts: SlotDB.NOW }).then(() => {
+    clanChatDown();
+    // Хто зараз на сайті — побачить і так, решті — пуш.
+    Object.keys((CLN.d.clan && CLN.d.clan.members) || {}).filter((m) => m !== currentUser && !friendsIsOnline(m)).forEach((m) => notifyBot('player-ping', null, { to: m, kind: 'clan-chat' }));
+  }).catch(() => { inp.value = text; notify('Couldn’t send. Try again.', 'error'); });
+}
+
+// ── Запрошення: посилання /?clan=<id> (у Telegram — startapp=c_<id>_<нік>) ──
+(function captureClanLink() {
+  try {
+    const id = new URLSearchParams(location.search).get('clan');
+    if(!id) return;
+    if(/^[A-Za-z0-9]{4,40}$/.test(id)) sessionStorage.setItem('slotok_clan', id);
+    const url = new URL(location.href);
+    url.searchParams.delete('clan');
+    history.replaceState(null, '', url.pathname + url.search + url.hash);
+  } catch(e) { /* без посилання */ }
+})();
+function clanOpenLink() {
+  let id = null;
+  try { id = sessionStorage.getItem('slotok_clan'); sessionStorage.removeItem('slotok_clan'); } catch(e) {}
+  if(!id) return;
+  switchTab('clans');
+  if(clanId() !== id) clanOpen(id);
+}
+async function clanInvite() {
+  const c = CLN.d.clan, id = clanId(), t = SOC.cfg && SOC.cfg.telegram;
+  const url = inTelegram() && t && t.app ? `https://t.me/${t.bot}?startapp=c_${id}_${b64Nick(currentUser)}` : `${location.origin}/?clan=${id}&ref=${encodeURIComponent(currentUser)}`;
+  const text = `Join our clan “${c.name}” on SlotOK — let’s win the battle of the week together!`;
+  if(inTelegram()) return openTelegramUrl('https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(text));
+  if(navigator.share) {
+    try { await navigator.share({ title: 'SlotOK', text, url }); return; }
+    catch(e) { if(e && e.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(url); notify('Link copied', 'success'); }
+  catch(e) { window.prompt('Copy the link:', url); }
+}
+
+// ── Картка на Головній ──
+function clanCardRender() {
+  const el = document.getElementById('clanCard');
+  if(!el) return;
+  el.classList.toggle('hidden', demoPlaysLocally());
+  const id = clanId(), pub = CLN.d.pub, w = CLN.d.week || {};
+  if(!id) return void clanPut('clanCard', `<button type="button" class="list-row league-card-btn" onclick="switchTab('clans')"><span class="ic i-shield" aria-hidden="true"></span><span class="list-row-main"><span class="list-row-title">Clans</span><span class="list-row-sub">Build a team for the battle of the week</span></span>${clanReward() ? '<span class="badge is-accent">reward</span>' : ''}</button>`);
+  if(!pub) return;
+  const s = clanSides(w, CLN.d.foe), mine = (w.m && w.m[currentUser]) || 0;
+  clanPut('clanCard', `<button type="button" class="cl-card" onclick="switchTab('clans')">
+    <span class="cl-card-top">${clanEmblem(pub.em, pub.col)}<span class="cl-card-main"><span class="list-row-title">${escapeHtml(pub.name)}</span><span class="list-row-sub">${w.vs ? `Battle vs ${clanTag(w.vt)}` : 'Training fight'}</span></span>
+      ${clanReward() ? '<span class="badge is-accent">reward</span>' : `<span class="cl-card-score num">${s.a} : ${s.b}</span>`}</span>
+    ${clanRope(s.a, s.b)}
+    <span class="cl-card-foot"><span>My points: <b class="num">${mine}</b></span><b class="num" data-cl-timer>${winterLeft(clanWeek(SlotDB.now()).end - SlotDB.now())}</b></span></button>`);
+}
+
+// Клан у публічному профілі (викликає openPublicProfile).
+async function clanProfileBadge(name) {
+  if(!db) return;
+  const id = (await db.ref('users/' + name + '/clanId').once('value').catch(() => null))?.val();
+  const c = id && (await db.ref('clan_pub/' + id).once('value').catch(() => null))?.val(), box = document.querySelector('#pubProfileContent .pub-badges');
+  if(!c || !box) return;
+  box.insertAdjacentHTML('afterbegin', `<button type="button" class="badge cl-prof" onclick="closeTabModal('pub-profile-modal');clanOpen(${jsArg(id)})"><span class="ic i-shield" aria-hidden="true"></span>${escapeHtml(c.tag)}</button>`);
+}
+
+setInterval(clanTick, 1000);
+document.addEventListener('visibilitychange', () => { if(currentUser) clanSync(); });

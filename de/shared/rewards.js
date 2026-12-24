@@ -55,12 +55,12 @@ const CASHBACK_MAX_PER_BET  = 50;    // грн
 const CASHBACK_MAX_PER_WEEK = 5000;  // грн
 const CASHBACK_MIN_CLAIM    = 2000;  // грн — мінімум для виводу
 
-// Тіри кланового банку → бонус кешбеку для всіх учасників клану
+// Рівень клану — від грошей у скарбниці: скільки місць і який кешбек додається всім учасникам.
 const CLAN_BANK_TIERS = [
-  { min: 100000, cashback: 0.005, label: 'Tier 3', tag: 'gold-animated' },
-  { min: 25000,  cashback: 0.0025, label: 'Tier 2', tag: 'gold' },
-  { min: 5000,   cashback: 0.001, label: 'Tier 1', tag: 'green' },
-  { min: 0,      cashback: 0,     label: 'Ohne Tier', tag: 'none' }
+  { lvl: 4, min: 100000, cashback: 0.005,  seats: 30 },
+  { lvl: 3, min: 25000,  cashback: 0.0025, seats: 20 },
+  { lvl: 2, min: 5000,   cashback: 0.001,  seats: 15 },
+  { lvl: 1, min: 0,      cashback: 0,      seats: 10 },
 ];
 function getClanBankTier(bank) {
   return CLAN_BANK_TIERS.find(t => (bank || 0) >= t.min) || CLAN_BANK_TIERS[CLAN_BANK_TIERS.length - 1];

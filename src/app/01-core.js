@@ -275,7 +275,6 @@ function startDataSync() {
             userData = data;
             migrateCardFreeze();
             retireLegacyExternalCard();
-            syncClanBankListener();
             if(userData.banned) { alert("ВАШ АКАУНТ ЗАБЛОКОВАНО!" + (userData.banReason ? "\nПричина: " + tr(userData.banReason) : "")); logout(); return; }
             // Само-виключення — раніше цей прапорець лише встановлювався і ніде
             // й ніколи не перевірявся, тож гравець міг зайти назад одразу ж.
@@ -341,6 +340,7 @@ function startDataSync() {
               window._initDone = true;
               setTimeout(initHomeTab, 100);
               setTimeout(openPendingPlayLink, 700);
+              setTimeout(clanOpenLink, 900);
               setTimeout(initBgMusicFromSettings, 1800);
               setTimeout(checkCardOnboarding, 3500);
               setTimeout(checkChangelogBadge, 1000);

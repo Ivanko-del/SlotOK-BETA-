@@ -25,7 +25,7 @@ const LANGS = [
   { id: "de", col: 1, locale: "de-DE", og: "de_DE" },
 ];
 // спільні з сервером файли, у яких є тексти для екрана (решта вантажиться з /shared/)
-const SHARED = ["rewards", "age", "shop", "missions", "winter", "leagues", "games"].map((n) => `shared/${n}.js`);
+const SHARED = ["rewards", "age", "shop", "missions", "winter", "leagues", "clans", "games"].map((n) => `shared/${n}.js`);
 const RT_MARK = "const I18N_RT = null; /* i18n-runtime */";
 // виклики в app.js, чиї тексти лягають у базу й потім показуються через tr()
 const STORED = new Set(["addToHistory", "addToWinFeed", "publishLiveBet", "addCardTransaction", "pushCardTx", "ukOnly"]);

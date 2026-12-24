@@ -45,7 +45,7 @@ async function seed(ns) {
   box.tree = {
     users: {
       alice: { balance: 100, pass: "pbkdf2$1$aa$bb", avatar: "👤" },
-      bob: { balance: 50, pass: "pbkdf2$1$aa$bb" },
+      bob: { balance: 50, pass: "pbkdf2$1$aa$bb", clanId: "c1" },
       theivankoo: { balance: 0 },
     },
     bot_config: { adminChatId: 1 },
@@ -323,7 +323,19 @@ async function closedByDefault(ns) {
   assert.strictEqual(await bob.post("win_feed", { user: "bob", game: "slots", amount: 10, time: 3 }), OK, "свій виграш у стрічку");
   assert.strictEqual(await bob.post("clan_chats/c1", { user: "bob", text: "привіт", ts: 1 }), OK, "клан-чат");
   assert.strictEqual(await bob.get("clan_chats/c1"), OK);
-  assert.strictEqual(await bob.put("clans/c1/members/bob", true), OK, "вступ у клан (поки на клієнті)");
+  // Клани: усе пише сервер (lib/clans.js); чат клану — лише для його учасників.
+  assert.strictEqual(await alice.get("clan_chats/c1"), NO, "чужий чат клану не читається");
+  assert.strictEqual(await alice.post("clan_chats/c1", { user: "alice", text: "пустіть", ts: 1 }), NO, "у чужий чат не пишеться");
+  assert.strictEqual(await bob.post("clan_chats/c1", { user: "bob", sys: "res", s: "w", ts: 1 }), NO, "службовий рядок пише лише сервер");
+  assert.strictEqual(await bob.get("clans/c1"), OK);
+  assert.strictEqual(await bob.get("clan_pub", '&orderBy="r"&limitToLast=10'), OK, "рейтинг кланів");
+  assert.strictEqual(await bob.get("clan_week/c1_2026-12-21"), OK, "рахунок битви");
+  assert.strictEqual(await bob.get("clan_me/bob"), OK);
+  assert.strictEqual(await bob.get("clan_me/alice"), NO, "чужий лічильник очок");
+  for (const p of ["clans/c1/members/bob/role", "clans/c1/bank", "clan_pub/c1/r", "clan_week/c1_2026-12-21/m/bob", "clan_me/bob/p", "clan_queue/2026-12-21/c1", "clan_tags/ABC", "users/bob/clanId", "users/alice/clanId"]) {
+    assert.strictEqual(await bob.put(p, 5), NO, `клани пише лише сервер: ${p}`);
+  }
+  for (const p of ["clan_queue", "clan_tags", "clan_week", "clan_me", "clan_chats"]) assert.strictEqual(await bob.get(p), NO, `${p} цілком не читається`);
   assert.strictEqual(await bob.put("mp_rooms/r1/guest", "bob"), OK, "мультиплеєр-кімната (поки на клієнті)");
   assert.strictEqual(await bob.get("site_config"), OK, "налаштування сайту — залогіненим");
   assert.strictEqual(await bob.get("global_chat"), OK);
@@ -369,10 +381,10 @@ async function rooms(ns, alice, bob, anon) {
   assert.strictEqual(await bob.put("room_invites/alice/r2", { from: "bob" }), NO, "запрошення пише лише сервер");
   // Ключ із лапками чи тегом не пише ніхто з браузера (захист екранів, що вставляють ключі в розмітку).
   for (const k of ["x');alert(1)//", "<img src=x>", 'a"b', "a&b", "a`b"]) {
-    assert.strictEqual(await alice.put(`clans/${k.replace(/\//g, "")}`, { name: "x" }), NO, "небезпечний ключ у шляху");
-    assert.strictEqual(await alice.put("clans/c9", { members: { [k.replace(/\//g, "")]: 1 } }), NO, "небезпечний ключ у даних");
+    assert.strictEqual(await alice.put(`mp_rooms/${k.replace(/\//g, "")}`, { name: "x" }), NO, "небезпечний ключ у шляху");
+    assert.strictEqual(await alice.put("mp_rooms/c9", { members: { [k.replace(/\//g, "")]: 1 } }), NO, "небезпечний ключ у даних");
   }
-  assert.strictEqual(await alice.put("clans/c9", { name: "Козаки <3", desc: "it's ok" }), OK, "у значеннях — будь-що, їх екранує екран");
+  assert.strictEqual(await alice.put("mp_rooms/c9", { name: "Козаки <3", desc: "it's ok" }), OK, "у значеннях — будь-що, їх екранує екран");
   assert.strictEqual(await alice.put("minesweeper_records/easy/alice", { t: 12.5, at: 1 }), OK, "свій рекорд");
   assert.strictEqual(await alice.put("minesweeper_records/easy/bob", { t: 1, at: 1 }), NO, "чужий рекорд");
   assert.strictEqual(await alice.put("minesweeper_records/easy/alice", { t: -1 }), NO, "дурний час");

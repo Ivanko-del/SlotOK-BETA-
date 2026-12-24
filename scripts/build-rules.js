@@ -64,7 +64,9 @@ function build() {
   // Новий запис від свого імені (поле field === auth.uid); видалити — своє або адмін.
   const ownEntry = (field) =>
     `auth != null && (${isAdmin} || (!data.exists() && newData.child('${field}').val() === auth.uid) || (!newData.exists() && data.child('${field}').val() === auth.uid))`;
-  // Спільний стан, який браузер поки пише сам (мультиплеєр, клани): лише
+  // Учасник клану $c.
+  const inClan = "root.child('users').child(auth.uid).child('clanId').val() === $c";
+  // Спільний стан, який браузер поки пише сам (старий мультиплеєр): лише
   // залогінені, читати — лише залогінені. Справжній захист — перенос на
   // сервер (api/room.js), див. ROADMAP.md.
   const clientShared = (extra = {}) => ({ ".read": authed, $k: { ".write": authed }, ...extra });
@@ -141,8 +143,8 @@ function build() {
     virtualCard: { ...userFieldOwner, totalIn: increaseOnly("totalIn") },
     history: { ...userFieldOwner, $h: { ".write": "auth != null && !data.exists()" } },
     cardTx: { ...userFieldOwner, $t: { ".write": "auth != null && !data.exists()" } },
-    // Вступ до клану підтверджує власник/офіцер клану, тобто чужий гравець.
-    clanId: { ".write": "auth != null" },
+    // Хто в якому клані, вирішує сервер (lib/clans.js).
+    clanId: { ".write": false },
     // Відмітки «нагороду вже забрано» ставить сервер (api/reward.js).
     lastDailyBonus: adminOnly,
     dailyStreak: adminOnly,
@@ -230,7 +232,12 @@ function build() {
       ".read": false,
       $u: { ".write": onlyMe("$u"), ".validate": "newData.isNumber() && newData.val() === now" },
     },
-    clan_chats: { ".read": authed, $c: { $m: { ".write": ownEntry("user"), ...chatMessage(["user", "sender"]) } } },
+    // Чат клану бачать і пишуть лише його учасники (адмін — для модерації);
+    // службові рядки (sys) кладе сервер (lib/clans.js).
+    clan_chats: { ".read": isAdmin, $c: {
+      ".read": `auth != null && ${inClan}`,
+      $m: { ".write": `${ownEntry("user")} && (${inClan} || ${isAdmin})`, ...chatMessage(["user", "sender"]), sys: v("false") },
+    } },
     // ПМ: скриньку pm/<нік> читає лише її власник (і адмін). Писати в чужу
     // скриньку — лише нове повідомлення від свого імені (from === auth.uid) і
     // лише якщо тебе не заблоковано. Службові повідомлення з довільним from
@@ -266,7 +273,11 @@ function build() {
     win_feed: { ".read": true, ".indexOn": ["ts", "time"], $k: { ".write": ownEntry("user") } },
     // Хто зараз онлайн: кожен ставить/знімає лише свою позначку.
     online: { ".read": authed, $u: { ".write": onlyMe("$u") } },
-    clans: clientShared(),
+    // Клани (lib/clans.js): пише лише сервер. clan_queue і clan_tags правил не мають — закриті.
+    clans: { ".read": authed, ".write": false },
+    clan_pub: { ".read": authed, ".write": false, ".indexOn": ["r"] },
+    clan_week: { ".read": false, ".write": false, $w: { ".read": authed } },
+    clan_me: { ".read": false, ".write": false, $u: { ".read": onlyMe("$u") } },
     // Мітка авто-очищення лобі-чату — лише адмін (initChatAutoClear).
     chat_meta: adminNode(),
 

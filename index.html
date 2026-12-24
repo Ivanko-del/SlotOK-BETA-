@@ -234,6 +234,8 @@
         <!-- Щоденні місії з серією (src/app/57-missions.js): три місії доби, нагороди рахує сервер -->
         <section id="missionsCard" class="panel missions-card hidden" aria-label="Щоденні місії"></section>
         <!-- Рейтингові ліги (src/app/58-leagues.js) -->
+        <!-- Битва мого клану (src/app/70-clans.js) -->
+        <section id="clanCard" class="panel hidden" aria-label="Клан"></section>
         <section id="leagueCard" class="panel hidden" aria-label="Рейтингові ліги"></section>
         <!-- Mystery Box — тільки для нових гравців перші 24 год -->
         <div id="mysteryBoxWidget" class="hidden" data-adult></div>
@@ -1813,7 +1815,7 @@
           <button type="button" class="list-row menu-item" onclick="openChat()"><span class="menu-ic"><span class="ic i-chat" aria-hidden="true"></span></span><span class="list-row-main"><span class="list-row-title">Глобальний чат</span></span><span class="ic i-chevron-right list-row-end" aria-hidden="true"></span></button>
           <button type="button" class="list-row menu-item" onclick="switchTab('pm')"><span class="menu-ic">✉️</span><span class="list-row-main"><span class="list-row-title">Приватні повідомлення</span></span> <span id="pmBadge" class="tab-badge hidden">!</span><span class="ic i-chevron-right list-row-end" aria-hidden="true"></span></button>
           <button type="button" class="list-row menu-item" onclick="switchTab('friends');friendsRender()"><span class="menu-ic">🤝</span><span class="list-row-main"><span class="list-row-title">Друзі</span><span class="list-row-sub">Запити, запрошення за стіл</span></span><span class="badge is-accent friends-badge hidden"></span><span class="ic i-chevron-right list-row-end" aria-hidden="true"></span></button>
-          <button type="button" class="list-row menu-item" onclick="switchTab('clans')"><span class="menu-ic">🛡️</span><span class="list-row-main"><span class="list-row-title">Клани</span></span><span class="ic i-chevron-right list-row-end" aria-hidden="true"></span></button>
+          <button type="button" class="list-row menu-item" onclick="switchTab('clans')"><span class="menu-ic"><span class="ic i-shield" aria-hidden="true"></span></span><span class="list-row-main"><span class="list-row-title">Клани</span><span class="list-row-sub">Щотижнева битва, чат, скарбниця</span></span><span class="clan-badge htbadge hidden">1</span><span class="ic i-chevron-right list-row-end" aria-hidden="true"></span></button>
           <button type="button" class="list-row menu-item" onclick="openSupportModal()"><span class="menu-ic">💬</span><span class="list-row-main"><span class="list-row-title">Підтримка</span><span class="list-row-sub">Чат, скарги й пропозиції</span></span> <span class="htbadge hidden" id="supportUnreadBadge">0</span><span class="ic i-chevron-right list-row-end" aria-hidden="true"></span></button>
           <button type="button" class="list-row menu-item" onclick="showReferralQR()"><span class="menu-ic">📲</span><span class="list-row-main"><span class="list-row-title">QR-код запрошення</span></span><span class="ic i-chevron-right list-row-end" aria-hidden="true"></span></button>
       </nav>
@@ -1852,55 +1854,8 @@
     <!-- ===== КЛАНИ ===== -->
     <div id="tab-clans" class="screen hidden">
       <button type="button" class="back-btn" onclick="switchTab('more')" aria-label="Назад"><span class="ic i-arrow-left" aria-hidden="true"></span><span class="game-back-lbl">Назад</span></button>
-      <h2 style="color:var(--accent);margin-bottom:4px;">🛡️ Клани</h2>
-      <div style="color:var(--fg-3);font-size:13px;margin-bottom:15px;">Об'єднуйся з гравцями, виконуй спільні завдання</div>
-
-      <div id="clanView">
-        <!-- Динамічно заповнюється JS -->
-      </div>
-
-      <div class="section-header">🏆 Ліга кланів</div>
-      <div id="clanLeagueList"></div>
-
-      <!-- Якщо немає клану -->
-      <div id="noClanSection">
-        <div class="clan-banner none" style="text-align:center;">
-          <div style="font-size:40px;margin-bottom:10px;">🛡️</div>
-          <div style="font-size:16px;font-weight:bold;margin-bottom:5px;">Ви не в клані</div>
-          <div style="color:var(--fg-3);font-size:13px;">Створи власний або вступи до існуючого</div>
-        </div>
-        <div class="box">
-          <div class="section-header" style="margin-top:0;">⚔️ Створити клан</div>
-          <input id="clanNameInput" placeholder="Назва клану (макс 20 символів)">
-          <input id="clanTagInput" placeholder="Тег [3-4 літери, напр. PRO]" style="text-transform:uppercase;">
-          <input id="clanDescInput" placeholder="Опис клану...">
-          <button class="btn-gold" onclick="createClan()">🛡️ СТВОРИТИ КЛАН (500₴)</button>
-        </div>
-        <div class="section-header">🔍 Вступити до клану</div>
-        <div id="clanListPublic"></div>
-        <button class="btn-outline" onclick="loadPublicClans()">🔄 Оновити список</button>
-      </div>
-
-      <!-- Якщо в клані -->
-      <div id="myClanSection" class="hidden">
-        <div id="myClanBanner" class="clan-banner member"></div>
-        <div id="clanPrivacySection"></div>
-        <div id="clanJoinRequestsSection"></div>
-        <div id="clanPerkSection"></div>
-        <div class="section-header">🏆 Тижневі завдання клану</div>
-        <div id="clanTasksList"></div>
-        <div class="section-header">👥 Учасники</div>
-        <div id="clanMembersList"></div>
-
-        <div class="section-header">💬 Чат клану</div>
-        <div id="clanChatMessages" style="height:220px;overflow-y:auto;background:var(--bg);border:1px solid var(--line);border-radius:var(--r-sm);padding:10px;margin-bottom:8px;box-shadow:var(--bevel), inset 0 2px 8px rgb(var(--shade-rgb) / 0.4);"></div>
-        <div style="display:flex;gap:6px;">
-          <input id="clanChatInput" placeholder="Повідомлення..." style="flex:1;min-width:0;" maxlength="300" onkeydown="if(event.key==='Enter')sendClanChatMsg(userData.clanId)">
-          <button class="btn-gold" style="width:auto;flex-shrink:0;padding:0 16px;" onclick="sendClanChatMsg(userData.clanId)">➤</button>
-        </div>
-
-        <button id="leaveClanBtn" class="btn-red" style="margin-top:10px;" onclick="leaveClan()">🚪 Покинути клан</button>
-      </div>
+      <h1 class="screen-title">Клани</h1>
+      <div id="clanBody"></div>
     </div>
 
     <!-- ===== ЛІДЕРБОРД ===== -->
@@ -3822,7 +3777,7 @@
     <div class="nav-extra">
       <div class="nav-group">Спільнота</div>
       <button type="button" class="nav-item" data-nav="chat" onclick="openChat()"><span class="ic i-chat nav-ic" aria-hidden="true"></span><span class="nav-label">Чат</span></button>
-      <button type="button" class="nav-item" data-nav="clans" onclick="switchTab('clans')"><span class="ic i-shield nav-ic" aria-hidden="true"></span><span class="nav-label">Клани</span></button>
+      <button type="button" class="nav-item" data-nav="clans" onclick="switchTab('clans')"><span class="ic i-shield nav-ic" aria-hidden="true"></span><span class="nav-label">Клани</span><span class="clan-badge nav-badge hidden">1</span></button>
       <button type="button" class="nav-item" data-nav="leagues" onclick="openLeagues()"><span class="ic i-medal nav-ic" aria-hidden="true"></span><span class="nav-label">Ліги</span></button>
       <button type="button" class="nav-item" data-nav="leaderboard" onclick="switchTab('leaderboard')"><span class="ic i-bar-chart nav-ic" aria-hidden="true"></span><span class="nav-label">Рейтинги</span></button>
       <button type="button" class="nav-item" data-nav="tournaments" onclick="switchTab('tournaments')"><span class="ic i-trophy nav-ic" aria-hidden="true"></span><span class="nav-label">Турніри</span></button>
@@ -4745,6 +4700,8 @@
   <script defer src="shared/winter.js"></script>
   <!-- Рейтингові ліги (ігри, ліги, сезон) — той самий файл читає сервер (lib/leagues.js) -->
   <script defer src="shared/leagues.js"></script>
+  <!-- Клани (межі, очки, призи, битви тижня) — той самий файл читає сервер (lib/clans.js) -->
+  <script defer src="shared/clans.js"></script>
   <!-- Каталог ігор: назви, полиці, позначки -->
   <script defer src="shared/games.js"></script>
   <!-- Main app -->
