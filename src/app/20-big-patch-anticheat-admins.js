@@ -538,67 +538,6 @@ function toggleWishlist(item) {
   }
   localStorage.setItem('slotok_wishlist', JSON.stringify(_wishlist));
 }
-// ── КЛАНОВИЙ ЧАТ ──────────────────────────────────────────────
-var _clanChatListener = null;
-function initClanChat(clanId) {
-  if (!clanId) return;
-  var msgEl = document.getElementById('clanChatMessages');
-  if (!msgEl) return;
-  if (_clanChatListener) db.ref('clan_chats/' + clanId).off('value', _clanChatListener);
-  _clanChatListener = db.ref('clan_chats/' + clanId).limitToLast(50).on('value', function(snap) {
-    var msgs = snap.val() || {};
-    msgEl.innerHTML = Object.values(msgs).sort(function(a,b) { return a.ts-b.ts; }).map(function(m) {
-      var isMe = m.user === currentUser;
-      // Старі повідомлення зберігали весь userData.avatar як є (могло бути base64-фото,
-      // до ~80к символів) — підтримуємо і новий формат (avatarEmoji/avatarUrl), і legacy.
-      var avatarUrl = m.avatarUrl || (typeof m.avatar === 'string' && m.avatar.length > 10 ? m.avatar : null);
-      var avatarEmoji = m.avatarEmoji || (typeof m.avatar === 'string' && m.avatar.length <= 4 ? m.avatar : '👤');
-      var avHtml = avatarUrl
-        ? '<img src="' + escapeHtml(avatarUrl) + '" style="width:20px;height:20px;border-radius:50%;object-fit:cover;flex-shrink:0;" onerror="this.replaceWith(document.createTextNode(\'👤\'))">'
-        : escapeHtml(avatarEmoji);
-      return '<div style="display:flex;flex-direction:' + (isMe ? 'row-reverse' : 'row') + ';gap:8px;margin-bottom:8px;">'
-        + '<div style="font-size:20px;flex-shrink:0;">' + avHtml + '</div>'
-        + '<div style="background:' + (isMe ? 'rgb(var(--accent-rgb) / 0.08)' : 'rgb(var(--tint-rgb) / 0.04)') + ';border:1px solid ' + (isMe ? 'rgb(var(--accent-rgb) / 0.15)' : 'rgb(var(--tint-rgb) / 0.07)') + ';border-radius:var(--r-lg);padding:8px 10px;max-width:72%;">'
-        + '<div style="font-size:10px;color:var(--fg-3);margin-bottom:3px;"><span data-pn="' + escapeHtml(m.user) + '">' + escapeHtml(m.user) + '</span></div>'
-        + '<div style="font-size:13px;">' + escapeHtml(m.text || '') + '</div>'
-        + '</div></div>';
-    }).join('');
-    msgEl.scrollTop = msgEl.scrollHeight;
-  });
-}
-function sendClanChatMsg(clanId) {
-  var inp = document.getElementById('clanChatInput');
-  var text = inp ? inp.value.trim() : '';
-  if (!text || !clanId) return;
-  db.ref('clan_chats/' + clanId).push({
-    user: currentUser, text: text, ts: Date.now(),
-    avatarEmoji: typeof userData.avatar === 'string' && userData.avatar.length <= 4 ? userData.avatar : '👤',
-    avatarUrl: typeof userData.avatar === 'string' && userData.avatar.length > 10 ? userData.avatar : null,
-  });
-  db.ref('clans/' + clanId + '/members').once('value', snap => {
-    const members = Object.keys(snap.val() || {});
-    members.forEach(m => {
-      if (m === currentUser) return;
-      notifyBot('player-ping', null, { to: m, kind: 'clan-chat' });
-    });
-  });
-  if (inp) inp.value = '';
-}
-
-// ── КЛАНОВИЙ БАНК ──────────────────────────────────────────────
-function depositToClanBank(clanId, amount) {
-  if (!amount || amount < 100) return notify('Мін. 100₴', 'error');
-  if (!userData.balance || userData.balance < amount) return notify('Недостатньо балансу', 'error');
-  db.ref('users/' + currentUser + '/balance').set(SlotDB.inc(-amount));
-  db.ref('clans/' + clanId + '/bank').set(SlotDB.inc(amount));
-  db.ref('clans/' + clanId + '/bankLog').push({ user: currentUser, amount: amount, ts: Date.now(), type: 'deposit' });
-  notify('🏦 Внесено в клановий банк: ₴' + formatNumber(amount), 'success');
-  const inp = document.getElementById('clanBankDepositInput');
-  if (inp) inp.value = '';
-  recalcClanScore(clanId);
-  loadMyClan(clanId);
-}
-
 // ── ЖУРНАЛ БЕЗПЕКИ ─────────────────────────────────────────────
 function logSecurityEvent(type, details) {
   if (!db || !currentUser) return;

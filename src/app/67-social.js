@@ -46,7 +46,7 @@ function inTelegram() {
   return launched && !!(window.TelegramWebviewProxy || window.parent !== window || (window.external && 'notify' in window.external));
 }
 
-// Параметр startapp: r_<гра>_<кімната>[_<хто кличе>], p_<гра>, f_<хто кличе>.
+// Параметр startapp: r_<гра>_<кімната>[_<хто кличе>], c_<клан>_<хто кличе>, p_<гра>, f_<хто кличе>.
 // Telegram дозволяє лише A–Z a–z 0–9 _ -, тож нік — у base64url.
 function b64Nick(s) { return btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
 function nickFromB64(s) {
@@ -57,6 +57,7 @@ function applyStartParam(p) {
   let ref = '';
   if (kind === 'r' && FR_ROOM_GAMES.includes(a) && FR_ROOM_ID_RE.test(b || '')) { sessionStorage.setItem('slotok_room', a + ':' + b); ref = rest.join('_'); }
   if (kind === 'p' && PLAY_LINK_GAMES.includes(a)) sessionStorage.setItem('slotok_play', a);
+  if (kind === 'c' && /^[A-Za-z0-9]{4,40}$/.test(a || '')) { sessionStorage.setItem('slotok_clan', a); ref = [b, ...rest].filter((x) => x !== undefined).join('_'); }
   if (kind === 'f') ref = [a, b, ...rest].filter((x) => x !== undefined).join('_');
   const nick = ref && nickFromB64(ref);
   if (nick && !currentUser && /^[^.#$[\]/<>]{1,40}$/.test(nick)) localStorage.setItem('ref_by', nick);
@@ -297,10 +298,11 @@ async function inviteShare(game, id) {
 function authInviteNote() {
   const el = document.getElementById('authInvite');
   if (!el || currentUser) return;
-  let raw = null;
-  try { raw = sessionStorage.getItem('slotok_room'); } catch (e) { /* без storage */ }
-  if (!raw) return;
-  el.textContent = `Тебе кличуть за стіл: ${frGameName(raw.split(':')[0])}. Увійди або створи акаунт — і сядеш грати.`;
+  let raw = null, clan = null;
+  try { raw = sessionStorage.getItem('slotok_room'); clan = sessionStorage.getItem('slotok_clan'); } catch (e) { /* без storage */ }
+  if (!raw && !clan) return;
+  el.textContent = raw ? `Тебе кличуть за стіл: ${frGameName(raw.split(':')[0])}. Увійди або створи акаунт — і сядеш грати.`
+    : 'Тебе кличуть у клан. Увійди або створи акаунт — і вступиш.';
   el.classList.remove('hidden');
   if (!SOC.pending && !localStorage.getItem('slotok_seen_version')) switchAuthTab('reg');
 }

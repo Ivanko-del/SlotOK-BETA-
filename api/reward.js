@@ -25,6 +25,11 @@
 //   { action: "winterNewYear" }           — новорічний подарунок (1 січня)
 //   { action: "league" }                 — стан рейтингової ліги (lib/leagues.js)
 //   { action: "leagueClaim" }             — забрати нагороду за завершені сезони
+//   { action: "clan" }                    — мій клан: відкрити тиждень, підсумки, нагороди (lib/clans.js)
+//   { action: "clanCreate", name, tag, desc, em, col, private } | "clanJoin", id | "clanLeave"
+//   { action: "clanAnswer", nick, yes } | "clanKick", nick | "clanRole", nick, role
+//   { action: "clanEdit", desc?, em?, col?, private? } | "clanDeposit", amount | "clanDisband", id? (адмін)
+//   { action: "clanClaim" } | "clanGoal", goal — нагорода за битву / за ціль тижня
 //   { action: "friendRequest"|"friendAccept"|"friendDecline"|"friendCancel"|"friendRemove", nick }
 //   { action: "friendInvite", nick, id }  — запросити друга в мою кімнату (lib/friends.js)
 //   { action: "friendInviteDismiss", id } — прибрати своє запрошення
@@ -47,6 +52,7 @@ const MISSIONS = require("../lib/missions");
 const WINTER = require("../lib/winter");
 const LEAGUES = require("../lib/leagues");
 const FR = require("../lib/friends");
+const CLANS = require("../lib/clans");
 const ACCOUNT = require("../lib/account");
 
 const ACTIONS = {
@@ -73,6 +79,18 @@ const ACTIONS = {
   winterNewYear: (nick) => WINTER.claimNewYear(nick),
   league: (nick) => LEAGUES.state(nick),
   leagueClaim: (nick) => LEAGUES.claim(nick),
+  clan: (nick) => CLANS.state(nick),
+  clanCreate: (nick, body) => CLANS.create(nick, body),
+  clanJoin: (nick, body) => CLANS.join(nick, body.id),
+  clanLeave: (nick) => CLANS.leave(nick),
+  clanAnswer: (nick, body) => CLANS.answer(nick, body.nick, body.yes === true),
+  clanKick: (nick, body) => CLANS.kick(nick, body.nick),
+  clanRole: (nick, body) => CLANS.setRole(nick, body.nick, body.role),
+  clanEdit: (nick, body) => CLANS.edit(nick, body),
+  clanDeposit: (nick, body) => CLANS.deposit(nick, body.amount),
+  clanDisband: (nick, body) => CLANS.disband(nick, body.id),
+  clanClaim: (nick) => CLANS.claim(nick),
+  clanGoal: (nick, body) => CLANS.claimGoal(nick, body.goal),
   friendRequest: (nick, body) => FR.request(nick, body.nick),
   friendAccept: (nick, body) => FR.accept(nick, body.nick),
   friendDecline: (nick, body) => FR.decline(nick, body.nick),

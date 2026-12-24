@@ -490,6 +490,7 @@ function openPublicProfile(name) {
       </div>`;
     openTabModal('pub-profile-modal');
     if(typeof leagueProfileBadge === 'function') leagueProfileBadge(name);
+    clanProfileBadge(name);
   });
 }
 

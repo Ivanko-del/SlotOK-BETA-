@@ -190,7 +190,7 @@
           }
         },
         "clanId": {
-          ".write": "auth != null"
+          ".write": false
         },
         "lastDailyBonus": {
           ".write": "(auth != null && (auth.uid === 'theivankoo' || root.child('users').child(auth.uid).child('isAdmin').val() === true))"
@@ -412,10 +412,11 @@
       }
     },
     "clan_chats": {
-      ".read": "auth != null",
+      ".read": "(auth != null && (auth.uid === 'theivankoo' || root.child('users').child(auth.uid).child('isAdmin').val() === true))",
       "$c": {
+        ".read": "auth != null && root.child('users').child(auth.uid).child('clanId').val() === $c",
         "$m": {
-          ".write": "auth != null && ((auth != null && (auth.uid === 'theivankoo' || root.child('users').child(auth.uid).child('isAdmin').val() === true)) || (!data.exists() && newData.child('user').val() === auth.uid) || (!newData.exists() && data.child('user').val() === auth.uid))",
+          ".write": "auth != null && ((auth != null && (auth.uid === 'theivankoo' || root.child('users').child(auth.uid).child('isAdmin').val() === true)) || (!data.exists() && newData.child('user').val() === auth.uid) || (!newData.exists() && data.child('user').val() === auth.uid)) && (root.child('users').child(auth.uid).child('clanId').val() === $c || (auth != null && (auth.uid === 'theivankoo' || root.child('users').child(auth.uid).child('isAdmin').val() === true)))",
           "user": {
             ".validate": "newData.isString() && newData.val().length <= 64 && !newData.val().matches(/[<>\"'`]/)"
           },
@@ -448,6 +449,9 @@
           },
           "msg": {
             ".validate": "newData.isString() && newData.val().length <= 4000"
+          },
+          "sys": {
+            ".validate": "false"
           }
         }
       }
@@ -622,8 +626,27 @@
     },
     "clans": {
       ".read": "auth != null",
-      "$k": {
-        ".write": "auth != null"
+      ".write": false
+    },
+    "clan_pub": {
+      ".read": "auth != null",
+      ".write": false,
+      ".indexOn": [
+        "r"
+      ]
+    },
+    "clan_week": {
+      ".read": false,
+      ".write": false,
+      "$w": {
+        ".read": "auth != null"
+      }
+    },
+    "clan_me": {
+      ".read": false,
+      ".write": false,
+      "$u": {
+        ".read": "auth != null && auth.uid === $u"
       }
     },
     "chat_meta": {

@@ -366,28 +366,6 @@
     .quest-claim-btn { background: var(--accent); color: var(--on-accent); border: none; border-radius: var(--r-md); padding: 8px 16px; font-weight: bold; font-size: 12px; cursor: pointer; width: 100%; margin-top: 8px; }
     .quest-timer { font-size: 11px; color: var(--fg-4); text-align: right; }
 
-    /* ===== КЛАНИ ===== */
-    .clan-banner { border-radius: var(--r-md); padding: 18px; margin-bottom: 15px; position: relative; overflow: hidden; box-shadow: var(--bevel), var(--elev-1); }
-    .clan-banner.none   { background: linear-gradient(135deg,var(--surface-1),var(--surface-2)); border: 1px dashed var(--line); }
-    .clan-banner.member { background: linear-gradient(135deg,var(--surface-1),var(--surface-2)); border: 1px solid var(--green); animation: clanGlowBreathe 5s ease-in-out infinite; }
-    @keyframes clanGlowBreathe {
-      0%,100% { box-shadow: var(--bevel), var(--elev-1), 0 0 28px -16px var(--green); }
-      50%     { box-shadow: var(--bevel), var(--elev-1), 0 0 50px -14px var(--green); }
-    }
-    @media (prefers-reduced-motion: reduce) { .clan-banner.member { animation: none; } }
-    .clan-name   { font-size: 22px; font-weight: 900; }
-    .clan-stats  { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 12px 0; }
-    .clan-stat   { background: rgb(var(--recess-rgb) / calc(0.3 * var(--recess-k))); border-radius: var(--r-md); padding: 10px 6px; text-align: center; box-shadow: inset 0 2px 6px rgb(var(--shade-rgb) / 0.35); }
-    .clan-stat-v { font-size: 18px; font-weight: bold; color: var(--accent); }
-    .clan-stat-l { font-size: 10px; color: var(--fg-3); margin-top: 2px; }
-    .clan-member-row { display: flex; align-items: center; gap: 10px; padding: 10px; background: var(--surface-1); border-radius: var(--r-sm); margin-bottom: 6px; border: 1px solid var(--line); box-shadow: var(--bevel), var(--elev-1); transition: box-shadow .15s, border-color .15s; }
-    .clan-member-row:hover { border-color: rgb(var(--accent-rgb) / 0.25); box-shadow: var(--bevel), var(--elev-1), var(--glow-accent-soft); }
-    .clan-member-avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--surface-2); display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
-    .clan-role   { font-size: 10px; padding: 2px 7px; border-radius: var(--r-md); margin-left: auto; }
-    .clan-role.leader  { background: rgb(var(--accent-rgb) / 0.2); color: var(--accent); }
-    .clan-role.member  { background: rgb(var(--pos-rgb) / 0.15); color: var(--green); }
-    .clan-task   { background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 12px; margin-bottom: 8px; box-shadow: var(--bevel), var(--elev-1); transition: border-color .15s, box-shadow .15s; }
-    .clan-task.done { border-color: var(--green); box-shadow: var(--bevel), var(--elev-1), 0 0 24px -16px var(--green); }
     /* ═════════ ЛІДЕРБОРД / РЕЙТИНГИ ═════════ */
     #tab-leaderboard { padding: 0; }
 

@@ -194,6 +194,23 @@ Tests: `scripts/selfcheck-room-api.js`. New DB nodes need
   by date. To see it on another date, start the dev server with a shifted
   `Date.now` (the page takes the time from the server).
 
+## Clans — `lib/clans.js`, `shared/clans.js`, `src/app/70-clans.js`
+
+- Everything is server-side: `api/reward` actions `clan*`. Browsers may only read
+  and post to `clan_chats/<id>` (members only; `sys` messages come from the server).
+- Nodes: `clans/<id>` (members, roles, bank, war record), `clan_pub/<id>` (public
+  row for the list), `clan_tags/<tag>`, `clan_week/<id>_<monday>` (the battle: points
+  `m`, goal counters `g`, opponent `vs`, result `res`), `clan_me/<nick>` (points and
+  daily limits of the player, unclaimed rewards `pend`), `users/<nick>/clanId`.
+- Points come from `safeEarn()` hooks in `lib/progress.js` (rounds), `lib/rooms.js`
+  (matches) and `lib/missions.js`; a new source of points = a key in `CLAN_POINTS`
+  plus a hook. The stake never changes points, daily limits stop one player from
+  deciding a battle.
+- Pairing and settlement are lazy (no cron): any action of a member closes the old
+  week and looks for an opponent. Rewards are paid exactly once.
+- Multi-node writes use `dbAtomic` (`lib/db.js`). Tests: `scripts/selfcheck-clans.js`.
+- Links: `?clan=<id>`, Telegram `startapp=c_<id>_<b64 nick>`.
+
 ## Telegram Mini App, Google login, invites — `src/app/67-social.js`
 
 - Proofs are checked only on the server: `lib/social-login.js` (Telegram

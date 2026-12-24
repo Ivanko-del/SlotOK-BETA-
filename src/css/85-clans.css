@@ -1,0 +1,188 @@
+/* ═══ Клани й битви тижня (v130) ════════════════════════════════════
+   JS — src/app/70-clans.js, таблиці — shared/clans.js.                 */
+
+/* ── Емблема й тег ── */
+.cl-em {
+  display: inline-grid; place-items: center; flex: none; width: 36px; height: 40px;
+  background: var(--cl); color: var(--cl-on); border: var(--bw) solid var(--ink-shadow);
+  border-radius: 10px 10px 50% 50% / 10px 10px 42% 42%;
+}
+.cl-em .ic { width: 20px; height: 20px; margin-top: -3px; }
+.cl-em.is-md { width: 56px; height: 62px; }
+.cl-em.is-md .ic { width: 30px; height: 30px; }
+.cl-em.is-lg { width: 72px; height: 80px; box-shadow: 3px 3px 0 0 var(--ink-shadow); }
+.cl-em.is-lg .ic { width: 40px; height: 40px; }
+.cl-em.is-goal { background: var(--surface-3); color: var(--fg-2); }
+.cl-tag {
+  display: inline-block; padding: 1px 6px; border: var(--bw) solid currentColor; border-radius: var(--r-xs);
+  font-family: var(--font-mono); font-size: .78em; font-weight: var(--fw-bold); line-height: 1.35; vertical-align: .08em; white-space: nowrap;
+}
+
+/* ── Без клану ── */
+.cl-hero { position: relative; margin-bottom: var(--stack); border: var(--bw) solid var(--ink-shadow); border-radius: var(--r-xl); overflow: hidden; box-shadow: var(--sh-2); background: var(--surface-3); }
+.cl-hero img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 7; object-fit: cover; object-position: 80% center; }
+.cl-hero-card { padding: var(--sp-4); background: var(--paper); color: var(--paper-ink); border-top: var(--bw) solid var(--paper-ink); }
+.cl-hero-title { margin: 0 0 var(--sp-1); font-family: var(--font-display); font-size: var(--fs-xl); font-weight: var(--fw-black); line-height: 1.12; color: inherit; }
+.cl-hero-card p { margin: 0 0 var(--sp-3); color: inherit; }
+.cl-hero-card .btn { width: auto; margin: 0; }
+@media (min-width: 768px) {
+  .cl-hero { min-height: 360px; display: flex; align-items: center; }
+  .cl-hero img { position: absolute; inset: 0; height: 100%; aspect-ratio: auto; object-position: right center; }
+  .cl-hero-card { position: relative; width: min(52%, 420px); margin: var(--sp-5); padding: var(--sp-5); border: var(--bw) solid var(--paper-ink); border-radius: var(--r-lg); box-shadow: 5px 5px 0 0 var(--paper-ink); }
+}
+.cl-find { max-width: 420px; }
+.cl-list { list-style: none; margin: 0; padding: 0; }
+.cl-row { padding: var(--sp-2) var(--sp-3); gap: var(--sp-2) var(--sp-3); }
+.cl-row.is-mine { background: rgb(var(--accent-rgb) / .1); }
+.cl-row .btn { width: auto; margin: 0; }
+.cl-pos { min-width: 22px; text-align: right; color: var(--fg-3); }
+.cl-r { font-weight: var(--fw-bold); }
+.cl-row-open {
+  flex: 1; min-width: 0; width: auto; margin: 0; padding: var(--sp-1) 0; min-height: var(--hit);
+  display: grid; justify-items: start; justify-content: stretch; align-content: center; gap: 2px; text-align: left;
+  --btn-bg: transparent; --btn-bd: transparent; --btn-sh: none; --btn-fg: var(--fg);
+}
+.cl-row-name { display: flex; align-items: center; gap: var(--sp-2); max-width: 100%; font-weight: var(--fw-semibold); }
+.cl-row-name > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cl-row-open .list-row-sub { font-weight: var(--fw-regular); }
+@media (max-width: 479px) {
+  .cl-row { flex-wrap: wrap; }
+  .cl-row > .btn { flex: 1 0 100%; }
+}
+
+/* ── Мій клан ── */
+.cl-grid, .cl-main { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.cl-pane { display: none; }
+.cl-pane.is-on { display: block; }
+.cl-tabs { margin-bottom: var(--stack); }
+.cl-pane .panel > .panel-title { margin-bottom: var(--sp-3); }
+.cl-pane .panel > .panel-title + .field-hint { margin-top: calc(-1 * var(--sp-2)); }
+.cl-pane .progress { display: block; }
+.cl-tabs .tab { flex-direction: row; gap: var(--sp-1); }
+.cl-tab-n { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--r-pill); background: var(--neg); color: var(--on-neg); font-size: 10px; font-weight: var(--fw-bold); line-height: 1; }
+.cl-tab-n.hidden { display: none; }
+@media (min-width: 1100px) {
+  .cl-grid { grid-template-columns: minmax(0, 1fr) 320px; gap: var(--sp-5); }
+  .cl-chat.cl-pane { display: flex; position: sticky; top: calc(var(--header-h) + var(--sp-4)); height: calc(100dvh - var(--header-h) - var(--sp-8)); max-height: 760px; }
+  .cl-tabs .tab[data-t="chat"] { display: none; }
+}
+
+.cl-head-top { display: flex; align-items: center; gap: var(--sp-4); }
+.cl-head-main { min-width: 0; }
+.cl-name { margin: 0; font-family: var(--font-display); font-size: var(--fs-xl); font-weight: var(--fw-black); line-height: 1.2; overflow-wrap: anywhere; }
+.cl-desc { margin: var(--sp-1) 0 0; color: var(--fg-2); overflow-wrap: anywhere; }
+.cl-stats { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: var(--sp-2) var(--sp-4); margin: var(--sp-4) 0; padding: var(--sp-3) 0; border-block: var(--bw) dashed var(--line); }
+.cl-stats dt { font-size: var(--fs-xs); color: var(--fg-3); }
+.cl-stats dd { margin: 0; font-size: var(--fs-lg); font-weight: var(--fw-bold); }
+@media (max-width: 419px) { .cl-stats { grid-template-columns: repeat(2, 1fr); } }
+.cl-head-act, .cl-act { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.cl-head-act .btn, .cl-act .btn { width: auto; margin: 0; }
+.cl-act { margin-top: var(--sp-4); }
+.cl-danger { --btn-fg: var(--neg); }
+
+/* ── Битва ── */
+.cl-war-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); margin-bottom: var(--sp-4); }
+.cl-left { font-size: var(--fs-sm); color: var(--fg-2); }
+.cl-left b { color: var(--fg); }
+.cl-vs { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--sp-2); }
+.cl-side { display: grid; justify-items: center; align-content: start; align-self: start; gap: var(--sp-2); min-width: 0; text-align: center; }
+.cl-side-name { display: grid; justify-items: center; gap: var(--sp-1); font-weight: var(--fw-bold); line-height: 1.2; overflow-wrap: anywhere; }
+.cl-score { display: flex; align-items: baseline; gap: var(--sp-1); font-family: var(--font-display); font-size: var(--fs-2xl); font-weight: var(--fw-black); color: var(--fg-2); }
+.cl-score b { font-weight: inherit; }
+.cl-score .is-up { color: var(--fg); }
+.cl-rope { height: 14px; margin: var(--sp-4) 0 var(--sp-3); overflow: hidden; background: var(--surface-3); border: var(--bw) solid var(--ink-shadow); border-radius: var(--r-pill); }
+.cl-rope > span { display: block; height: 100%; background: var(--accent); border-right: var(--bw-strong) solid var(--ink-shadow); transition: width var(--dur-4) var(--ease-out); }
+.cl-note { margin: 0; font-size: var(--fs-sm); color: var(--fg-2); }
+.cl-prizes { margin-top: var(--sp-3); }
+.cl-prizes summary { min-height: var(--hit); display: flex; align-items: center; cursor: pointer; font-weight: var(--fw-semibold); }
+.cl-prizes summary::after { content: ""; width: 8px; height: 8px; margin-left: var(--sp-3); border: solid var(--fg-3); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.cl-prizes[open] summary::after { transform: rotate(-135deg); }
+.cl-prizes ul { list-style: none; margin: 0 0 var(--sp-2); padding: 0; }
+.cl-prizes li { display: grid; grid-template-columns: minmax(110px, auto) auto 1fr; gap: var(--sp-3); padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); font-size: var(--fs-sm); }
+.cl-prizes li > :last-child { color: var(--fg-3); }
+
+.cl-mine { font-size: var(--fs-sm); color: var(--fg-2); }
+.cl-mine b { font-size: var(--fs-lg); color: var(--fg); }
+.cl-earn, .cl-goals { list-style: none; margin: 0 0 var(--sp-2); padding: 0; display: grid; gap: var(--sp-3); }
+.cl-earn li, .cl-goals li { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: var(--sp-1) var(--sp-2); }
+.cl-earn .ic, .cl-goals .ic { width: 20px; height: 20px; color: var(--accent); }
+.cl-earn-t, .cl-goal-t { font-weight: var(--fw-semibold); }
+.cl-earn .list-row-sub { font-weight: var(--fw-regular); }
+.cl-earn-n { font-size: var(--fs-sm); color: var(--fg-2); }
+.cl-earn .progress { grid-column: 2 / -1; }
+.cl-earn .progress, .cl-goals .progress { height: 8px; }
+.cl-goals { margin-top: var(--sp-3); }
+.cl-goals li { grid-template-columns: 20px minmax(0, 1fr) auto auto; }
+.cl-goals .progress { grid-column: 2 / -1; }
+.cl-goals .btn { width: auto; margin: 0; }
+.cl-goal-n { font-size: var(--fs-sm); color: var(--fg-2); }
+.cl-goals .is-done .progress > span { background: var(--pos); }
+
+.cl-duel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-4); margin-top: var(--sp-3); }
+.cl-duel.is-solo { grid-template-columns: minmax(0, 1fr); }
+.cl-duel-t { margin: 0 0 var(--sp-1); font-size: var(--fs-md); }
+.cl-duel ol { list-style: none; margin: 0; padding: 0; }
+.cl-duel li { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: var(--sp-1); padding: var(--sp-1) 0; border-bottom: 1px solid var(--line); font-size: var(--fs-sm); }
+.cl-duel li > .num:first-child { color: var(--fg-3); }
+.cl-duel li.is-me .cl-nick { font-weight: var(--fw-bold); color: var(--accent); }
+.cl-duel li.is-out { color: var(--fg-3); }
+.cl-duel li.is-empty { display: block; color: var(--fg-3); }
+.cl-nick { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ── Нагорода ── */
+.cl-reward { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
+.cl-reward > .ic { width: 40px; height: 40px; color: var(--warn); }
+.cl-reward > div { flex: 1 1 200px; min-width: 0; }
+.cl-reward-t { margin: 0; }
+.cl-reward .list-row-sub { margin: 0 0 var(--sp-1); }
+.cl-reward .btn { width: auto; margin: 0; flex: 1 0 auto; }
+@media (min-width: 600px) { .cl-reward .btn { flex: none; } }
+
+.cl-bank { font-size: var(--fs-lg); }
+.cl-pane .progress + .field-hint { margin-top: var(--sp-2); }
+.cl-hist > .num, .cl-hist > .badge { flex: none; }
+@media (max-width: 359px) {
+  .cl-hist { flex-wrap: wrap; }
+  .cl-hist .list-row-main { flex-basis: 60%; order: -1; }
+}
+.cl-tiers { margin: 0; }
+.cl-tiers .is-now td { background: rgb(var(--accent-rgb) / .12); font-weight: var(--fw-bold); }
+#clBank .table-wrap { margin: var(--sp-3) 0; }
+.cl-pane form .chips { margin-bottom: var(--sp-3); }
+
+/* ── Чат ── */
+.cl-chat.is-on { display: flex; }
+.cl-chat { flex-direction: column; gap: var(--sp-3); height: min(62dvh, 560px); }
+.cl-msgs { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; align-content: start; gap: var(--sp-2); }
+.cl-msg { max-width: 86%; justify-self: start; padding: var(--sp-2) var(--sp-3); background: var(--surface-2); border-radius: var(--r-md) var(--r-md) var(--r-md) var(--r-xs); }
+.cl-msg.is-me { justify-self: end; background: rgb(var(--accent-rgb) / .16); border-radius: var(--r-md) var(--r-md) var(--r-xs) var(--r-md); }
+.cl-msg-top { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-xs); color: var(--fg-3); }
+.cl-msg-top .link-btn { font-size: inherit; min-height: 24px; }
+.cl-msg-text { font-size: var(--fs-sm); overflow-wrap: anywhere; white-space: pre-wrap; }
+.cl-sys { margin: 0; text-align: center; font-size: var(--fs-xs); color: var(--fg-3); overflow-wrap: anywhere; }
+.cl-say { display: flex; gap: var(--sp-2); }
+.cl-say input { flex: 1; min-width: 0; margin: 0; }
+
+/* ── Діалоги ── */
+.cl-dialog .dialog-actions { margin-top: var(--sp-4); }
+.cl-dlg-head { display: flex; align-items: center; gap: var(--sp-3); }
+.cl-dlg-list { max-height: 40dvh; overflow-y: auto; }
+.cl-dlg-list .list-row { min-height: 48px; }
+#clanFormEl .settings-row { padding-inline: 0; margin-bottom: var(--sp-4); }
+.cl-tag-in { text-transform: uppercase; }
+.cl-form-em { display: flex; align-items: flex-start; gap: var(--sp-4); }
+.cl-picks { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin-bottom: var(--sp-2); }
+.cl-pick { width: 40px; min-height: 40px; height: 40px; margin: 0; padding: 0; --btn-bg: var(--surface-2); --btn-bd: var(--line); --btn-sh: none; --btn-fg: var(--fg); border-radius: var(--r-md); }
+.cl-pick .ic { width: 22px; height: 22px; }
+.cl-pick[aria-pressed="true"] { --btn-bd: var(--fg); --btn-bg: var(--surface-3); }
+.cl-dot { width: 20px; height: 20px; border-radius: 50%; background: var(--cl); border: var(--bw) solid var(--ink-shadow); }
+
+/* ── Картка на Головній, значок у профілі ── */
+#clanCard { order: 7; padding: var(--sp-1); }
+.cl-card { width: 100%; margin: 0; padding: var(--sp-3); display: grid; gap: 0; justify-content: stretch; text-align: left; --btn-bg: transparent; --btn-bd: transparent; --btn-sh: none; --btn-fg: var(--fg); font-weight: var(--fw-regular); }
+.cl-card-top { display: flex; align-items: center; gap: var(--sp-3); }
+.cl-card-main { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.cl-card-score { font-family: var(--font-display); font-size: var(--fs-lg); font-weight: var(--fw-black); }
+.cl-card .cl-rope { height: 10px; margin: var(--sp-3) 0 var(--sp-2); }
+.cl-card-foot { display: flex; justify-content: space-between; gap: var(--sp-2); font-size: var(--fs-sm); color: var(--fg-2); }
+.cl-prof { width: auto; margin: 0; min-height: 24px; cursor: pointer; }

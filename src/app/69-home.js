@@ -64,6 +64,10 @@ function showcaseSlides() {
       go: 'openWinter()', cta: 'На ярмарок',
     });
   }
+  slides.splice(phase === 'soon' || phase === 'on' ? 1 : 0, 0, {
+    id: 'clans', kicker: 'Щотижня', title: 'Війни кланів', text: 'Збери команду й набирай очки в будь-яких іграх. Переможець бере приз на кожного бійця.',
+    go: "switchTab('clans')", cta: 'У бій',
+  });
   return slides.slice(0, SHOWCASE_MAX);
 }
 
@@ -131,6 +135,8 @@ function initHomeTab() {
   if(!chatListener) initLobbyChat();
   renderShowcase();
   renderPlayerCard();
+  clanSync();
+  clanRender();
   renderShelves();
   renderHomeRank();
   renderMysteryBoxWidget();

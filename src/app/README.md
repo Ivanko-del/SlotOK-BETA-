@@ -38,7 +38,7 @@
 | 19-features-fair-push-2fa | provably fair, ліміти, FCM push, 2FA |
 | 20-big-patch-anticheat-admins | «великий патч», анти-чіт, керування адмінами, пошук угорі (ігри й гравці) |
 | 21-modals-profile-tournaments | `openModal`/`closeModal`, дрібні модалки профілю, боти, адмінка (вкладки, ручні операції), публічний профіль, турніри, реферали, `switchTab` |
-| 22-clans-leaderboard-monopoly | клани, лідерборд, Монополія |
+| 22-clans-leaderboard-monopoly | лідерборд, Монополія (клани переїхали в 70-clans) |
 | 23-vip-hourly-lootbox-quests | VIP, `addWager`, кешбек, погодинний бонус, лут-бокси, квести, вимкнені ігри, `navMark` (активний пункт меню) |
 | 24-settings-notifications-mp | налаштування, сповіщення, мультиплеєр Монополія |
 | 25-durak-currency-cashier-tabs | Дурень, валюти, вкладки Каси |
@@ -75,6 +75,7 @@
 | 67-social | гра в Telegram (Mini App), вхід через Telegram і Google, посилання-запрошення, картка перемоги, облік джерел |
 | 68-catalog | каталог: плитка гри `gameTile`, фільтри й пошук «Ігри», полички, обрані й нещодавні, живі столи (`tables_open/all`); самі ігри — `shared/games.js` |
 | 69-home | Головна: картка гравця, вітрина (`SHOWCASE`), `initHomeTab` |
+| 70-clans | клани: екран (битва, склад, чат, скарбниця, топ), форма, картка на Головній, посилання `?clan=`; усе рахує сервер (`lib/clans.js`, правила й призи — `shared/clans.js`) |
 | 53-support-safety | роль `support` (`isSupportUser`), звернення `feedback/` (форма, «Мої звернення», вкладка адмінки), безпека ПМ: фільтр `isAbusiveText`, блок, скарга, розкладка переписки (`pmLayoutOpen`) |
 | 43-games-3d | 3D-ігри v110: Plinko 3D, Колесо удачі 3D, Кубики (Craps), Слот 5×3, Три в ряд — лише показ, результат з `lib/games.js` через `serverPlay`; three.js вантажиться ліниво з `vendor/` |
 
